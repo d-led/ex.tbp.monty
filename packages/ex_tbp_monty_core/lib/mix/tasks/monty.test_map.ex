@@ -149,10 +149,18 @@ defmodule Mix.Tasks.Monty.TestMap do
   # with the reason each one cannot — the ones a port test recorded, and the ones
   # a module the port excludes accounts for.
   defp page(monty, coverage, exclusions, by_module) do
-    rows =
-      for {file, names} <- Enum.sort(monty) do
-        "| #{named(file, names, coverage)}/#{length(names)} | #{excluded_count(names, exclusions)} | `#{file}` |"
-      end
+    table =
+      TestMap.markdown_table(
+        ["named/total", "excluded", "Monty file"],
+        for {file, names} <- Enum.sort(monty) do
+          [
+            "#{named(file, names, coverage)}/#{length(names)}",
+            "#{excluded_count(names, exclusions)}",
+            "`#{file}`"
+          ]
+        end,
+        [:right, :right, :left]
+      )
 
     """
     # The test map
@@ -168,9 +176,8 @@ defmodule Mix.Tasks.Monty.TestMap do
 
     ## By Monty's file
 
-    | named/total | excluded | Monty file |
-    |---:|---:|---|
-    #{Enum.join(rows, "\n")}
+    #{table}
+
     #{excluded_section(exclusions)}
 
     #{module_excluded_section(by_module)}

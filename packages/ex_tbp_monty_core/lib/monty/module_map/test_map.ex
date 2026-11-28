@@ -444,4 +444,55 @@ defmodule Monty.ModuleMap.TestMap do
   end
 
   defp names_in_line(line), do: Regex.scan(@name, line) |> List.flatten()
+
+  @doc """
+  A markdown table with every cell padded to its column's width.
+
+  The page `mix monty.test_map --write` writes has to be the page prettier would
+  write, because `scripts/reformat.sh` runs prettier over the markdown: a table
+  written unpadded here would be reformatted there, and the committed page would
+  drift on the next write. So this is prettier's table rule — a column as wide as
+  its widest cell (three characters at least), right-aligned cells padded on the
+  left, and a separator of dashes of that width with the alignment's colon.
+  """
+  @spec markdown_table([String.t()], [[String.t()]], [:left | :right]) :: String.t()
+  def markdown_table(header, rows, alignment \\ nil) do
+    alignment = alignment || List.duplicate(:left, length(header))
+    widths = column_widths([header | rows])
+
+    lines =
+      [row(header, widths, alignment), separator(widths, alignment)] ++
+        Enum.map(rows, &row(&1, widths, alignment))
+
+    Enum.join(lines, "\n")
+  end
+
+  # One width per column: its widest cell, and never narrower than a separator
+  # (`---`) has to be.
+  defp column_widths([_header | _] = lines) do
+    lines
+    |> Enum.zip_with(& &1)
+    |> Enum.map(fn cells -> cells |> Enum.map(&String.length/1) |> Enum.max() |> max(3) end)
+  end
+
+  defp row(cells, widths, alignment) do
+    cells
+    |> Enum.zip(widths)
+    |> Enum.zip(alignment)
+    |> Enum.map_join(fn {{cell, width}, align} -> "| " <> pad(cell, width, align) <> " " end)
+    |> Kernel.<>("|")
+  end
+
+  defp separator(widths, alignment) do
+    widths
+    |> Enum.zip(alignment)
+    |> Enum.map_join(fn
+      {width, :right} -> "| " <> String.duplicate("-", width - 1) <> ": "
+      {width, :left} -> "| " <> String.duplicate("-", width) <> " "
+    end)
+    |> Kernel.<>("|")
+  end
+
+  defp pad(cell, width, :right), do: String.pad_leading(cell, width)
+  defp pad(cell, width, :left), do: String.pad_trailing(cell, width)
 end

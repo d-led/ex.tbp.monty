@@ -95,4 +95,32 @@ defmodule Monty.ModuleMap.TestMapTest do
              ) == [%{port: port_file(), case: python_only(), problem: :also_named}]
     end
   end
+
+  describe "the table a page is written with" do
+    test "every cell is padded to its column, the way the markdown formatter pads it" do
+      table =
+        TestMap.markdown_table(
+          ["named/total", "excluded", "Monty file"],
+          [["20/20", "0", "`a_test.py`"], ["3/3", "0", "`a_much_longer_test.py`"]],
+          [:right, :right, :left]
+        )
+
+      assert table ==
+               Enum.join(
+                 [
+                   "| named/total | excluded | Monty file              |",
+                   "| ----------: | -------: | ----------------------- |",
+                   "|       20/20 |        0 | `a_test.py`             |",
+                   "|         3/3 |        0 | `a_much_longer_test.py` |"
+                 ],
+                 "\n"
+               )
+    end
+
+    test "a column narrower than a separator still reads as one" do
+      table = TestMap.markdown_table(["a", "b"], [["1", "x"]])
+
+      assert table == Enum.join(["| a   | b   |", "| --- | --- |", "| 1   | x   |"], "\n")
+    end
+  end
 end

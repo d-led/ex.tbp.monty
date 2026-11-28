@@ -116,11 +116,10 @@ fi
 # globs name the two files rather than `packages/**`. `priv/monty/`, which is
 # Monty's own tree, matches none of these.
 #
-# Two pages are excluded because a generator owns their tables —
-# `mix monty.test_map --write` writes `docs/test-map.md` and
-# `scripts/refresh_features.py` writes `docs/features.md`. Aligning those by
-# hand is undone by the next write, so their gate is the generator's own
-# `--check`, and formatting them here would only make the two disagree.
+# The generated pages are included: `mix monty.test_map --write` pads its table
+# the way prettier pads one (`Monty.ModuleMap.TestMap.markdown_table/3`), so the
+# page it writes is already what this check wants, and
+# `scripts/refresh_features.py` rewrites numbers in place. A generated page this
+# check reformatted would be a page whose generator and formatter disagree.
 "${prettier[@]}" "$mode" "*.md" "docs/**/*.md" "priv/monty_experiments/**/*.md" \
-  "packages/*/README.md" "packages/*/CHANGELOG.md" "assets/js/**/*.js" \
-  "!docs/test-map.md" "!docs/features.md"
+  "packages/*/README.md" "packages/*/CHANGELOG.md" "assets/js/**/*.js"
