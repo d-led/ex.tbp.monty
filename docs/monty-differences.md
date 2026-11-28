@@ -23,12 +23,12 @@ happens on a path Monty itself never takes.
 
 **Looking for something specific?**
 
-| If you are asking…                           | Read                             |
-| -------------------------------------------- | -------------------------------- |
-| "two runs disagree — is it me or Monty?"     | §2.1 and §2.5                    |
-| "is this a bug in Monty, or deliberate?"     | §1                               |
-| "why is the Elixir code shaped differently?" | §2                               |
-| "has this been compared against Monty yet?"  | [`validation.md`](validation.md) |
+| If you are asking…                           | Read                 |
+| -------------------------------------------- | -------------------- |
+| "two runs disagree — is it me or Monty?"     | §2.1 and §2.5        |
+| "is this a bug in Monty, or deliberate?"     | §1                   |
+| "why is the Elixir code shaped differently?" | §2                   |
+| "has this been compared against Monty yet?"  | `docs/validation.md` |
 
 **Status words**, used in one column of the table below:
 
@@ -1271,8 +1271,7 @@ Monty's own environment and writes the graphs out as JSONL under the data
 folder — `<data>/libraries/<release>/<model>.jsonl.gz`, one object per line,
 positions and the
 four matched features per node, every number at full precision (these files were
-once rounded to six decimals, and [`validation.md`](validation.md) records what
-that cost).
+once rounded to six decimals, and `docs/validation.md` records what that cost).
 `Monty.Studio.Memory` reads one
 back into a `GraphMemory`, and a run builds its learning module around it
 (`EvidenceGraphLM.from_config/2` takes an optional `:memory`). The library's
@@ -1874,7 +1873,7 @@ modules that keep working while their siblings do, with the epoch as the only
 place the coordinator says "not before step n" — which is where this port means
 to go (`docs/monty-differences.md` §2.28 already made the sensor phase a round
 the sensors themselves permit). The two steps side by side, with what each
-difference was measured to be worth, are in [`speed.md`](speed.md).
+difference was measured to be worth, are in `docs/speed.md`.
 
 **What is therefore not compared.** Nothing, yet: the vote round still begins
 after every module has finished its step, because a vote is the module's state
@@ -1895,7 +1894,7 @@ step it is voting on. Goals and regions are then asked of the modules in a secon
 round, after their steps. One step's work cannot overlap with the next step's
 sensors, because there is one thread and it is the step's.
 
-**What this port does.** `Monty.Runtime.Step.State.scheduling/1` is
+**What this port does.** `Monty.Runtime.Step.State`'s `scheduling/1` is
 `:wait_for_all` or `:one_step_behind`; the values were spelled `barrier` and
 `lagged` until they were named for what they do, and a recorded run of the older
 kind still reads. A run chooses it on the experiment page — the box beside its
@@ -2150,7 +2149,7 @@ own two 64×64 sensors): both sensors keep every observation of the episode — 
 patch through `save_raw_obs: true` (`SnapshotTelemetry`), the view finder through
 `Snapshot`. That is Monty's behaviour and costs it almost nothing, because one
 observation is two numpy arrays. Here one observation is **515 kB** as nested
-lists, 450 kB of it the two images (`:erts_debug.size/1`, rounded down), so 1200
+lists, 450 kB of it the two images (`:erts_debug`'s `size/1`, rounded down), so 1200
 steps of two sensors is 1.2 GB before the model and its graphs are counted
 anywhere — the worker's heap had reached 237 Mwords young and 522 Mwords in its
 block when the ceiling stopped it. Nothing reads those pixels back, so this is the
@@ -2607,13 +2606,13 @@ of megabytes, and the spec that carries it is copied into the model and again in
 each module server, while the module only reads it. So a spec may carry a
 **builder** instead of a value — `Setup.model_spec/3`'s `lazy_state: true` writes
 `state: {:lazy, fun}`, where the function captures the library's _identity_ (its
-path and the module's index), and `Monty.Runtime.LearningModuleServer.init/1` calls
-it in the module's own process. The load inside is
+path and the module's index), and `Monty.Runtime.LearningModuleServer`'s `init/1`
+calls it in the module's own process. The load inside is
 `Monty.Studio.Memory.load/3`, which answers from the studio's `:persistent_term`
 cache: the term is handed over, not copied.
 
 Measured on this Mac, the ten-object `pretrained_ycb_v10` library: the same
-setup's spec is **241.3 MB eager and 8.9 KB lazy** by `:erts_debug.flat_size/1`,
+setup's spec is **241.3 MB eager and 8.9 KB lazy** by `:erts_debug`'s `flat_size/1`,
 and a run through the lazy path is digit for digit the eager one
 (`mix monty.run base_config_10distinctobj_dist_agent --episodes 1 --steps 8`
 answers the ladder `1.736 (1424, 3)` … `6.338 (1429, 2)`, `goals 15065`).

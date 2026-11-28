@@ -53,7 +53,7 @@ applies with its own namespace:
 teleop developer can find their module here without a translation table.
 
 How each part is meant to land in a browser is a separate decision, made in
-[`architecture.md`](architecture.md): the matplotlib figure becomes LiveView
+`docs/architecture.md`: the matplotlib figure becomes LiveView
 components, a `StepHook` stays a hook, and the mouse/keyboard controls become
 LiveView events. The module map records _where_ the logic lives, not how it is
 drawn.
@@ -106,10 +106,10 @@ implemented.
 
 Marking something `excluded` is allowed; leaving it unexplained is not. A
 verdict of `excluded` is a claim about somebody else's code, so
-[`planned-classes.md`](planned-classes.md) keeps the evidence for each one and
+`docs/planned-classes.md` keeps the evidence for each one and
 says which classes are still owed.
 
 A module that is here but only as far as anything here uses it is `partial`, and
 it makes a claim about _our_ code that has to be checked the same way:
-[`partial-classes.md`](partial-classes.md) argues each one from the module's own
+`docs/partial-classes.md` argues each one from the module's own
 admission of what it leaves out, and says how the list was swept for.
