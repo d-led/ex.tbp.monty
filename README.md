@@ -15,7 +15,8 @@ documentation through an MCP.**
 
 The port is module for module, and checked against Monty's own numbers —
 [what is ported](docs/features.md), [what was compared](docs/validation.md),
-[what differs](docs/monty-differences.md).
+[what differs](docs/monty-differences.md), and
+[what each release changed](packages/ex_tbp_monty_core/CHANGELOG.md).
 
 ## Start
 

@@ -12,7 +12,7 @@ supplies.
 ```elixir
 def deps do
   [
-    {:ex_tbp_monty_core, "~> 0.1.4"}
+    {:ex_tbp_monty_core, "~> 0.1.5"}
   ]
 end
 ```
@@ -49,7 +49,7 @@ the repository, word for word, and it downloads nothing but the package.
 #
 #   elixir quickstart.exs
 
-Mix.install([{:ex_tbp_monty_core, "~> 0.1.4"}])
+Mix.install([{:ex_tbp_monty_core, "~> 0.1.5"}])
 
 alias Monty.Runtime.Model
 alias Monty.Simulators.Synthetic.{Environment, LearningModule, Motor, SensorModule}
@@ -179,6 +179,11 @@ kernel, the curvature fit. Every one of them has an Elixir path that is the
 reference and the fallback, so a machine without a Rust toolchain runs
 everything, slower. `config :ex_tbp_monty_core, native_kernels?: false` forces
 the Elixir paths.
+
+## Versions
+
+What each release changed, and what a release is a claim about, is
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licence
 

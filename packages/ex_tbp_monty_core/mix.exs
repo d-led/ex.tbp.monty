@@ -1,7 +1,7 @@
 defmodule ExTbpMonty.Core.MixProject do
   use Mix.Project
 
-  @version "0.1.4"
+  @version "0.1.5"
   @source_url "https://github.com/d-led/ex.tbp.monty"
 
   def project do
@@ -90,7 +90,7 @@ defmodule ExTbpMonty.Core.MixProject do
       # `target/` directory is a gigabyte of build output no package should
       # carry, and hex has no way to subtract one from a directory it was given.
       files:
-        ~w(lib .formatter.exs mix.exs README.md LICENSE
+        ~w(lib .formatter.exs mix.exs README.md CHANGELOG.md LICENSE
            native/*/Cargo.toml native/*/Cargo.lock native/*/src),
       maintainers: ["Dmitry Ledentsov"],
       licenses: ["MPL-2.0"],
@@ -110,6 +110,7 @@ defmodule ExTbpMonty.Core.MixProject do
         "#{@source_url}/blob/v#{@version}/packages/ex_tbp_monty_core/%{path}#L%{line}",
       extras: [
         {"README.md", [title: "Overview"]},
+        {"CHANGELOG.md", [title: "Changelog"]},
         {"../../docs/module-map.md", [title: "Module map"]},
         {"../../docs/monty-differences.md", [title: "Differences from Monty"]}
       ]
