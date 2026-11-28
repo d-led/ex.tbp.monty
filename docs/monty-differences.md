@@ -2956,7 +2956,7 @@ dashboard is one such handler, reading the events off a ZMQ publisher
 Ported as far as the shapes are the same: `Monty.Telemetry.Schemas.TelemetrySchema`
 and `...TelemetryEvent` keep the kind (an empty one is the schema's own name),
 the version, and the call site's own fields; `...Formatters.JsonFormatter`
-answers the same JSON object from a *record map*
+answers the same JSON object from a _record map_
 (`%{level:, name:, func_name:, lineno:, msg:}`) and refuses a message that is
 not a schema with Monty's sentence; `...Publishers.TelemetryPublisher` keeps the
 `telemetry.` prefix once and does not propagate; `...Telemeter.get_telemeter/1`
@@ -2985,7 +2985,7 @@ is from a stored node, and again before it asks what the pose there is worth:
 
 - a `SurfacePoseVectors` pose is measured with `custom_distances` — the distance
   in the tangent plane, plus a penalty for height off it, scaled by curvature
-  (`1 / (|curvature| + MINIMUM_CURVATURE)`, so a *flat* surface is the strictest
+  (`1 / (|curvature| + MINIMUM_CURVATURE)`, so a _flat_ surface is the strictest
   one and a strongly curved one is nearly plain distance) — and scored with
   `_sensory_pose_evidence` against the stored normal and curvature direction;
 - an `OrientationMatrix` pose with `euclidean_distances` — a distant agent's
@@ -3027,7 +3027,7 @@ for it. What it decided, and why:
   patch of pixels, and a graph stores it as a node's feature — which is what a
   view-based distant agent does with what it sees.
 - **The location is the body's own position.** A compound eye has no depth, so
-  the only place a view is *from* is where the fly stands. Putting a surface point
+  the only place a view is _from_ is where the fly stands. Putting a surface point
   somewhere would invent the one thing such an eye cannot measure.
 - **The pose vectors are the body's orientation**, as an `OrientationMatrix` with
   `pose_fully_defined: true`: a fly knows which way it faces and not how far away
@@ -3074,7 +3074,7 @@ they have nothing to inspect.
 
 Monty's `EvidenceGoalGenerator` reaches back into its parent learning module
 (`self.parent_lm`) every time it is asked anything, because Python hands out
-references. A struct here holds a *copy*: `point_at/2` stores the module as it
+references. A struct here holds a _copy_: `point_at/2` stores the module as it
 was, and a step produces a new one, so a generator asked after a step would
 answer about the step before it. The translation of Monty's hypothesis-testing
 cases therefore points the generator at the module again immediately before
@@ -3082,7 +3082,7 @@ asking — `compute_graph_mismatch/1` reads the two most likely objects from wha
 it was pointed at.
 
 The same cases exposed a second thing worth knowing: `get_top_two_mlh_ids/1`
-reconciles its ranking against the module's *current* MLH, so an object given an
+reconciles its ranking against the module's _current_ MLH, so an object given an
 artificial edge in evidence does not become the leader unless the current MLH
 moves with it. Monty's own test does both (`current_mlh["graph_id"] = ...` and
 `evidence += 1`), and so does the port's translation.

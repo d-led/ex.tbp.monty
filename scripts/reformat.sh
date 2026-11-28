@@ -110,7 +110,17 @@ fi
 # The globs are prettier's, not the shell's: it expands `**` itself and skips a
 # pattern that matches nothing. The experiment sets are here because a set's
 # README is what its page links to and what ships inside the desktop build, and
-# its tables are the reason prettier is in this script at all. `priv/monty/`,
-# which is Monty's own tree, matches none of these.
+# its tables are the reason prettier is in this script at all. A package's
+# README and CHANGELOG are here because they are what Hex serves and renders;
+# `packages/*/doc/` is ex_doc's own output and is left alone, which is why the
+# globs name the two files rather than `packages/**`. `priv/monty/`, which is
+# Monty's own tree, matches none of these.
+#
+# Two pages are excluded because a generator owns their tables —
+# `mix monty.test_map --write` writes `docs/test-map.md` and
+# `scripts/refresh_features.py` writes `docs/features.md`. Aligning those by
+# hand is undone by the next write, so their gate is the generator's own
+# `--check`, and formatting them here would only make the two disagree.
 "${prettier[@]}" "$mode" "*.md" "docs/**/*.md" "priv/monty_experiments/**/*.md" \
-  "assets/js/**/*.js"
+  "packages/*/README.md" "packages/*/CHANGELOG.md" "assets/js/**/*.js" \
+  "!docs/test-map.md" "!docs/features.md"
