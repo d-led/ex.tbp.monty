@@ -8,8 +8,10 @@
 #
 # The core is what hex publishes; the application beside it is that package's
 # main user and is not published, but its `@version` names the version its own
-# build reports, so it moves with the package. `VERSION` is the source: a
-# `mix.exs` is read only to check that nothing drifted.
+# build reports, so it moves with the package. The window's bundle config and
+# its crate are here because they name the Linux installers: left out, the tag
+# shipped `Monty.on.the.BEAM_0.1.0_amd64.AppImage` on 0.1.5. `VERSION` is the
+# source: the other files are read only to check that nothing drifted.
 #
 # `check` is a gate on every push (`scripts/quality.sh`), not only at tagging
 # time: a version edited in one file by hand used to survive until the tag, and
@@ -22,9 +24,19 @@
 defmodule Release do
   @version_file "VERSION"
 
-  # Every file that states the version. The package first: it is the thing whose
-  # number hex will show.
-  @mix_files ["packages/ex_tbp_monty_core/mix.exs", "mix.exs"]
+  # Every file that states the version, the pattern that carries it, and the shape
+  # it is written in. The package first: it is the thing whose number hex will
+  # show. The window's bundle config and its crate are the two that name the
+  # Linux installers — left out of this list, the `0.1.5` tag shipped
+  # `Monty.on.the.BEAM_0.1.0_amd64.AppImage`.
+  @versioned [
+    {"packages/ex_tbp_monty_core/mix.exs", ~r/@version "([^"]+)"/, :elixir_attribute},
+    {"mix.exs", ~r/@version "([^"]+)"/, :elixir_attribute},
+    {"src-tauri/tauri.conf.json", ~r/"version": "([^"]+)"/, :json_key},
+    # The crate's own number, at the top level: it is what the window's binary
+    # reports, and what tauri falls back to when the bundle config omits one.
+    {"src-tauri/Cargo.toml", ~r/^version = "([^"]+)"/m, :toml_key}
+  ]
 
   @readme "packages/ex_tbp_monty_core/README.md"
 
@@ -33,11 +45,11 @@ defmodule Release do
     next = bump(kind, current)
 
     File.write!(@version_file, next <> "\n")
-    Enum.each(@mix_files, &rewrite!(&1, next))
+    Enum.each(@versioned, &state!(&1, next))
     pinned = pin(@readme, next)
 
     IO.puts("#{current} -> #{next}")
-    IO.puts("Updated #{@version_file}, #{length(@mix_files)} mix.exs file(s)#{pinned}")
+    IO.puts("Updated #{@version_file}, #{length(@versioned)} versioned file(s)#{pinned}")
 
     # The bump is only done when the tree agrees with itself: a file that was
     # already at the next number is not a failure (this ran after one `mix.exs`
@@ -50,7 +62,9 @@ defmodule Release do
   end
 
   def main(["check"]) do
-    versions = [{"VERSION", current_version()} | Enum.map(@mix_files, &{&1, mix_version(&1)})]
+    versions =
+      [{"VERSION", current_version()} |
+         Enum.map(@versioned, fn entry -> {elem(entry, 0), stated(entry)} end)]
 
     case Enum.uniq_by(versions, &elem(&1, 1)) do
       [_one] ->
@@ -91,27 +105,28 @@ defmodule Release do
     @version_file |> File.read!() |> String.trim()
   end
 
-  defp mix_version(path) do
-    case Regex.run(~r/@version "([^"]+)"/, File.read!(path)) do
+  # What a file states, or a raise: a file the pattern does not reach is the one
+  # case where "nothing to change" would mean the wrong thing.
+  defp stated({path, pattern, _shape}) do
+    case Regex.run(pattern, File.read!(path)) do
       [_, version] -> version
-      nil -> Mix.raise("No @version in #{path}")
+      nil -> Mix.raise("No version in #{path}")
     end
   end
 
-  # What a file states, or the same contents back when it already states the
-  # version being written. A file with no `@version` at all is a broken file and
-  # says so: that is the one case where "nothing to change" means the wrong
-  # thing.
-  defp rewrite!(path, version) do
+  # The file with the version written into it, or the same contents back when it
+  # already states it — the bump is safe to run twice.
+  defp state!({path, pattern, shape}, version) do
     contents = File.read!(path)
+    unless Regex.match?(pattern, contents), do: Mix.raise("No version in #{path}")
 
-    unless Regex.match?(~r/@version "[^"]+"/, contents) do
-      Mix.raise("No @version in #{path}")
-    end
-
-    next = Regex.replace(~r/@version "[^"]+"/, contents, ~s(@version "#{version}"))
+    next = Regex.replace(pattern, contents, write(shape, version))
     if next != contents, do: File.write!(path, next)
   end
+
+  defp write(:elixir_attribute, version), do: ~s(@version "#{version}")
+  defp write(:json_key, version), do: ~s("version": "#{version}")
+  defp write(:toml_key, version), do: ~s(version = "#{version}")
 
   # The README's dependency line is what a reader copies, so it is pinned to the
   # version being released rather than left at whatever it said.
