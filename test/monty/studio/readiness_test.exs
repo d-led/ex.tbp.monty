@@ -43,7 +43,7 @@ defmodule Monty.Studio.ReadinessTest do
 
         defaults:
           - /monty: graph
-          - /monty/learning_module: evidence_1lm_nn5_dod003
+          - /monty/learning_module: evidence_1lm_nn5
           - /environment: mujoco_ycb_dist_agent
 
         experiment:

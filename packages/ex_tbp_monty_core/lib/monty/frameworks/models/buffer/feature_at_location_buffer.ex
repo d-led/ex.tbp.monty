@@ -30,7 +30,7 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
 
   alias Monty.Cmp
   alias Monty.Cmp.Message
-  alias Monty.Geometry.{GazeDirection, OrientationMatrix, SurfacePoseVectors}
+  alias Monty.Geometry.{OrientationMatrix, SurfaceNormal, SurfacePoseVectors}
 
   @empty_stats %{
     "detected_path" => nil,
@@ -59,6 +59,7 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
             last_location: nil,
             displacements: %{},
             channel_sender_types: %{},
+            pose_vector_types: %{},
             stats: @empty_stats,
             start_time: nil
 
@@ -73,6 +74,9 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
           last_location: [float()] | nil,
           displacements: %{optional(String.t()) => [row()]},
           channel_sender_types: %{optional(String.t()) => :sm | :lm},
+          pose_vector_types: %{
+            optional(String.t()) => SurfacePoseVectors | OrientationMatrix
+          },
           stats: %{optional(String.t()) => term()},
           start_time: integer() | nil
         }
@@ -424,8 +428,8 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
   def get_num_observations_on_object(%__MODULE__{} = buffer), do: size(buffer)
 
   @doc "How many steps the learning module processed (exploration steps included)."
-  @spec get_num_matching_steps(t()) :: non_neg_integer()
-  def get_num_matching_steps(%__MODULE__{stats: stats}) do
+  @spec get_num_processed_steps(t()) :: non_neg_integer()
+  def get_num_processed_steps(%__MODULE__{stats: stats}) do
     stats |> Map.get("lm_processed_steps", []) |> Enum.count(&(&1 == true))
   end
 
@@ -447,24 +451,13 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
   """
   @spec get_num_steps_post_output_goal_generated(t()) :: integer()
   def get_num_steps_post_output_goal_generated(%__MODULE__{} = buffer) do
-    matching_steps = get_num_matching_steps(buffer)
+    matching_steps = get_num_processed_steps(buffer)
 
     if get_num_goals_generated(buffer) == 0 do
       matching_steps
     else
       matching_steps - (get_matching_step_when_output_goal_set(buffer) || 0)
     end
-  end
-
-  @doc "Everything a graph update needs from the buffer."
-  @spec get_infos_for_graph_update(t()) :: map()
-  def get_infos_for_graph_update(%__MODULE__{} = buffer) do
-    %{
-      locations: get_all_locations_on_object(buffer),
-      features: get_all_features_on_object(buffer),
-      object_location_rel_body: buffer.stats["detected_location_rel_body"],
-      location_rel_model: buffer.stats["detected_location_on_model"]
-    }
   end
 
   @doc """
@@ -499,7 +492,7 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
     else
       stats =
         stats
-        |> Map.put("individual_ts_reached_at_step", get_num_matching_steps(buffer))
+        |> Map.put("individual_ts_reached_at_step", get_num_processed_steps(buffer))
         |> Map.put("individual_ts_object", object_id)
         |> Map.put("individual_ts_pose", pose)
         |> Map.put("individual_ts_rot", stats["detected_rotation_quat"])
@@ -529,9 +522,25 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
     %{buffer | displacements: Map.put(buffer.displacements, name, replace_last(rows, value))}
   end
 
-  defp add_attr_to_feature_buffer(buffer, channel, attr, value) do
-    row = flatten_value(value)
+  defp add_attr_to_feature_buffer(buffer, channel, "pose_vectors", %module{} = value)
+       when module in [SurfacePoseVectors, OrientationMatrix] do
+    buffer = %{
+      buffer
+      | pose_vector_types: Map.put(buffer.pose_vector_types, channel, module)
+    }
 
+    put_feature_row(buffer, channel, "pose_vectors", List.flatten(value.value))
+  end
+
+  defp add_attr_to_feature_buffer(_buffer, _channel, "pose_vectors", %SurfaceNormal{}) do
+    raise ArgumentError, "SurfaceNormal is not supported as a buffer feature."
+  end
+
+  defp add_attr_to_feature_buffer(buffer, channel, attr, value) do
+    put_feature_row(buffer, channel, attr, flatten_value(value))
+  end
+
+  defp put_feature_row(buffer, channel, attr, row) do
     rows =
       buffer.features
       |> get_in([channel, attr])
@@ -551,7 +560,6 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
 
   defp flatten_value(%SurfacePoseVectors{value: value}), do: List.flatten(value)
   defp flatten_value(%OrientationMatrix{value: value}), do: List.flatten(value)
-  defp flatten_value(%GazeDirection{value: value}), do: List.flatten(value)
   defp flatten_value(nil), do: [nil]
 
   defp replace_last([], value), do: [value]

@@ -2,7 +2,7 @@ defmodule Monty.Cmp.MessageTest do
   use ExUnit.Case, async: true
 
   alias Monty.Cmp.Message
-  alias Monty.Geometry.{GazeDirection, OrientationMatrix, SurfacePoseVectors}
+  alias Monty.Geometry.{OrientationMatrix, SurfaceNormal, SurfacePoseVectors}
 
   defp pose_vectors do
     SurfacePoseVectors.new([0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
@@ -162,7 +162,8 @@ defmodule Monty.Cmp.MessageTest do
           })
         )
 
-      assert Message.surface_normal(message) == {:error, :no_surface_pose_vectors}
+      assert Message.surface_normal(message) ==
+               {:error, {:not_a_surface_normal, OrientationMatrix}}
     end
   end
 
@@ -204,21 +205,19 @@ defmodule Monty.Cmp.MessageTest do
              ]
     end
 
-    test "refuses to rotate a gaze direction, which is a target rather than a frame" do
+    test "refuses to rotate a surface normal, which is a direction rather than a frame" do
       {:ok, message} =
         Message.new(
           on_object_message(%{
             morphological_features: %{
-              "pose_vectors" => %GazeDirection{
-                value: [[0.0, 0.0, -1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
-              },
+              "pose_vectors" => %SurfaceNormal{value: [0.0, 0.0, -1.0]},
               "pose_fully_defined" => true
             }
           })
         )
 
       assert Message.transform_morphological_features(message, nil, Monty.Geometry.identity()) ==
-               {:error, :gaze_direction_not_transformable}
+               {:error, {:cannot_transform, SurfaceNormal}}
     end
   end
 

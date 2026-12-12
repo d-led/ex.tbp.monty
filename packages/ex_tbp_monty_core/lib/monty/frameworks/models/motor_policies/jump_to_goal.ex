@@ -41,9 +41,10 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoal do
   # no rotation of their own.
   @identity_quaternion {1.0, 0.0, 0.0, 0.0}
 
-  @enforce_keys [:agent_id, :sensor_id]
+  @enforce_keys [:agent_id, :sensor_id, :desired_object_distance]
   defstruct agent_id: nil,
             sensor_id: nil,
+            desired_object_distance: nil,
             undo_action: nil,
             is_jumping: false,
             is_undoing_jump: false,
@@ -53,6 +54,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoal do
   @type t :: %__MODULE__{
           agent_id: atom() | String.t(),
           sensor_id: atom() | String.t(),
+          desired_object_distance: float(),
           undo_action: Monty.Frameworks.Actions.Action.t() | nil,
           is_jumping: boolean(),
           is_undoing_jump: boolean(),
@@ -64,12 +66,18 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoal do
   A jump policy for `:agent_id`, judging with `:sensor_id`.
 
   `:sensor_id` is kept for the sake of the constructor Monty has, and unused.
+  `:desired_object_distance` is how far from the target surface the agent wants
+  to be; the jump itself lands `1.5×` that distance out along the goal's normal
+  (`Monty.Frameworks.Models.MotorPolicies.derive_set_agent_pose_for_jump_from_goal/3`).
+  Monty v0.62 moved the number here from the goal generator, so the goal can be
+  the surface point itself.
   """
   @spec new(keyword()) :: t()
   def new(options) do
     %__MODULE__{
       agent_id: Keyword.fetch!(options, :agent_id),
-      sensor_id: Keyword.fetch!(options, :sensor_id)
+      sensor_id: Keyword.fetch!(options, :sensor_id),
+      desired_object_distance: Keyword.fetch!(options, :desired_object_distance)
     }
   end
 
@@ -140,7 +148,11 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoal do
     sensor_rotation = InformedPolicy.shared_sensor_rotation(pre_jump)
 
     actions = [
-      InformedPolicy.set_agent_pose_from_goal(policy, goal),
+      Monty.Frameworks.Models.MotorPolicies.derive_set_agent_pose_for_jump_from_goal(
+        goal,
+        policy.agent_id,
+        policy.desired_object_distance
+      ),
       %SetSensorRotation{agent_id: policy.agent_id, rotation_quat: @identity_quaternion}
     ]
 

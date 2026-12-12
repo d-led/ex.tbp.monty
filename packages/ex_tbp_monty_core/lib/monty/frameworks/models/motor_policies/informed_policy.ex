@@ -41,7 +41,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicy do
   alias Monty.Frameworks.Actions.{SetAgentPose, SetSensorRotation}
   alias Monty.Frameworks.Models.MotorPolicies
   alias Monty.Frameworks.Models.MotorPolicies.MotorPolicyResult
-  alias Monty.Geometry.{GazeDirection, Rotation}
+  alias Monty.Geometry.Rotation
 
   # Nothing within a metre of the centre of the view finder: the jump landed in
   # empty space or inside something.
@@ -64,6 +64,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicy do
   @enforce_keys [:action_sampler, :agent_id]
   defstruct action_sampler: nil,
             agent_id: nil,
+            desired_object_distance: nil,
             use_goal_driven_actions: false,
             undo_action: nil,
             is_jumping: false,
@@ -74,6 +75,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicy do
   @type t :: %__MODULE__{
           action_sampler: Monty.Frameworks.Actions.ActionSamplers.ActionSampler.t(),
           agent_id: atom() | String.t(),
+          desired_object_distance: float() | nil,
           use_goal_driven_actions: boolean(),
           undo_action: Monty.Frameworks.Actions.Action.t() | nil,
           is_jumping: boolean(),
@@ -108,6 +110,10 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicy do
     %__MODULE__{
       action_sampler: Keyword.fetch!(options, :action_sampler),
       agent_id: Keyword.fetch!(options, :agent_id),
+      # In Monty only a subclass that jumps (a surface policy) carries the
+      # stand-off; the struct here is shared, so it is one field that the jump
+      # path requires and every other path ignores.
+      desired_object_distance: Keyword.get(options, :desired_object_distance),
       use_goal_driven_actions: Keyword.get(options, :use_goal_driven_actions, false)
     }
   end
@@ -245,7 +251,12 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicy do
     pre_jump = Map.fetch!(state, policy.agent_id)
     first_sensor_rotation = shared_sensor_rotation(pre_jump)
 
-    set_agent_pose = set_agent_pose_from_goal(policy, goal)
+    set_agent_pose =
+      MotorPolicies.derive_set_agent_pose_for_jump_from_goal(
+        goal,
+        policy.agent_id,
+        Map.fetch!(policy, :desired_object_distance)
+      )
 
     actions = [
       set_agent_pose,
@@ -298,61 +309,12 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicy do
     end
   end
 
-  # The goal's direction is where the agent should be looking, so the agent has
-  # to be turned to face it: pitch up or down to its height, then yaw round to
-  # its bearing. No roll, because which way is up does not matter for what the
-  # sensor will see. Monty writes this out twice — here and in `JumpToGoal`,
-  # identically — so it is one public function (§2.9).
-  @doc """
-  The pose that looks along the goal's direction, from the goal's location.
-
-  Monty's `_derive_set_agent_pose_from_goal`, in both `InformedPolicy` and
-  `JumpToGoal`.
-  """
-  @spec set_agent_pose_from_goal(
-          %{required(:agent_id) => atom() | String.t(), optional(atom()) => term()},
-          Cmp.Goal.t()
-        ) :: SetAgentPose.t()
-  def set_agent_pose_from_goal(policy, %Cmp.Goal{} = goal) do
-    [looking_x, looking_y, looking_z] = looking_direction(goal)
-
-    yaw = :math.atan2(-looking_x, -looking_z)
-    pitch = :math.asin(looking_y)
-
-    {:ok, rotation} =
-      Rotation.from_euler_degrees([radians_to_degrees(pitch), radians_to_degrees(yaw), 0.0])
-
-    %SetAgentPose{
-      agent_id: policy.agent_id,
-      location: goal.location,
-      rotation_quat: Rotation.to_quaternion(rotation)
-    }
-  end
-
-  # A jump needs to know which way to face, which only a goal with a gaze
-  # direction can say. Monty indexes the goal's features and lets a `KeyError` or
-  # a `TypeError` out; this names the goal and the reason, because the usual
-  # cause is a goal from a module that had no pose to offer.
-  defp looking_direction(%Cmp.Goal{morphological_features: %{} = features} = goal) do
-    case Map.fetch(features, "pose_vectors") do
-      {:ok, %GazeDirection{} = gaze} ->
-        GazeDirection.direction(gaze)
-
-      _nothing_to_look_along ->
-        raise ArgumentError,
-              "a jump needs a gaze direction, and the goal from #{inspect(goal.sender_id)} " <>
-                "(#{inspect(goal.sender_type)}) has none"
-    end
-  end
-
-  defp looking_direction(%Cmp.Goal{} = goal) do
-    raise ArgumentError,
-          "a jump needs a goal with features, and the goal from " <>
-            "#{inspect(goal.sender_id)} (#{inspect(goal.sender_type)}) has none"
-  end
-
-  defp radians_to_degrees(radians), do: radians * 180.0 / :math.pi()
-
+  # The goal's surface normal is where the agent should be looking, so the agent
+  # has to be turned to face it: pitch up or down to its height, then yaw round
+  # to its bearing. No roll, because which way is up does not matter for what the
+  # sensor will see. Monty writes this out once, in
+  # `derive_set_agent_pose_for_jump_from_goal` (v0.62), and both a scored jump and
+  # a goal-driven one call it.
   defp empty_space?(policy, observations) do
     MotorPolicies.depth_at_center(observations, policy.agent_id, @view_finder) >=
       @empty_space_depth

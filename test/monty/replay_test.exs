@@ -96,7 +96,7 @@ defmodule Monty.ReplayTest do
                lm.buffer
              ) == 21
 
-      assert Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer.get_num_matching_steps(
+      assert Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer.get_num_processed_steps(
                lm.buffer
              ) ==
                21

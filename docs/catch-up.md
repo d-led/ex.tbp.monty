@@ -1,0 +1,199 @@
+# Catching up with Monty 0.62
+
+Monty moves, and this port has to move with it, module for module. This page is
+the record of one such move: from Monty 0.60.0 to 0.62.0, what upstream changed,
+what this tree changed with it, and what is still open here. Read it when you want
+to know why a name looks new, or which of Monty's recent decisions this port has
+already taken.
+
+The inputs are the check of record. `priv/monty/inputs.json` names the Monty
+revision the configs and snapshots were copied from, `mix monty.inputs --check`
+says whether the copy is current, and `mix monty.config.snapshots` compares every
+copied config against Monty's committed snapshot. This page explains what those
+commands see; it does not replace them.
+
+## The change in one paragraph
+
+A goal used to be a place to stand, and the learning module that generated it
+worked out where that place was by carrying a `desired_object_distance` of its
+own. In 0.62 a goal is a place on the object plus the surface normal there, and
+the stand-off belongs to the motor policy that jumps: `JumpToGoal` multiplies its
+own `desired_object_distance` by 1.5 and lands behind the normal. The direction a
+sensor should look is no longer a matrix of one row and two NaNs (`GazeDirection`)
+but a vector (`SurfaceNormal`), and where a surface normal was never a thing that
+could be rotated, the type now says so instead of a comment.
+
+## What Monty changed
+
+Grouped as upstream grouped it: 0.61.0 and 0.62.0.
+
+### Goals and pose vectors
+
+- **LM goal specification is on object.** The goal generator returns the surface
+  point and the surface normal; `proposed_surface_loc` is gone from the goal's
+  info, and so is the generator's `desired_object_distance`.
+- **`GazeDirection` is replaced by `SurfaceNormal`.** The CMP accepts
+  `SurfacePoseVectors`, `SurfaceNormal` or `OrientationMatrix`; `transform_*` and
+  rotation refuse a `SurfaceNormal`, and a buffer refuses to store one.
+- **The jump stand-off moved to the policy.** `derive_set_agent_pose_for_jump_from_goal`
+  is one function in `motor_policies`, shared by `JumpToGoal` and
+  `InformedPolicy`, and its `desired_object_distance` is now required.
+- **A grid averages pose vectors by kind.** `GridObjectModel` takes a
+  `pose_vector_type`, records it on the graph, and averages either with
+  `orientation_matrix_mean` (a rotation mean; no surface-side vote, no
+  curvature-direction flip) or with `surface_pose_vector_mean` (the old vote).
+- **The buffer records what arrived.** `FeatureAtLocationBuffer.pose_vector_types`
+  is threaded into `GraphMemory.update_memory/8` and into every model the graph
+  memory builds.
+- **`get_num_matching_steps` became `get_num_processed_steps`.** It counted
+  exploration steps too, and now says so.
+- **`get_infos_for_graph_update` is gone.** `_update_memory` reads the buffer's
+  locations, features and stats directly.
+
+### Recognition and episodes
+
+- **`RecognitionStrategy` no longer receives Monty.** It takes the learning
+  modules and a `StepType` (`MATCHING` / `EXPLORING`), so the strategies no
+  longer reach into the model for `is_exploring` or `learning_modules`.
+- **`MatchCriteria` became `MatchCriterion`, and its argument is `criterion`.**
+  Configs name the strategy and pass `criterion:`.
+- **`pre_episode` returns a `PreEpisodeResult`.** `run_episode` became
+  `try_run_episode`, and a pre-episode can say "skip this one" with
+  `proceed: False`. The `skip_on_object_not_visible` flag moved off the base
+  experiment onto the pretraining experiment, which is the only class that reads
+  it.
+- **`ObjectNotVisibleError` became `ObjectNotVisible`.**
+- **Bug fix: `align_multiple_orthonormal_vectors` receives
+  `OrientationMatrix.value`.** The burst sampler was passing the wrapper where the
+  matrix was expected.
+
+### Smaller ones
+
+- `Rotation.align_vectors` drops `return_sensitivity`; the geometry module is
+  typed with `npt.NDArray[np.float64]`.
+- `isinstance` chains become `match` statements in the classes a step runs
+  through.
+- `MontyBase.is_exploring` is removed (`step_type` is the answer).
+- The simulator's `add_object` no longer takes `primary_target_object`; a
+  distractor is placed without being told what to keep clear of.
+- WandB tags are coerced to strings (a digits-only tag reached W&B as an int),
+  and detailed stats are written with `"\n"` rather than `os.linesep`.
+
+## Configs: what left, what arrived, what changed meaning
+
+Copied under `priv/monty/conf/`; the snapshot comparison covers every one.
+
+### Removed
+
+- `monty/learning_module/evidence_1lm_nn10_dod0025.yaml`
+- `monty/learning_module/evidence_1lm_nn5_dod003.yaml`
+- `monty/learning_module/noresetevidence_1lm_dod0025.yaml`
+
+### Added
+
+- `monty/learning_module/evidence_1lm_nn5_no_bursting.yaml`
+- `termination/any4_any_mfgm_t3e3exp1000_t250e500tot500.yaml`
+
+### Renamed, and the names mean what the suffix says
+
+- `evidence_1lm_nn10_dod003` → `evidence_1lm_nn10`
+- `evidence_1lm_nn10_dod003_dts02_gsg0` → `evidence_1lm_nn10_dts02_gsg0`
+- `evidence_5lm_nn10_dod003` → `evidence_5lm_nn10`
+- `noresetevidence_1lm_dod0025` → `noresetevidence_1lm`
+- `evidence_1lm_nn5_dod0025` → `evidence_1lm_nn5_no_bursting`
+
+The last one is the interesting one. `evidence_1lm_nn5` used to be the plain
+five-neighbour module; it now carries `burst_sampling_5nn` and a goal generator,
+and the older, burst-free module lives on under `evidence_1lm_nn5_no_bursting`,
+which the unsupervised surface-agent benchmarks use. A config that says `nn5`
+today is not the config that said `nn5` in 0.60.
+
+Because `desired_object_distance` no longer lives on the goal generator, it
+disappeared from `evidence_1lm_nn10`, `evidence_5lm_nn10`, `evidence_3lm_*`,
+`noresetevidence_1lm`, and the compositional modules — and appeared once, on the
+policy, in `monty/motor_system_config/distant_5.yaml` as
+`desired_object_distance: 0.03`.
+
+### The compositional benchmarks changed how they stop
+
+Both `supervised_pre_training_cows_*_compositional` experiments moved from
+`termination/any3_any_mfgm_t3e3exp1000_t250e500tot500` to
+`...any4...`: four learning modules must match, not three. Together with the
+retraining described below, that is the upstream answer to compositional parents
+that had been exploring after they already knew.
+
+Every `termination/any1_*` config now names `MatchCriterion` and passes
+`criterion:`.
+
+## Pretrained models
+
+`conf/constants/defaults.yaml` names the two directories the configs expect under
+`$MONTY_MODELS`:
+
+| Config key                     | Directory                              |
+| ------------------------------ | -------------------------------------- |
+| `pretrained_dir`               | `pretrained_ycb_v15`                   |
+| `compositional_pretrained_dir` | `pretrained_compositional_objects_v16` |
+
+The YCB directory is unchanged by this move. The compositional one moved from
+v13 to v16, and the comments beside it say why each retrain happened:
+
+- **v14** — retrained with a rotation mean for `OrientationMatrix` pose vectors.
+- **v15** — retrained with burst sampling fixed for `OrientationMatrix` inputs.
+- **v16** — compositional parents retrained without exploratory steps.
+
+The v16 archive is published beside the earlier ones, in the pretrained-models
+bucket Monty's docs use, as
+`pretrained_compositional_objects_v16.tgz` and
+`pretrained_compositional_objects_v16.zip`. Download instructions and the
+experiments that need it are in Monty's own
+`docs/overview/benchmark-experiments.md`; this port does not copy archives.
+
+## Numbers that moved
+
+Upstream re-ran benchmarks in this window and updated the CSVs it commits. From
+`benchmarks/` at 0.62.0:
+
+- `ycb_unsupervised_inference.csv` — `unsupervised_inference_distinctobj_surf_agent`
+  from 100% to 99% correct, 99 to 96 match steps, 72 to 34 minutes.
+- `cows_small.csv` and `cows_large.csv` — the compositional rows changed with the
+  retrain and the four-module termination above.
+
+These are measurements of Monty on Monty's machine, not of this port.
+
+## What this tree did with it
+
+Ported, with Monty's tests translated one case for one:
+
+- `Monty.Geometry.SurfaceNormal`, and `GazeDirection` deleted.
+- `Monty.Cmp.Message.surface_normal/1` answering `{:ok, normal}` /
+  `{:error, :no_pose_vectors}` / `{:error, {:not_a_surface_normal, module}}`, and
+  `rotate/2` refusing what it cannot rotate.
+- The wire type `surface_normal` in the CMP encoder.
+- `pose_vector_types` on the buffer, on `GraphMemory`, and on
+  `GridObjectModel`, with the two means in `ObjectModelUtils`.
+- The goal generator returning the surface point and a `SurfaceNormal`, and
+  `MotorPolicies.derive_set_agent_pose_for_jump_from_goal/3` doing the 1.5× stand-off
+  for `JumpToGoal` and `InformedPolicy`.
+- `SurfacePolicy` and `SurfacePolicyCurvatureInformed` requiring
+  `desired_object_distance`.
+- `get_num_processed_steps`, and the removal of `get_infos_for_graph_update`.
+- `MatchCriterion` replacing `MatchCriteria`, with `criterion` as its option.
+
+## Still open here
+
+Each of these is a place where a later pass has to reach the same answer Monty
+reached. They are listed rather than hidden because a difference you cannot find
+is worse than one you can.
+
+- **`RecognitionStrategy` still receives the model.** Monty's strategies take
+  learning modules and a `StepType`; here `RecognitionStrategy.call/3` still
+  passes the model, and the strategies read it.
+- **`StepType` is not ported.** The step type travels as Monty's own string
+  (`"matching_step"` / `"exploratory_step"`) instead of an enum.
+- **`PreEpisodeResult` and `try_run_episode` are not ported.** A pre-episode that
+  cannot start answers `{:error, reason}` here, and the episode is recorded as
+  crashed with the object's name attached; Monty skips it from the pretraining
+  experiment instead.
+- **`ObjectNotVisibleError` keeps its old name.** The behaviour is Monty's; only
+  the name lags.

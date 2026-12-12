@@ -9,7 +9,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGeneratorTest do
   alias Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator
   alias Monty.Frameworks.Models.GraphMatching.GraphMemory
   alias Monty.Frameworks.Models.ObjectModel.GraphObjectModel
-  alias Monty.Geometry.{GazeDirection, Rotation, SurfacePoseVectors}
+  alias Monty.Geometry.{Rotation, SurfaceNormal, SurfacePoseVectors}
 
   @pose_flat [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
   @identity Rotation.to_matrix(Rotation.identity())
@@ -373,12 +373,13 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGeneratorTest do
       EvidenceGoalGenerator.compute_goal_for_target_loc(generator, observations, target_info)
     end
 
-    test "stands off the surface along the learned normal of the target" do
+    test "is the surface point itself, because the jump owns the stand-off" do
       assert {:ok, goal} = ask_for([percept([0.0, 0.1, -0.5])], target_info([]))
 
-      # The wanted distance to the object is 3 cm, and Monty places the goal one
-      # and a half of those off the surface.
-      assert goal.location == [0.2, 0.1, -0.5 + 0.045]
+      # Monty v0.62 moved `desired_object_distance` out of the goal generator and
+      # into the motor policy: the goal names the point to observe, and the jump
+      # decides how far back to stand. The old goal's 4.5 cm stand-off is gone.
+      assert goal.location == [0.2, 0.1, -0.5]
     end
 
     test "rotates the target out of the object's frame through the object's pose" do
@@ -392,22 +393,19 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGeneratorTest do
 
       assert_in_delta Enum.at(goal.location, 0), 0.0, 1.0e-9
       assert_in_delta Enum.at(goal.location, 1), 0.2, 1.0e-9
-      assert_in_delta Enum.at(goal.location, 2), 0.045, 1.0e-9
+      assert_in_delta Enum.at(goal.location, 2), 0.0, 1.0e-9
     end
 
-    test "asks for a gaze with the roll left undefined" do
+    test "carries the target's surface normal, with the roll left undefined" do
       assert {:ok, goal} = ask_for([percept([0.0, 0.0, 0.0])], target_info([]))
 
       assert %{
-               "pose_vectors" => %GazeDirection{
-                 value: [direction, [nil, nil, nil], [nil, nil, nil]]
-               },
+               "pose_vectors" => %SurfaceNormal{value: normal},
                "pose_fully_defined" => nil,
                "on_object" => 1
              } = goal.morphological_features
 
-      # Facing the surface means pointing opposite its normal.
-      assert direction == [0.0, 0.0, -1.0]
+      assert normal == [0.0, 0.0, 1.0]
     end
 
     test "says who asked, and for what" do
@@ -476,22 +474,22 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGeneratorTest do
 
   describe "from_config/1" do
     test "takes its schedule from the entry an experiment writes" do
-      # `learning_module/evidence_1lm_nn5_dod0025.yaml`'s `gsg`, as composed.
+      # `learning_module/evidence_1lm_nn5.yaml`'s `gsg`, as composed. Its
+      # stand-off is not here: since v0.62 the distance belongs to the motor
+      # policy that jumps, so the entry has no `desired_object_distance`.
       generator =
         EvidenceGoalGenerator.from_config(%{
           "_target_" => "tbp.monty.frameworks.models.goal_generation.EvidenceGoalGenerator",
           "goal_tolerances" => %{"location" => 0.015},
           "elapsed_steps_factor" => 10,
           "min_post_goal_success_steps" => 5,
-          "x_percent_scale_factor" => 0.75,
-          "desired_object_distance" => 0.025
+          "x_percent_scale_factor" => 0.75
         })
 
       assert generator.base.goal_tolerances == %{"location" => 0.015}
       assert generator.elapsed_steps_factor == 10
       assert generator.min_post_goal_success_steps == 5
       assert generator.x_percent_scale_factor == 0.75
-      assert generator.desired_object_distance == 0.025
     end
 
     test "keeps Monty's defaults for what the entry leaves out" do

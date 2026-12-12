@@ -237,7 +237,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
 
     test "decides the goal generator, and the schedule it explores on" do
       # `gsg` is the entry that turns "I cannot tell these apart" into "look
-      # there next"; without it the module only ever matches.
+      # there next"; without it the module only ever matches. Monty v0.62 moved
+      # the stand-off out of this entry and onto the policy that jumps, so the
+      # entry no longer names one.
       {:ok, lm} =
         EvidenceGraphLM.from_config(
           config(%{
@@ -246,8 +248,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
               "goal_tolerances" => %{"location" => 0.015},
               "elapsed_steps_factor" => 10,
               "min_post_goal_success_steps" => 5,
-              "x_percent_scale_factor" => 0.75,
-              "desired_object_distance" => 0.025
+              "x_percent_scale_factor" => 0.75
             }
           })
         )
@@ -257,7 +258,6 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
       assert gsg.elapsed_steps_factor == 10
       assert gsg.min_post_goal_success_steps == 5
       assert gsg.x_percent_scale_factor == 0.75
-      assert gsg.desired_object_distance == 0.025
     end
 
     test "points the generator at its module when an episode starts" do

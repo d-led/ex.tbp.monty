@@ -69,6 +69,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformedTe
       max_pc_bias_steps: Keyword.get(options, :max_pc_bias_steps, 2),
       min_general_steps: Keyword.get(options, :min_general_steps, 0),
       min_heading_steps: Keyword.get(options, :min_heading_steps, 100),
+      desired_object_distance: Keyword.get(options, :desired_object_distance, 0.025),
       action_sampler:
         ConstantSampler.new(
           actions: [MoveTangentially],

@@ -380,7 +380,7 @@ defmodule Monty.Frameworks.Utils.LoggingUtils do
       %{
         @off_object
         | possible_matches: lm.possible_matches,
-          num_steps: FeatureAtLocationBuffer.get_num_matching_steps(lm.buffer),
+          num_steps: FeatureAtLocationBuffer.get_num_processed_steps(lm.buffer),
           location: FeatureAtLocationBuffer.current_location(lm.buffer) || [0, 0, 0],
           result: lm.detected_object,
           primary: conclusion,

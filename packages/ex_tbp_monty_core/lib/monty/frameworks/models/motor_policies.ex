@@ -97,6 +97,68 @@ defmodule Monty.Frameworks.Models.MotorPolicies do
   end
 
   @doc """
+  The `SetAgentPose` that jumps towards a goal and looks at its surface.
+
+  Mirrors `derive_set_agent_pose_for_jump_from_goal`, added in Monty v0.62 when
+  the stand-off moved out of the goal generator and into the jump: the goal is
+  the surface point, and the agent is placed `1.5 × desired_object_distance`
+  along the goal's `SurfaceNormal`, looking back down it. Starting a little
+  further out than the wanted distance means the agent can move forward if it is
+  facing the object, without landing inside a pose hypothesis that was only
+  roughly right.
+
+  A goal without pose vectors is a `KeyError` and pose vectors that are not a
+  `SurfaceNormal` are an `ArgumentError`, as Monty's `KeyError`/`TypeError` pair
+  say: a jump needs to know which way the surface faces, and nothing else says
+  it.
+  """
+  @spec derive_set_agent_pose_for_jump_from_goal(
+          Monty.Cmp.Goal.t(),
+          atom() | String.t(),
+          float()
+        ) :: Monty.Frameworks.Actions.SetAgentPose.t()
+  def derive_set_agent_pose_for_jump_from_goal(goal, agent_id, desired_object_distance) do
+    target_observed_surface_normal =
+      case Map.fetch(goal.morphological_features, "pose_vectors") do
+        :error ->
+          raise KeyError, "Goal for jump must contain pose vectors"
+
+        {:ok, %Monty.Geometry.SurfaceNormal{value: value}} ->
+          value
+
+        {:ok, _other} ->
+          raise ArgumentError, "Pose vectors must contain a SurfaceNormal"
+      end
+
+    target_agent_location =
+      Enum.zip_with(goal.location, target_observed_surface_normal, fn location, normal ->
+        location + normal * desired_object_distance * 1.5
+      end)
+
+    # The agent should look down at the surface normal: invert it.
+    [target_x, target_y, target_z] =
+      target_observed_surface_normal |> Enum.map(&(-1.0 * &1))
+
+    yaw = :math.atan2(-target_x, -target_z)
+    pitch = :math.asin(target_y)
+
+    {:ok, rotation} =
+      Monty.Geometry.Rotation.from_euler_degrees([
+        radians_to_degrees(pitch),
+        radians_to_degrees(yaw),
+        0.0
+      ])
+
+    %Monty.Frameworks.Actions.SetAgentPose{
+      agent_id: agent_id,
+      location: target_agent_location,
+      rotation_quat: Monty.Geometry.Rotation.to_quaternion(rotation)
+    }
+  end
+
+  defp radians_to_degrees(radians), do: radians * 180.0 / @pi
+
+  @doc """
   The depth at the centre pixel of a sensor's view.
 
   Monty's `PositioningProcedure.depth_at_center`, a static method of the

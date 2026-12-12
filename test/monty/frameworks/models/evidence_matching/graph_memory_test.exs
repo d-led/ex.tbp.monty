@@ -6,7 +6,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.GraphMemoryTest do
   alias Monty.Frameworks.Models.EvidenceMatching.GraphMemory.EvidenceGraphMemory
   alias Monty.Frameworks.Models.GraphMatching.GraphMemory
   alias Monty.Frameworks.Models.ObjectModel.GridObjectModel
-  alias Monty.Geometry.Rotation
+  alias Monty.Geometry.{Rotation, SurfacePoseVectors}
 
   @pose [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
 
@@ -32,7 +32,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.GraphMemoryTest do
       graph_id,
       [0.0, 0.0, 0.0],
       [0.0, 0.0, 0.0],
-      Rotation.identity()
+      Rotation.identity(),
+      # The kind the patch sensor sends, so the grid knows how to average it.
+      %{"patch" => SurfacePoseVectors}
     )
   end
 

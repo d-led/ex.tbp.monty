@@ -33,7 +33,7 @@ defmodule ExTbpMontyWeb.BuildLiveTest do
 
       assert has_element?(
                view,
-               "#blueprint_monty_learning_module option[value='evidence_1lm_nn5_dod003']"
+               "#blueprint_monty_learning_module option[value='evidence_1lm_nn5']"
              )
     end
 
@@ -104,7 +104,7 @@ defmodule ExTbpMontyWeb.BuildLiveTest do
 
       view
       |> element("#blueprint-form")
-      |> render_change(%{"blueprint" => %{"monty_learning_module" => "evidence_1lm_nn5_dod003"}})
+      |> render_change(%{"blueprint" => %{"monty_learning_module" => "evidence_1lm_nn5"}})
 
       assert render(view) =~ "EvidenceGraphLM"
 
@@ -112,7 +112,7 @@ defmodule ExTbpMontyWeb.BuildLiveTest do
       # to: it is an experiment file, and the group is the choice.
       config = view |> element("#blueprint-config") |> render()
       assert config =~ "/monty/learning_module"
-      assert config =~ "evidence_1lm_nn5_dod003"
+      assert config =~ "evidence_1lm_nn5"
     end
 
     test "an option Monty does not have is refused before anything is written", %{

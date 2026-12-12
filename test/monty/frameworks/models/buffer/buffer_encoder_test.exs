@@ -118,8 +118,8 @@ defmodule Monty.Frameworks.Models.Buffer.BufferEncoderTest do
         value: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
       }
 
-      gaze = %Monty.Geometry.GazeDirection{
-        value: [[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
+      normal = %Monty.Geometry.SurfaceNormal{
+        value: [0.0, 0.0, 1.0]
       }
 
       assert BufferEncoder.encode(pose) == [[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
@@ -130,7 +130,7 @@ defmodule Monty.Frameworks.Models.Buffer.BufferEncoderTest do
                [0.0, 0.0, 1.0]
              ]
 
-      assert BufferEncoder.encode(gaze) == [[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
+      assert BufferEncoder.encode(normal) == [0.0, 0.0, 1.0]
     end
 
     test "encodes a goal and an attention region as their wire forms" do

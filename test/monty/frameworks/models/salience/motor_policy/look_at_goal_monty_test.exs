@@ -55,9 +55,7 @@ defmodule Monty.Frameworks.Models.Salience.MotorPolicy.LookAtGoalMontyTest do
       Goal.new(
         location: location,
         morphological_features: %{
-          "pose_vectors" => %Monty.Geometry.GazeDirection{
-            value: [[0.0, 0.0, -1.0], [nil, nil, nil], [nil, nil, nil]]
-          },
+          "pose_vectors" => %Monty.Geometry.SurfaceNormal{value: [0.0, 0.0, -1.0]},
           # Monty's own goal fixture carries the flag; a goal with pose vectors
           # must say whether they are fully defined, and `Goal.new/1` refuses one
           # that does not.

@@ -189,18 +189,19 @@ defmodule Monty.Experiment.RecognitionStrategyParityTest do
         ]
       )
 
-  # `MatchCriteria` carries the criterion itself now (Monty's TODO to move it
-  # off the model has been taken), so the two recordings differ in the policy.
+  # The recording labels the strategy with the name it had when recorded
+  # (`MatchCriteria`, before v0.61's rename); it carries the criterion itself,
+  # so the two recordings differ in the policy.
   defp policy("MatchCriteria"),
     do:
-      Monty.Experiment.RecognitionStrategy.MatchCriteria.new(
-        match_criterion: criterion("AnyLMsMatch(1)")
+      Monty.Experiment.RecognitionStrategy.MatchCriterion.new(
+        criterion: criterion("AnyLMsMatch(1)")
       )
 
   defp policy("MatchCriteria(NamedLMsMatch[lm_2])"),
     do:
-      Monty.Experiment.RecognitionStrategy.MatchCriteria.new(
-        match_criterion: criterion("NamedLMsMatch([lm_2])")
+      Monty.Experiment.RecognitionStrategy.MatchCriterion.new(
+        criterion: criterion("NamedLMsMatch([lm_2])")
       )
 
   defp policy("MaxTotalSteps(6000)"),

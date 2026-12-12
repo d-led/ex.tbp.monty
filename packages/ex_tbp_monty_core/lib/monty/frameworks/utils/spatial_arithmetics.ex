@@ -28,7 +28,7 @@ defmodule Monty.Frameworks.Utils.SpatialArithmetics do
   """
 
   alias Monty.Geometry
-  alias Monty.Geometry.GazeDirection
+  alias Monty.Geometry.SurfaceNormal
   alias Monty.Geometry.Rotation
   alias Monty.Geometry.SurfacePoseVectors
   alias Monty.Math
@@ -350,10 +350,14 @@ defmodule Monty.Frameworks.Utils.SpatialArithmetics do
   @doc """
   Applies each of `rotations` to the same pose vector set.
 
-  Returns one rotated 3×3 set per rotation, in the rotations' order.
+  Returns one rotated 3×3 set per rotation, in the rotations' order. A surface
+  frame and an object orientation are both 3×3 frames, so both rotate the same
+  way (Monty v0.62 widened this from `SurfacePoseVectors` to both).
   """
-  @spec batch_rotate_pose_vectors(SurfacePoseVectors.t(), [matrix()]) :: [matrix()]
-  def batch_rotate_pose_vectors(%SurfacePoseVectors{value: value}, rotations) do
+  @spec batch_rotate_pose_vectors(SurfacePoseVectors.t() | OrientationMatrix.t(), [matrix()]) ::
+          [matrix()]
+  def batch_rotate_pose_vectors(%module{value: value}, rotations)
+      when module in [SurfacePoseVectors, OrientationMatrix] do
     # Rows are vectors, so a rotation applied on the left needs the transpose:
     # `value · Rᵀ`, which is `(R · valueᵀ)ᵀ`.
     Enum.map(rotations, &Geometry.mul(value, Geometry.transpose(&1)))
@@ -362,17 +366,17 @@ defmodule Monty.Frameworks.Utils.SpatialArithmetics do
   @doc """
   Rotates a pose vector set by one rotation.
 
-  A gaze direction is where to look, not a surface frame, so rotating it is
-  meaningless; it raises rather than returning something that looks like a pose.
+  A surface normal is a direction, not a frame, so rotating it is meaningless;
+  it raises rather than returning something that looks like a pose.
   """
-  @spec rotate_pose_vectors(SurfacePoseVectors.t() | GazeDirection.t(), Rotation.t()) ::
+  @spec rotate_pose_vectors(SurfacePoseVectors.t() | SurfaceNormal.t(), Rotation.t()) ::
           SurfacePoseVectors.t()
   def rotate_pose_vectors(%SurfacePoseVectors{value: value} = pose_vectors, rotation) do
     %SurfacePoseVectors{pose_vectors | value: Rotation.apply(rotation, value)}
   end
 
-  def rotate_pose_vectors(%GazeDirection{}, _rotation) do
-    raise ArgumentError, "GazeDirection is not supported for rotation"
+  def rotate_pose_vectors(%SurfaceNormal{}, _rotation) do
+    raise ArgumentError, "SurfaceNormal is not supported for rotation"
   end
 
   @doc """

@@ -6,7 +6,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicyTest do
   alias Monty.Frameworks.Actions.{SetAgentPose, SetSensorRotation, TurnLeft}
   alias Monty.Frameworks.Models.MotorPolicies.{InformedPolicy, MotorPolicyResult}
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
-  alias Monty.Geometry.{GazeDirection, Rotation, SurfacePoseVectors}
+  alias Monty.Geometry.{Rotation, SurfaceNormal, SurfacePoseVectors}
 
   @agent "agent_id_0"
   @view_finder "view_finder"
@@ -50,15 +50,14 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicyTest do
     %{@agent => %{@view_finder => %{"depth" => [[depth, depth], [depth, depth]]}}}
   end
 
-  # A goal 20 cm along x, looking back towards the agent along -x.
+  # A goal on a surface 20 cm along x, whose normal points back at the agent
+  # (+x).
   defp goal do
     {:ok, goal} =
       Goal.new(
         location: [0.2, 0.0, 0.0],
         morphological_features: %{
-          "pose_vectors" => %GazeDirection{
-            value: [[-1.0, 0.0, 0.0], [nil, nil, nil], [nil, nil, nil]]
-          },
+          "pose_vectors" => %SurfaceNormal{value: [1.0, 0.0, 0.0]},
           "pose_fully_defined" => true
         },
         sender_id: "LM_0",
@@ -131,14 +130,16 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicyTest do
   # -- jumping --------------------------------------------------------------
 
   describe "jumping to a goal" do
-    defp jumping_policy, do: policy(use_goal_driven_actions: true)
+    defp jumping_policy,
+      do: policy(use_goal_driven_actions: true, desired_object_distance: 0.02)
 
-    test "puts the agent at the goal, facing along the goal's direction" do
+    test "stands off the goal along its normal, facing the surface" do
       assert {%MotorPolicyResult{actions: actions}, policy} =
                step(jumping_policy(), observations: observations(0.5), goal: goal())
 
       assert [%SetAgentPose{} = pose, %SetSensorRotation{}] = actions
-      assert pose.location == [0.2, 0.0, 0.0]
+      # 1.5 × 2 cm out along +x from the surface point.
+      assert_in_delta Enum.at(pose.location, 0), 0.23, 1.0e-12
 
       # Looking along -x means a quarter turn about y.
       assert_in_delta elem(pose.rotation_quat, 0), :math.sqrt(0.5), 1.0e-9
@@ -182,7 +183,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicyTest do
   describe "the step after a jump" do
     defp after_a_jump do
       {_result, policy} =
-        step(policy(use_goal_driven_actions: true), observations: observations(0.5), goal: goal())
+        step(jumping_policy(), observations: observations(0.5), goal: goal())
 
       policy
     end
@@ -231,7 +232,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicyTest do
       {:ok, from_the_world} = Rotation.from_quaternion(Rotation.to_quaternion(turned))
 
       {_result, policy} =
-        step(policy(use_goal_driven_actions: true),
+        step(jumping_policy(),
           observations: observations(0.5),
           state: state([0.1, 0.2, 0.3], turned),
           goal: goal()

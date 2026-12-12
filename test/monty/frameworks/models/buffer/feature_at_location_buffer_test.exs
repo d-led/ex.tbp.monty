@@ -226,7 +226,7 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBufferTest do
         |> Buffer.update_stats(%{"matching_step_when_output_goal_set" => 1})
         |> Buffer.update_stats(%{"goal_state_achieved" => 1})
 
-      assert Buffer.get_num_matching_steps(buffer) == 2
+      assert Buffer.get_num_processed_steps(buffer) == 2
       assert Buffer.get_num_goals_generated(buffer) == 1
       assert Buffer.get_num_steps_post_output_goal_generated(buffer) == 1
     end
@@ -302,7 +302,7 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBufferTest do
                 "orientation" => %Monty.Geometry.OrientationMatrix{
                   value: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
                 },
-                "gaze" => %Monty.Geometry.GazeDirection{
+                "second_orientation" => %Monty.Geometry.OrientationMatrix{
                   value: [[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
                 },
                 "confidence" => 0.5
@@ -314,8 +314,24 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBufferTest do
                [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
              ]
 
-      assert length(buffer.features["SM_0"]["gaze"]) == 1
+      assert length(buffer.features["SM_0"]["second_orientation"]) == 1
       assert buffer.features["SM_0"]["confidence"] == [[0.5]]
+    end
+
+    # Monty v0.62 refuses a `SurfaceNormal` as a stored feature ("SurfaceNormal
+    # is not supported as a buffer feature"): a normal is a goal's direction,
+    # not a frame the buffer could match on.
+    test "a surface normal is not a storable feature" do
+      attributes = %{
+        "on_object" => true,
+        "pose_vectors" => %Monty.Geometry.SurfaceNormal{value: [0.0, 0.0, 1.0]}
+      }
+
+      assert_raise ArgumentError, ~r/SurfaceNormal is not supported/, fn ->
+        append!(Buffer.new(), [
+          %{percept("SM_0", :sm, [0.0, 0.0, 0.0]) | morphological_features: attributes}
+        ])
+      end
     end
   end
 
@@ -384,20 +400,20 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBufferTest do
         })
         |> append!([percept("SM_0", :sm, [1.0, 2.0, 3.0])])
 
-      infos = Buffer.get_infos_for_graph_update(buffer)
+      # Monty v0.62 removed `get_infos_for_graph_update`: the learning module
+      # assembles the update from the buffer's own readings, which are what this
+      # pins.
+      assert Buffer.get_all_locations_on_object(buffer) == [[1.0, 2.0, 3.0]]
+      assert buffer.stats["detected_location_rel_body"] == [1.0, 2.0, 3.0]
+      assert buffer.stats["detected_location_on_model"] == [4.0, 5.0, 6.0]
 
-      assert infos.locations == [[1.0, 2.0, 3.0]]
-      assert infos.object_location_rel_body == [1.0, 2.0, 3.0]
-      assert infos.location_rel_model == [4.0, 5.0, 6.0]
-      assert %{"SM_0" => %{"pose_vectors" => [row]}} = infos.features
+      assert %{"SM_0" => %{"pose_vectors" => [row]}} = Buffer.get_all_features_on_object(buffer)
       assert length(row) == 9
     end
 
     test "an empty buffer gives an empty update rather than raising" do
-      infos = Buffer.get_infos_for_graph_update(Buffer.new())
-
-      assert infos.locations == []
-      assert infos.features == %{}
+      assert Buffer.get_all_locations_on_object(Buffer.new()) == []
+      assert Buffer.get_all_features_on_object(Buffer.new()) == %{}
     end
   end
 

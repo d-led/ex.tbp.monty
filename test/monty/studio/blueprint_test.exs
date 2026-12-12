@@ -98,7 +98,7 @@ defmodule Monty.Studio.BlueprintTest do
     test "a different learning module changes the learning module, not the sensors" do
       blueprint =
         Blueprint.new(%{"name" => "evidence_run"})
-        |> Blueprint.put_group("monty/learning_module", "evidence_1lm_nn5_dod003")
+        |> Blueprint.put_group("monty/learning_module", "evidence_1lm_nn5")
 
       learning_modules =
         get_in(elem(Blueprint.compose(blueprint), 1), [

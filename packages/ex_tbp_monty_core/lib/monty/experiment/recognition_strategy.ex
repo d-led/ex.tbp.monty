@@ -119,8 +119,8 @@ defmodule Monty.Experiment.RecognitionStrategy do
   `update_terminal_condition` and the vote round read the model's.
   """
   @spec match_criterion(t()) :: {module(), term()} | nil
-  def match_criterion({Monty.Experiment.RecognitionStrategy.MatchCriteria, state}),
-    do: Map.get(state, :match_criterion)
+  def match_criterion({Monty.Experiment.RecognitionStrategy.MatchCriterion, state}),
+    do: Map.get(state, :criterion)
 
   def match_criterion(
         {Monty.Experiment.RecognitionStrategy.MontyForGraphMatchingSetStepTypeAndCheckIfDone, state}
@@ -146,7 +146,7 @@ defmodule Monty.Experiment.RecognitionStrategy do
   # writes after `tbp.monty.experiment.recognition_strategy.`.
   @policies %{
     "Any" => Monty.Experiment.RecognitionStrategy.Any,
-    "MatchCriteria" => Monty.Experiment.RecognitionStrategy.MatchCriteria,
+    "MatchCriterion" => Monty.Experiment.RecognitionStrategy.MatchCriterion,
     "MaxTotalSteps" => Monty.Experiment.RecognitionStrategy.MaxTotalSteps,
     "MaximumSteps" => Monty.Experiment.RecognitionStrategy.MaximumSteps,
     "MinEvalMaxTotalSteps" => Monty.Experiment.RecognitionStrategy.MinEvalMaxTotalSteps,
@@ -201,16 +201,32 @@ defmodule Monty.Experiment.RecognitionStrategy do
   end
 
   # A wrapping or combining policy names its children as strategies of their own,
-  # and a step-type policy names the match criterion it decides with.
+  # a step-type policy names the match criterion it decides with, and the
+  # match-criterion policy names the criterion to test.
   defp nested_options(options) do
     with {:ok, wrapped} <- nested(options, "wrapped"),
          {:ok, strategies} <- nested_strategies(options),
-         {:ok, criterion} <- nested_criterion(options) do
+         {:ok, criterion} <- nested_criterion(options),
+         {:ok, own_criterion} <- nested_own_criterion(options) do
       {:ok,
        Enum.reject(
-         [{:wrapped, wrapped}, {:strategies, strategies}, {:match_criterion, criterion}],
+         [
+           {:wrapped, wrapped},
+           {:strategies, strategies},
+           {:match_criterion, criterion},
+           {:criterion, own_criterion}
+         ],
          fn {_key, value} -> is_nil(value) end
        )}
+    end
+  end
+
+  # `MatchCriterion` (v0.61's name for `MatchCriteria`) takes the criterion as
+  # `criterion`, and a config writes the criterion's own `_target_` there.
+  defp nested_own_criterion(options) do
+    case Map.fetch(options, "criterion") do
+      {:ok, config} -> Monty.Experiment.MatchCriteria.from_config(config)
+      :error -> {:ok, nil}
     end
   end
 
@@ -252,7 +268,7 @@ defmodule Monty.Experiment.RecognitionStrategy do
   # policy this port has not caught up with must say so.
   @options %{
     Monty.Experiment.RecognitionStrategy.Any => [:strategies],
-    Monty.Experiment.RecognitionStrategy.MatchCriteria => [:match_criterion],
+    Monty.Experiment.RecognitionStrategy.MatchCriterion => [:criterion],
     Monty.Experiment.RecognitionStrategy.MaxTotalSteps => [:max_total_steps],
     Monty.Experiment.RecognitionStrategy.MaximumSteps => [:max_train_steps, :max_eval_steps],
     Monty.Experiment.RecognitionStrategy.MinEvalMaxTotalSteps => [
@@ -290,7 +306,7 @@ defmodule Monty.Experiment.RecognitionStrategy do
     known = Map.fetch!(@options, module)
 
     options
-    |> Map.drop(["wrapped", "strategies", "match_criterion"])
+    |> Map.drop(["wrapped", "strategies", "match_criterion", "criterion"])
     |> Enum.reduce_while({:ok, []}, fn {name, value}, {:ok, built} ->
       atom = String.to_existing_atom(name)
 

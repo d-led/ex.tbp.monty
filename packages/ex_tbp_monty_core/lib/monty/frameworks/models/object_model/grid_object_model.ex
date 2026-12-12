@@ -65,6 +65,7 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModel do
             feature_grid: %{},
             current_feature_mapping: %{},
             location_tree: nil,
+            pose_vector_type: nil,
             use_original_graph: false
 
   @type voxel :: {integer(), integer(), integer()}
@@ -80,6 +81,12 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModel do
   `:use_original_graph` adopts a graph as it stands, grids untouched: Monty
   keeps the switch for graphs that were learned elsewhere, which are matched
   against exactly as they were stored.
+
+  `:pose_vector_type` says which kind of frame the `pose_vectors` feature holds
+  — `SurfacePoseVectors` for a sensor's surface frame, `OrientationMatrix` for
+  an object's orientation — because the two are averaged differently. It is
+  `nil` only for a channel that has no pose vectors at all; averaging a pose
+  without knowing its kind is refused, as in Monty.
   """
   @impl true
   @spec new(String.t(), keyword()) :: t()
@@ -89,6 +96,7 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModel do
       max_nodes: Keyword.fetch!(options, :max_nodes),
       max_size: Keyword.fetch!(options, :max_size),
       num_voxels_per_dim: Keyword.fetch!(options, :num_voxels_per_dim),
+      pose_vector_type: Keyword.get(options, :pose_vector_type),
       use_original_graph: Keyword.get(options, :use_original_graph, false)
     }
   end
@@ -312,7 +320,7 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModel do
              Map.put(
                features_grid,
                voxel,
-               averaged_features(observations, features_grid[voxel], count)
+               averaged_features(model, observations, features_grid[voxel], count)
              )}
         end)
 
@@ -412,7 +420,7 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModel do
       else: mean
   end
 
-  defp averaged_features(observations, previous, count) do
+  defp averaged_features(%__MODULE__{} = model, observations, previous, count) do
     feature_rows =
       Enum.reduce(observations, %{}, fn {_location, features}, rows ->
         Enum.reduce(features, rows, fn {name, row}, rows ->
@@ -422,7 +430,7 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModel do
 
     new_averages =
       Map.new(feature_rows, fn {name, rows} ->
-        {name, average_feature(name, rows, feature_rows)}
+        {name, average_feature(model, name, rows, feature_rows)}
       end)
 
     previous = previous || %{}
@@ -438,33 +446,45 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModel do
 
   # Each feature is averaged the way its own kind of value wants: a hue is an
   # angle, a pose is a rotation, a flag is a vote.
-  defp average_feature("hsv", rows, _all_rows) do
+  defp average_feature(_model, "hsv", rows, _all_rows) do
     [hues, saturations, values] = rows |> Enum.zip_with(& &1)
 
     [ObjectModelUtils.circular_mean(hues) | Enum.map([saturations, values], &Monty.Math.mean/1)]
   end
 
-  # A pose is averaged as a rotation, and whether the curvature directions may
-  # be trusted is a vote of the flags that came with it — the average is taken
-  # over the observations this voxel just received, not over all of them.
-  defp average_feature("pose_vectors", rows, all_rows) do
-    flags =
-      all_rows
-      |> Map.get("pose_fully_defined", [])
-      |> Enum.map(fn [flag | _] -> as_boolean(flag) end)
+  # A pose is averaged as a rotation, and how depends on what the pose means: a
+  # surface frame has an ambiguous side and curvature directions without a sign,
+  # while an object orientation is a plain rotation with none of that. A
+  # channel whose pose kind was never taught cannot be averaged.
+  defp average_feature(%__MODULE__{} = model, "pose_vectors", rows, all_rows) do
+    case model.pose_vector_type do
+      Monty.Geometry.OrientationMatrix ->
+        ObjectModelUtils.orientation_matrix_mean(rows)
 
-    {mean, _defined?} = ObjectModelUtils.pose_vector_mean(rows, flags)
-    mean
+      Monty.Geometry.SurfacePoseVectors ->
+        flags =
+          all_rows
+          |> Map.get("pose_fully_defined", [])
+          |> Enum.map(fn [flag | _] -> as_boolean(flag) end)
+
+        ObjectModelUtils.surface_pose_vector_mean(rows, flags)
+
+      other ->
+        raise ArgumentError,
+              "Cannot average pose_vectors of type #{inspect(other)} in #{model.object_id}."
+    end
   end
 
-  defp average_feature("pose_fully_defined", rows, _all_rows), do: majority(rows, &as_boolean/1)
-  defp average_feature("on_object", rows, _all_rows), do: majority(rows, &as_boolean/1)
+  defp average_feature(_model, "pose_fully_defined", rows, _all_rows),
+    do: majority(rows, &as_boolean/1)
 
-  defp average_feature("object_id", rows, _all_rows) do
+  defp average_feature(_model, "on_object", rows, _all_rows), do: majority(rows, &as_boolean/1)
+
+  defp average_feature(_model, "object_id", rows, _all_rows) do
     [ObjectModelUtils.get_most_common_value(Enum.map(rows, fn [value | _] -> value end))]
   end
 
-  defp average_feature(_name, rows, _all_rows) do
+  defp average_feature(_model, _name, rows, _all_rows) do
     rows |> Enum.zip_with(& &1) |> Enum.map(&Monty.Math.mean/1)
   end
 
@@ -513,7 +533,10 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModel do
     locations = Enum.map(voxels, &Map.fetch!(model.location_grid, &1))
     {rows, mapping} = flatten_features(voxels, model.feature_grid, model.current_feature_mapping)
 
-    graph = ObjectModelUtils.build_point_cloud_graph(locations, rows, mapping)
+    graph =
+      locations
+      |> ObjectModelUtils.build_point_cloud_graph(rows, mapping)
+      |> Map.put(:pose_vector_type, model.pose_vector_type)
 
     %{model | graph: graph, location_tree: tree_of(graph)}
   end

@@ -85,7 +85,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   alias Monty.Frameworks.Utils.GraphMatchingUtils
   alias Monty.Frameworks.Utils.KdTree
   alias Monty.Geometry
-  alias Monty.Geometry.{GazeDirection, OrientationMatrix, Rotation, SurfacePoseVectors}
+  alias Monty.Geometry.{OrientationMatrix, Rotation, SurfaceNormal, SurfacePoseVectors}
 
   @detected_pose_width 7
 
@@ -953,7 +953,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
     do: Map.has_key?(tolerances, name) or name == "pose_fully_defined"
 
   defp flattened(%module{value: value})
-       when module in [SurfacePoseVectors, OrientationMatrix, GazeDirection],
+       when module in [SurfacePoseVectors, OrientationMatrix, SurfaceNormal],
        do: List.flatten(value)
 
   defp flattened(value), do: value
@@ -2584,22 +2584,16 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   end
 
   defp update_memory(%__MODULE__{} = lm) do
-    %{
-      locations: locations,
-      features: features,
-      object_location_rel_body: rel_body,
-      location_rel_model: rel_model
-    } = FeatureAtLocationBuffer.get_infos_for_graph_update(lm.buffer)
-
     memory =
       GraphMemory.update_memory(
         lm.graph_memory,
-        locations,
-        features,
+        FeatureAtLocationBuffer.get_all_locations_on_object(lm.buffer),
+        FeatureAtLocationBuffer.get_all_features_on_object(lm.buffer),
         lm.detected_object,
-        rel_body,
-        rel_model,
-        if(lm.detected_rotation_r, do: Rotation.invert(lm.detected_rotation_r))
+        lm.buffer.stats["detected_location_rel_body"],
+        lm.buffer.stats["detected_location_on_model"],
+        if(lm.detected_rotation_r, do: Rotation.invert(lm.detected_rotation_r)),
+        lm.buffer.pose_vector_types
       )
 
     %{lm | graph_memory: memory}

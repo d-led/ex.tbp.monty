@@ -82,7 +82,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformed d
             max_pc_bias_steps: nil,
             min_general_steps: nil,
             min_heading_steps: nil,
-            desired_object_distance: 0.025,
+            desired_object_distance: nil,
             use_goal_driven_actions: false,
             undo_action: nil,
             is_jumping: false,
@@ -159,7 +159,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformed d
       max_pc_bias_steps: Keyword.fetch!(options, :max_pc_bias_steps),
       min_general_steps: Keyword.fetch!(options, :min_general_steps),
       min_heading_steps: Keyword.fetch!(options, :min_heading_steps),
-      desired_object_distance: Keyword.get(options, :desired_object_distance, 0.025),
+      desired_object_distance: Keyword.fetch!(options, :desired_object_distance),
       use_goal_driven_actions: Keyword.get(options, :use_goal_driven_actions, false)
     }
 

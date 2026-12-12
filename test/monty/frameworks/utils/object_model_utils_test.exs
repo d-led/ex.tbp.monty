@@ -230,11 +230,11 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtilsTest do
     end
   end
 
-  describe "pose_vector_mean/2" do
+  describe "surface_pose_vector_mean/2" do
     test "the same pose seen twice averages to itself" do
       pose = orthonormal_pose_vectors([0.0, 0.0, 1.0], [1.0, 0.0, 0.0])
 
-      assert {mean_pose, true} = pose_vector_mean([pose, pose], [true, true])
+      assert mean_pose = surface_pose_vector_mean([pose, pose], [true, true])
       assert_vectors_match(mean_pose, pose)
     end
 
@@ -242,12 +242,12 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtilsTest do
       pose = orthonormal_pose_vectors([0.0, 0.0, 1.0], [1.0, 0.0, 0.0])
       empty = List.duplicate(0.0, 9)
 
-      assert {mean_pose, true} = pose_vector_mean([empty, pose], [true, true])
+      assert mean_pose = surface_pose_vector_mean([empty, pose], [true, true])
       assert_vectors_match(mean_pose, pose)
     end
 
     test "nothing observed means no pose at all" do
-      assert pose_vector_mean([List.duplicate(0.0, 9)], [false]) == {nil, false}
+      assert surface_pose_vector_mean([List.duplicate(0.0, 9)], [false]) == nil
     end
 
     test "a surface seen from both sides is averaged on the side most observations share" do
@@ -255,8 +255,8 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtilsTest do
       down = orthonormal_pose_vectors([0.0, 0.0, -1.0], [-1.0, 0.0, 0.0])
 
       # The first observation is the odd one out; the three below it win.
-      assert {mean_pose, true} =
-               pose_vector_mean([up, down, down, down], [true, true, true, true])
+      assert mean_pose =
+               surface_pose_vector_mean([up, down, down, down], [true, true, true, true])
 
       assert_in_delta SpatialArithmetics.dot(Enum.take(mean_pose, 3), [0.0, 0.0, -1.0]),
                       1.0,
@@ -267,17 +267,30 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtilsTest do
       up = orthonormal_pose_vectors([0.0, 0.0, 1.0], [1.0, 0.0, 0.0])
       down = orthonormal_pose_vectors([0.0, 0.0, -1.0], [-1.0, 0.0, 0.0])
 
-      assert {mean_pose, true} = pose_vector_mean([down, up, up], [true, true, true])
+      assert mean_pose = surface_pose_vector_mean([down, up, up], [true, true, true])
 
       assert_in_delta SpatialArithmetics.dot(Enum.take(mean_pose, 3), [0.0, 0.0, -1.0]),
                       1.0,
                       @tolerance
     end
 
-    test "curvature directions are only averaged when the poses are fully defined" do
-      pose = orthonormal_pose_vectors([0.0, 0.0, 1.0], [1.0, 0.0, 0.0])
+    test "curvature directions are averaged only when the poses are fully defined" do
+      # Same normal, curvature directions a quarter turn apart.
+      first = orthonormal_pose_vectors([0.0, 0.0, 1.0], [1.0, 0.0, 0.0])
+      second = orthonormal_pose_vectors([0.0, 0.0, 1.0], [0.0, 1.0, 0.0])
 
-      assert {_mean_pose, false} = pose_vector_mean([pose, pose], [false, false])
+      defined = surface_pose_vector_mean([first, second], [true, true])
+      undefined = surface_pose_vector_mean([first, second], [false, false])
+
+      # Defined, the two directions are averaged into one between them; not
+      # defined, they carry no information, so the first observation's is kept.
+      assert_in_delta SpatialArithmetics.dot(Enum.slice(defined, 3, 3), [1.0, 0.0, 0.0]),
+                      :math.sqrt(0.5),
+                      @tolerance
+
+      assert_in_delta SpatialArithmetics.dot(Enum.slice(undefined, 3, 3), [1.0, 0.0, 0.0]),
+                      1.0,
+                      @tolerance
     end
 
     # test_pose_vector_mean_of_spread_observations_is_a_rotation
@@ -299,7 +312,7 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtilsTest do
             )
           end
 
-        {mean_pose, true} = pose_vector_mean(observations, List.duplicate(true, 6))
+        mean_pose = surface_pose_vector_mean(observations, List.duplicate(true, 6))
 
         assert_is_rotation(mean_pose, "the mean of spread observations is not a rotation")
       end
@@ -325,12 +338,40 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtilsTest do
                 )
               end
 
-            {mean_pose, true} = pose_vector_mean(observations, List.duplicate(true, 4))
+            mean_pose = surface_pose_vector_mean(observations, List.duplicate(true, 4))
+
             {pose_vector_merge(mean_pose, stored, 4, count), count + 4}
           end)
 
         assert_is_rotation(stored, "a merged frame is not a rotation")
       end
+    end
+  end
+
+  # Monty v0.62 split the surface mean from an object orientation's mean: an
+  # OrientationMatrix is a signed frame, so every row is averaged as a rotation,
+  # with no surface-side vote and no curvature-direction flip.
+  describe "orientation_matrix_mean/1" do
+    test "one orientation averaged with itself is that orientation" do
+      {:ok, rotation} = Rotation.from_euler_degrees([0.0, 0.0, 90.0])
+      flat = rotation |> Rotation.to_matrix() |> List.flatten()
+
+      assert_vectors_match(orientation_matrix_mean([flat, flat]), flat)
+    end
+
+    test "two orientations average as rotations, not entry by entry" do
+      {:ok, quarter_turn} = Rotation.from_euler_degrees([0.0, 0.0, 90.0])
+
+      identity = Rotation.identity() |> Rotation.to_matrix() |> List.flatten()
+      turned = quarter_turn |> Rotation.to_matrix() |> List.flatten()
+
+      mean = orientation_matrix_mean([identity, turned])
+
+      # A half turn between the two, which is a rotation; the entry-wise mean of
+      # the two matrices would not be orthonormal.
+      {:ok, expected} = Rotation.from_euler_degrees([0.0, 0.0, 45.0])
+      assert_vectors_match(mean, expected |> Rotation.to_matrix() |> List.flatten())
+      assert_is_rotation(mean, "the mean of two orientations is not a rotation")
     end
   end
 

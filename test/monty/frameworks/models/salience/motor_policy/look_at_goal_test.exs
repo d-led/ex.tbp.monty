@@ -14,7 +14,7 @@ defmodule Monty.Frameworks.Models.Salience.MotorPolicy.LookAtGoalTest do
   }
 
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
-  alias Monty.Geometry.{GazeDirection, Rotation}
+  alias Monty.Geometry.{Rotation, SurfaceNormal}
 
   @agent "agent_id_0"
   @sensor "view_finder"
@@ -42,9 +42,7 @@ defmodule Monty.Frameworks.Models.Salience.MotorPolicy.LookAtGoalTest do
       Goal.new(
         location: location,
         morphological_features: %{
-          "pose_vectors" => %GazeDirection{
-            value: [[0.0, 0.0, -1.0], [nil, nil, nil], [nil, nil, nil]]
-          },
+          "pose_vectors" => %SurfaceNormal{value: [0.0, 0.0, -1.0]},
           # A goal that carries pose vectors says whether they are fully defined;
           # `Goal.new/1` refuses one that does not, as Monty's `Goal` does.
           "pose_fully_defined" => true
