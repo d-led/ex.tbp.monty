@@ -16,8 +16,8 @@ defmodule Monty.ModuleMap.Data do
 
   @sources %{
     "monty" => %{
-      "commit" => "a82d8a087240d03723a64c981187ec5cee6d556e",
-      "date" => "2026-11-25T23:26:54Z"
+      "commit" => "0bc73d7598ab09eae6a477da3fe0ed14839725d0",
+      "date" => "2026-12-10T18:36:57Z"
     },
     "teleop" => %{
       "commit" => "2476e5c06a23fb8916ccfcd015a93990316bcbdc",
@@ -431,6 +431,11 @@ defmodule Monty.ModuleMap.Data do
           python: "RecognitionResult"
         },
         %{
+          status: :planned,
+          elixir: "Monty.Experiment.RecognitionStrategy.StepType",
+          python: "StepType"
+        },
+        %{
           status: :implemented,
           file: "packages/ex_tbp_monty_core/lib/monty/experiment/recognition_strategy.ex",
           elixir: "Monty.Experiment.RecognitionStrategy",
@@ -467,9 +472,9 @@ defmodule Monty.ModuleMap.Data do
         %{
           status: :implemented,
           file:
-            "packages/ex_tbp_monty_core/lib/monty/experiment/recognition_strategy/match_criteria.ex",
-          elixir: "Monty.Experiment.RecognitionStrategy.MatchCriteria",
-          python: "MatchCriteria"
+            "packages/ex_tbp_monty_core/lib/monty/experiment/recognition_strategy/match_criterion.ex",
+          elixir: "Monty.Experiment.RecognitionStrategy.MatchCriterion",
+          python: "MatchCriterion"
         },
         %{
           status: :implemented,
@@ -1025,11 +1030,9 @@ defmodule Monty.ModuleMap.Data do
       package: "monty",
       classes: [
         %{
-          status: :implemented,
-          file:
-            "packages/ex_tbp_monty_core/lib/monty/frameworks/positioning_procedures/object_not_visible_error.ex",
-          elixir: "Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisibleError",
-          python: "ObjectNotVisibleError"
+          status: :planned,
+          elixir: "Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisible",
+          python: "ObjectNotVisible"
         },
         %{
           status: :implemented,
@@ -1155,6 +1158,11 @@ defmodule Monty.ModuleMap.Data do
       elixir: "Monty.Frameworks.Experiments.MontyExperiment",
       package: "monty",
       classes: [
+        %{
+          status: :planned,
+          elixir: "Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult",
+          python: "PreEpisodeResult"
+        },
         %{
           status: :implemented,
           file: "lib/monty/frameworks/experiments/monty_experiment.ex",
@@ -2788,6 +2796,12 @@ defmodule Monty.ModuleMap.Data do
         },
         %{
           status: :implemented,
+          file: "packages/ex_tbp_monty_core/lib/monty/geometry/surface_normal.ex",
+          elixir: "Monty.Geometry.SurfaceNormal",
+          python: "SurfaceNormal"
+        },
+        %{
+          status: :implemented,
           file: "packages/ex_tbp_monty_core/lib/monty/geometry/surface_pose_vectors.ex",
           elixir: "Monty.Geometry.SurfacePoseVectors",
           python: "SurfacePoseVectors"
@@ -2797,12 +2811,6 @@ defmodule Monty.ModuleMap.Data do
           file: "packages/ex_tbp_monty_core/lib/monty/geometry/orientation_matrix.ex",
           elixir: "Monty.Geometry.OrientationMatrix",
           python: "OrientationMatrix"
-        },
-        %{
-          status: :implemented,
-          file: "packages/ex_tbp_monty_core/lib/monty/geometry/gaze_direction.ex",
-          elixir: "Monty.Geometry.GazeDirection",
-          python: "GazeDirection"
         }
       ],
       python: "geometry.py"

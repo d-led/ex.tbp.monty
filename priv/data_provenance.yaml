@@ -49,18 +49,17 @@ data:
   # the same task writes: re-running `mix monty.inputs --check` asks whether this
   # tree is what a checkout at that commit would give.
   #
-  # This copy is v0.59.0's. What moved: the three-module heterarchy learning
-  # modules (whose sensory modules write `gsg: null`), the `_slic` variants of
-  # the 2-D/depth sensor modules (a SLIC segmentation strategy this port has not
-  # written), renumbered termination configs, and the compositional models'
-  # release — the cows experiments now name v11.
+  # This copy is v0.62.0's. What moved in it — the learning-module renames, the
+  # compositional termination's fourth module, the stand-off leaving the goal
+  # generators, and the compositional models' release — is set out once in
+  # `docs/catch-up.md`, which also says which of the changes this port has taken.
   - path: priv/monty/conf
     kind: copied
     title: Monty's Hydra config tree
     source: github.com/thousandbrainsproject/tbp.monty, src/tbp/monty/conf (the commit in priv/monty/inputs.json)
     licence: MIT — Copyright 2025 Thousand Brains Project, Copyright 2021-2024 Numenta Inc.
     produced_by: mix monty.inputs
-    hash: 7f25fd55c037d8c423eef8c5457260de8f4f9d1741d1457f15ebde64341f30d3
+    hash: b547d18679efe0197a40033a1edb37e837946ae97d2b33fdefbac410b889fcb4
 
   - path: priv/monty/snapshots
     kind: copied
@@ -68,7 +67,7 @@ data:
     source: github.com/thousandbrainsproject/tbp.monty, tests/conf/snapshots (the commit in priv/monty/inputs.json)
     licence: MIT
     produced_by: mix monty.inputs
-    hash: 925e780844b69006455ff2a351aa8be6bb3db051d585bd531b1ebf36dd9a60ca
+    hash: 1779fe25dd2b3916445ff30ffdb847ffed44604b58901d4852e6f9eeffa9a543
 
   - path: priv/monty/LICENSE
     kind: copied
@@ -83,7 +82,7 @@ data:
     title: which commit the Monty copy is, and how many files arrived from it
     source: the checkout in MONTY_SOURCE, else ../monty-orig
     produced_by: mix monty.inputs
-    hash: 7086fc0137d4940a7b61d74b1fe1dc4f129e82c8fb76ee9415b133f6857c42ee
+    hash: 64a801560515550e1f9dd65804b8c7bb9f14c1f1b7a4b69ceab2475dae12d79e
 
   - path: priv/monty/port_census.json
     kind: generated
