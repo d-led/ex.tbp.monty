@@ -223,11 +223,12 @@ defmodule Mix.Tasks.Monty.Run do
       targets: %{}
     }
 
-    {infos, history, conclusion, carried, outcomes, _logging} =
+    {summary, history, conclusion, carried, outcomes, _logging} =
       opened.setup
       |> Monty.Studio.Setup.epoch_plan()
-      |> Enum.reduce({[], history, %{}, carried, %{}, logging}, fn {mode, epochs}, acc ->
-        run_phase(opened, mode, epochs, acc, opts)
+      |> Enum.reduce({%Monty.Studio.Summary{}, history, %{}, carried, %{}, logging}, fn
+        {mode, epochs}, acc ->
+          run_phase(opened, mode, epochs, acc, opts)
       end)
 
     # What a training phase learned is written down here, through the same seam
@@ -235,7 +236,7 @@ defmodule Mix.Tasks.Monty.Run do
     # it was started by, and a run with no record keeps nothing.
     keep_memory(opened, history, carried, opts)
 
-    {infos, history, conclusion, outcomes}
+    {summary, history, conclusion, outcomes}
   end
 
   defp keep_memory(opened, history, carried, opts) do
@@ -255,7 +256,7 @@ defmodule Mix.Tasks.Monty.Run do
          opened,
          mode,
          epochs,
-         {infos, history, _conclusion, carried, outcomes, logging},
+         {summary, history, _conclusion, carried, outcomes, logging},
          opts
        ) do
     objects = length(Monty.Studio.Setup.objects(opened.setup, mode))
@@ -274,14 +275,20 @@ defmodule Mix.Tasks.Monty.Run do
       logging: logging
     }
 
-    {infos, state} =
-      Enum.reduce(0..(episodes - 1)//1, {infos, state}, fn index, {infos, state} ->
+    {summary, state} =
+      Enum.reduce(0..(episodes - 1)//1, {summary, state}, fn index, {summary, state} ->
         {episode_infos, state} = run_episode(opened, scope, index, objects, state, opts)
 
-        {infos ++ episode_infos, state}
+        # The episode's reports are folded into the run's summary as they arrive,
+        # not kept until the end: a training episode is thousands of steps
+        # carrying their observations, and a run that kept every one of them died
+        # of its own heap ceiling twenty-four episodes in (4.6 GB against a 4 GB
+        # ceiling, 2026-12-13). `Summary.accrue/2` is that fold, and the same one
+        # the queue's worker uses.
+        {Monty.Studio.Summary.accrue(episode_infos, summary), state}
       end)
 
-    {infos, state.history, state.conclusion, state.carried, state.outcomes, state.logging}
+    {summary, state.history, state.conclusion, state.carried, state.outcomes, state.logging}
   end
 
   # The safety cap an episode gets when the command names none: the config's own
@@ -737,8 +744,8 @@ defmodule Mix.Tasks.Monty.Run do
     end
   end
 
-  defp summary(infos, setup, conclusion, outcomes),
-    do: Monty.Studio.Summary.from_infos(infos, setup, conclusion, outcomes: outcomes)
+  defp summary(accrued, setup, conclusion, outcomes),
+    do: Monty.Studio.Summary.finish(accrued, setup, conclusion, outcomes: outcomes)
 
   defp finish(nil, _summary), do: nil
 
