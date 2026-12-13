@@ -50,6 +50,17 @@ defmodule ExTbpMontyWeb.SettingsLiveTest do
       assert html =~ "has to be between"
       assert Settings.get("run_refresh_ms") == 250
     end
+
+    # A ceiling is read when a run starts (`Monty.Studio.RunLimits` hands the heap
+    # flag to the stepping process and the memory ceiling to the sampler), so a
+    # page that offered to change it without saying when would leave a reader
+    # waiting for a run that was already stepping to shrink.
+    test "says that a change applies to the next run", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/settings")
+
+      assert has_element?(view, "#settings-when")
+      assert view |> element("#settings-when") |> render() =~ "applies to the next run"
+    end
   end
 
   # The difference the page exists to draw: a boot value is shown, because a

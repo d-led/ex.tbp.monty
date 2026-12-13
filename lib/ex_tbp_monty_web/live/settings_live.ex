@@ -127,6 +127,16 @@ defmodule ExTbpMontyWeb.SettingsLive do
             </p>
           </div>
 
+          <%!-- The two ceilings are read when a run starts — the heap flag by the
+          process that steps it, the memory ceiling by the sampler that watches it
+          — so a change made here is a change to the next run.
+          `Monty.Studio.RunLimits` reads both at that moment, and nothing re-reads
+          them while a run is stepping. --%>
+          <p id="settings-when" class="text-[11px] text-base-content/60">
+            A run reads these when it starts: a change applies to the next run,
+            and a run that is already stepping keeps the ceilings it began with.
+          </p>
+
           <button type="submit" id="settings-save" class="btn btn-sm btn-primary">Save</button>
         </.form>
 
