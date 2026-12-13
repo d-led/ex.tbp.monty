@@ -156,14 +156,14 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtils do
   corrected: an experiment that averaged a different side would produce
   different numbers from the Python.
 
-  Returns the flat nine-number pose, and whether the curvature directions were
-  used; when the poses are not fully defined they carry no information and the
-  first observation's direction is kept.
+  Returns the flat nine-number pose (or `nil` when nothing was measurable);
+  when the poses are not fully defined they carry no information and the first
+  observation's direction is kept.
   """
-  @spec pose_vector_mean([[number()]], [boolean()]) :: {[float()] | nil, boolean()}
-  def pose_vector_mean(pose_vecs, pose_fully_defined) do
-    case Enum.filter(pose_vecs, fn pose -> Enum.any?(pose, &(&1 != 0.0)) end) do
-      [] -> {nil, false}
+  @spec surface_pose_vector_mean([[number()]], [boolean()]) :: [float()] | nil
+  def surface_pose_vector_mean(pose_vectors, pose_fully_defined) do
+    case Enum.filter(pose_vectors, fn pose -> Enum.any?(pose, &(&1 != 0.0)) end) do
+      [] -> nil
       observations -> mean_pose(observations, pose_fully_defined)
     end
   end
@@ -190,11 +190,11 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtils do
         |> Enum.map(&align_with(&1, first_curvature_2, normal_mean))
         |> mean_vector()
 
-      {orthonormal_pose_vectors(normal_mean, curvature_1), true}
+      orthonormal_pose_vectors(normal_mean, curvature_1)
     else
       # The curvature directions are not trusted, so the first observation's
       # direction is as good as any: they are not matched on anyway.
-      {orthonormal_pose_vectors(normal_mean, first_curvature_1), false}
+      orthonormal_pose_vectors(normal_mean, first_curvature_1)
     end
   end
 
@@ -239,6 +239,26 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtils do
   defp as_rotation(flat_pose_vecs) do
     {:ok, rotation} = flat_pose_vecs |> Enum.chunk_every(3) |> Rotation.from_matrix()
     rotation
+  end
+
+  @doc """
+  The mean orientation of `OrientationMatrix` observations.
+
+  Mirrors `orientation_matrix_mean`. Unlike `surface_pose_vector_mean`, every row
+  is a signed axis of a rotation: there is no surface side to vote on and no
+  curvature direction whose sign is arbitrary, so the mean is scipy's mean of
+  the rotations themselves.
+
+  `:observations` is a list of flattened 3×3 matrices, one per row — the shape a
+  voxel's `pose_vectors` rows have.
+  """
+  @spec orientation_matrix_mean([[number()]]) :: [float()]
+  def orientation_matrix_mean(observations) do
+    observations
+    |> Enum.map(&as_rotation/1)
+    |> Rotation.mean()
+    |> Rotation.to_matrix()
+    |> List.flatten()
   end
 
   @doc """

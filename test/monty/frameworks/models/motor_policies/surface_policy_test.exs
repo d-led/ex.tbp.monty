@@ -77,6 +77,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyTest do
         [
           agent_id: @agent,
           alpha: 0.0,
+          desired_object_distance: 0.025,
           action_sampler:
             ConstantSampler.new(
               actions: [MoveForward, MoveTangentially],

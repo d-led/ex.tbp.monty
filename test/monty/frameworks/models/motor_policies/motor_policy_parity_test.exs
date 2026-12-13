@@ -32,7 +32,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.MotorPolicyParityTest do
   alias Monty.Frameworks.Models.MotorPolicySelectors.{DistantPolicySelector, SinglePolicySelector}
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
   alias Monty.Frameworks.Models.Salience.MotorPolicy.{GoalCollocatedWithSensor, LookAtGoal}
-  alias Monty.Geometry.{GazeDirection, Rotation}
+  alias Monty.Geometry.{Rotation, SurfaceNormal}
 
   @fixture Path.expand("../../../../fixtures/monty_motor_policy.json", __DIR__)
 
@@ -52,20 +52,27 @@ defmodule Monty.Frameworks.Models.MotorPolicies.MotorPolicyParityTest do
 
     state = jump_state(pre_jump)
 
+    # The recording was taken before v0.62, when a goal was already the pose to
+    # jump to and stated the gaze; v0.62 makes the goal the surface point and
+    # moves the 1.5x stand-off into the policy. Restating the recorded goal in
+    # the new form has to reproduce the recorded action exactly, which is what
+    # this case checks about the split.
+    distance = 0.025
+    gaze = recorded_goal["direction"]
+    normal = Enum.map(gaze, &(-1.0 * &1))
+    surface_point = Enum.zip_with(recorded_goal["location"], gaze, &(&1 + 1.5 * distance * &2))
+
     policy =
       InformedPolicy.new(
         agent_id: @agent,
         action_sampler: ConstantSampler.new(actions: [MoveForward], translation_distance: 0.05),
-        use_goal_driven_actions: true
+        use_goal_driven_actions: true,
+        desired_object_distance: distance
       )
 
     goal =
-      goal(recorded_goal["location"], 1.0, :gsg)
-      |> Map.put(:morphological_features, %{
-        "pose_vectors" => %GazeDirection{
-          value: [recorded_goal["direction"], [nil, nil, nil], [nil, nil, nil]]
-        }
-      })
+      goal(surface_point, 1.0, :gsg)
+      |> Map.put(:morphological_features, %{"pose_vectors" => %SurfaceNormal{value: normal}})
 
     # The goal is only needed for the first step; the second judges where the
     # jump landed, and the third finishes the recovery.
@@ -348,7 +355,8 @@ defmodule Monty.Frameworks.Models.MotorPolicies.MotorPolicyParityTest do
 
   defp distant do
     DistantPolicySelector.new(
-      jump_to_goal: JumpToGoal.new(agent_id: @agent, sensor_id: @sensor),
+      jump_to_goal:
+        JumpToGoal.new(agent_id: @agent, sensor_id: @sensor, desired_object_distance: 0.03),
       look_at_goal: LookAtGoal.new(agent_id: @agent, sensor_id: @sensor),
       default:
         BasePolicy.new(

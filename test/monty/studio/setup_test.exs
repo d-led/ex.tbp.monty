@@ -102,7 +102,7 @@ defmodule Monty.Studio.SetupTest do
   @base %{
     "monty" => "graph",
     "monty/motor_system_config" => "distant_5",
-    "monty/learning_module" => "evidence_1lm_nn5_dod003",
+    "monty/learning_module" => "evidence_1lm_nn5",
     "monty/sensor_module" => "camera_dist_delta_salience",
     "monty/connectivity" => "1lm_1sm",
     "environment" => "mujoco_dist_agent_semantics1",
@@ -314,7 +314,7 @@ defmodule Monty.Studio.SetupTest do
 
         defaults:
           - /monty: graph
-          - /monty/learning_module: evidence_1lm_nn5_dod003
+          - /monty/learning_module: evidence_1lm_nn5
           - /monty/sensor_module: camera_dist_delta_salience
 
         experiment:
@@ -338,7 +338,7 @@ defmodule Monty.Studio.SetupTest do
 
         defaults:
           - /monty: graph
-          - /monty/learning_module: evidence_1lm_nn5_dod003
+          - /monty/learning_module: evidence_1lm_nn5
           - /monty/sensor_module: camera_dist_delta_salience
 
         experiment:
@@ -381,7 +381,7 @@ defmodule Monty.Studio.SetupTest do
 
         defaults:
           - /monty: graph
-          - /monty/learning_module: evidence_1lm_nn5_dod003
+          - /monty/learning_module: evidence_1lm_nn5
           - /monty/sensor_module: camera_dist_delta_salience
 
         experiment:
@@ -455,7 +455,7 @@ defmodule Monty.Studio.SetupTest do
 
         defaults:
           - /monty: graph
-          - /monty/learning_module: evidence_1lm_nn5_dod003
+          - /monty/learning_module: evidence_1lm_nn5
           - /environment: mujoco_ycb_dist_agent
 
         experiment:
@@ -499,7 +499,7 @@ defmodule Monty.Studio.SetupTest do
 
         defaults:
           - /monty: graph
-          - /monty/learning_module: evidence_1lm_nn5_dod003
+          - /monty/learning_module: evidence_1lm_nn5
           - /monty/sensor_module: camera_dist_delta_salience
           - /monty/connectivity: 1lm_1sm
 
@@ -566,7 +566,7 @@ defmodule Monty.Studio.SetupTest do
 
         defaults:
           - /monty: graph
-          - /monty/learning_module: evidence_1lm_nn5_dod003
+          - /monty/learning_module: evidence_1lm_nn5
 
         experiment:
           _target_: "tbp.monty.frameworks.experiments.monty_experiment.MontyExperiment"

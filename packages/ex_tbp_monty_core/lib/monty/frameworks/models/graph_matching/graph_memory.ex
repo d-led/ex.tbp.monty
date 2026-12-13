@@ -48,6 +48,7 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphMemory do
             feature_rows: %{},
             node_arrays: %{},
             rotation_features: %{},
+            pose_vector_types: %{},
             features_to_use: %{}
 
   @type graph_id :: String.t()
@@ -109,9 +110,31 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphMemory do
           graph_id() | nil,
           [number()],
           [number()],
-          Monty.Geometry.Rotation.t() | nil
+          Monty.Geometry.Rotation.t() | nil,
+          %{optional(input_channel()) => module()}
         ) ::
           t()
+  def update_memory(
+        %__MODULE__{} = memory,
+        locations,
+        features,
+        graph_id,
+        object_location_rel_body,
+        location_rel_model,
+        object_rotation
+      ),
+      do:
+        update_memory(
+          memory,
+          locations,
+          features,
+          graph_id,
+          object_location_rel_body,
+          location_rel_model,
+          object_rotation,
+          %{}
+        )
+
   def update_memory(
         %__MODULE__{} = memory,
         _locations,
@@ -119,7 +142,8 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphMemory do
         nil,
         _object_location_rel_body,
         _location_rel_model,
-        _object_rotation
+        _object_rotation,
+        _pose_vector_types
       ) do
     Monty.Trace.trace("no match found in time, not updating memory")
     memory
@@ -132,9 +156,15 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphMemory do
         graph_id,
         object_location_rel_body,
         location_rel_model,
-        object_rotation
+        object_rotation,
+        pose_vector_types
       ) do
     object_known? = graph_id in get_memory_ids(memory)
+
+    # Which kind of frame each channel taught, kept so a graph built from a
+    # later episode — or rebuilt from a saved model — knows what its pose rows
+    # mean (Monty v0.62's `pose_vector_types`).
+    memory = %{memory | pose_vector_types: Map.merge(memory.pose_vector_types, pose_vector_types)}
 
     Monty.Trace.trace(fn ->
       if(object_known?,
@@ -825,7 +855,11 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphMemory do
   # has a use for — a grid has no edges and so no `k_n`.
   defp object_model_options(%__MODULE__{} = memory, input_channel) do
     memory.object_model_options ++
-      [k_n: memory.k, graph_delta_thresholds: thresholds_for(memory, input_channel)]
+      [
+        k_n: memory.k,
+        graph_delta_thresholds: thresholds_for(memory, input_channel),
+        pose_vector_type: Map.get(memory.pose_vector_types, input_channel)
+      ]
   end
 
   defp thresholds_for(%__MODULE__{graph_delta_thresholds: nil}, _input_channel), do: nil

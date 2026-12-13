@@ -31,16 +31,14 @@ defmodule Monty.CmpMontyTest do
 
   alias Monty.Cmp
   alias Monty.Cmp.{AttentionRegion, Goal, Message}
-  alias Monty.Geometry.{GazeDirection, Rotation}
+  alias Monty.Geometry.{Rotation, SurfaceNormal}
 
   defp message(sender_type, location) do
     {:ok, message} =
       Message.new(%{
         location: location,
         morphological_features: %{
-          "pose_vectors" => %GazeDirection{
-            value: [[1.0, 0.0, 0.0], [nil, nil, nil], [nil, nil, nil]]
-          },
+          "pose_vectors" => %SurfaceNormal{value: [1.0, 0.0, 0.0]},
           "pose_fully_defined" => true
         },
         non_morphological_features: %{},
@@ -87,9 +85,7 @@ defmodule Monty.CmpMontyTest do
       %{
         location: nil,
         morphological_features: %{
-          "pose_vectors" => %GazeDirection{
-            value: [[1.0, 0.0, 0.0], [nil, nil, nil], [nil, nil, nil]]
-          },
+          "pose_vectors" => %SurfaceNormal{value: [1.0, 0.0, 0.0]},
           "pose_fully_defined" => true
         },
         non_morphological_features: %{},
@@ -227,9 +223,7 @@ defmodule Monty.CmpMontyTest do
         Goal.new(%{
           location: [0.0, 1.5, 0.0],
           morphological_features: %{
-            "pose_vectors" => %GazeDirection{
-              value: [[-1.0, -1.0, -1.0], [nil, nil, nil], [nil, nil, nil]]
-            },
+            "pose_vectors" => %SurfaceNormal{value: [-1.0, -1.0, -1.0]},
             "pose_fully_defined" => nil,
             "on_object" => 1
           },

@@ -24,7 +24,7 @@ defmodule Monty.Cmp.Message do
   """
 
   alias Monty.Geometry
-  alias Monty.Geometry.{GazeDirection, OrientationMatrix, SurfacePoseVectors}
+  alias Monty.Geometry.{OrientationMatrix, SurfaceNormal, SurfacePoseVectors}
 
   @enforce_keys [:morphological_features, :sender_id, :sender_type]
   defstruct location: nil,
@@ -44,7 +44,7 @@ defmodule Monty.Cmp.Message do
   @type sender_type :: :sm | :lm | :gsg
 
   @type vector :: [float()]
-  @type pose_vectors :: SurfacePoseVectors.t() | OrientationMatrix.t() | GazeDirection.t()
+  @type pose_vectors :: SurfacePoseVectors.t() | OrientationMatrix.t() | SurfaceNormal.t()
 
   @type t :: %__MODULE__{
           location: vector() | nil,
@@ -98,15 +98,28 @@ defmodule Monty.Cmp.Message do
     Map.get(features, "on_object", true) not in [false, 0, 0.0]
   end
 
-  @doc "The surface normal, for messages carrying `SurfacePoseVectors`."
-  @spec surface_normal(t()) :: {:ok, vector()} | {:error, :no_surface_pose_vectors}
+  @doc """
+  The surface normal a message carries, as a goal carries one.
+
+  Mirrors Monty's `Message.surface_normal`: `SurfacePoseVectors` answer with
+  their normal and a `SurfaceNormal` answers with its vector, while anything
+  else is refused — a missing feature is one failure, a present but wrong type
+  another, as in Python's `ValueError`/`TypeError` pair.
+  """
+  @spec surface_normal(t()) :: {:ok, vector()} | {:error, term()}
   def surface_normal(%__MODULE__{morphological_features: features}) do
     case Map.fetch(features, "pose_vectors") do
+      :error ->
+        {:error, :no_pose_vectors}
+
       {:ok, %SurfacePoseVectors{} = pose_vectors} ->
         {:ok, SurfacePoseVectors.surface_normal(pose_vectors)}
 
-      _absent_or_other_type ->
-        {:error, :no_surface_pose_vectors}
+      {:ok, %SurfaceNormal{value: value}} ->
+        {:ok, value}
+
+      {:ok, other} ->
+        {:error, {:not_a_surface_normal, type_of(other)}}
     end
   end
 
@@ -144,10 +157,11 @@ defmodule Monty.Cmp.Message do
 
   Mirrors `Message.transform_morphological_features`: the location moves by the
   translation, and the pose vectors are rotated by `rotation * pose_vectors`.
-  A `GazeDirection` cannot be rotated — it is a goal direction, not a frame.
+  Only `SurfacePoseVectors` and `OrientationMatrix` are frames that can be
+  rotated; a `SurfaceNormal` is a direction, so it is refused.
   """
   @spec transform_morphological_features(t(), vector() | nil, [[float()]] | nil) ::
-          {:ok, t()} | {:error, :gaze_direction_not_transformable}
+          {:ok, t()} | {:error, term()}
   def transform_morphological_features(message, translation, rotation) do
     message = translate(message, translation)
 
@@ -180,17 +194,24 @@ defmodule Monty.Cmp.Message do
 
   defp rotate(%__MODULE__{morphological_features: features} = message, rotation) do
     case Map.fetch(features, "pose_vectors") do
-      {:ok, %GazeDirection{}} ->
-        {:error, :gaze_direction_not_transformable}
-
-      {:ok, %module{value: value}} ->
-        rotated = struct(module, value: Geometry.mul(rotation, value))
+      {:ok, %SurfacePoseVectors{} = pose_vectors} ->
+        rotated = %SurfacePoseVectors{pose_vectors | value: Geometry.mul(rotation, pose_vectors.value)}
         {:ok, %{message | morphological_features: Map.put(features, "pose_vectors", rotated)}}
+
+      {:ok, %OrientationMatrix{} = pose_vectors} ->
+        rotated = %OrientationMatrix{pose_vectors | value: Geometry.mul(rotation, pose_vectors.value)}
+        {:ok, %{message | morphological_features: Map.put(features, "pose_vectors", rotated)}}
+
+      {:ok, other} ->
+        {:error, {:cannot_transform, type_of(other)}}
 
       :error ->
         {:ok, message}
     end
   end
+
+  defp type_of(%module{}), do: module
+  defp type_of(other), do: other
 
   defp fetch_or_missing(features, name) do
     case Map.fetch(features, name) do
@@ -254,7 +275,7 @@ defmodule Monty.Cmp.Message do
   end
 
   defp valid_pose_vectors(%module{})
-       when module in [SurfacePoseVectors, OrientationMatrix, GazeDirection],
+       when module in [SurfacePoseVectors, OrientationMatrix, SurfaceNormal],
        do: :ok
 
   defp valid_pose_vectors(other), do: {:error, {:invalid_pose_vectors, other}}

@@ -22,7 +22,7 @@ defmodule Monty.Frameworks.Models.Buffer.BufferEncoder do
   alias Monty.Frameworks.Actions.ActionJSONEncoder
   alias Monty.Frameworks.Models.Mixins.NoResetEvidence.HypothesesUpdaterGraphTelemetry
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
-  alias Monty.Geometry.{GazeDirection, OrientationMatrix, Rotation, SurfacePoseVectors}
+  alias Monty.Geometry.{OrientationMatrix, Rotation, SurfaceNormal, SurfacePoseVectors}
 
   @registry_key :buffer_encoders_extra
 
@@ -38,7 +38,7 @@ defmodule Monty.Frameworks.Models.Buffer.BufferEncoder do
     # A pose is a matrix of vectors, which is what a reader expects back.
     SurfacePoseVectors => :value,
     OrientationMatrix => :value,
-    GazeDirection => :value,
+    SurfaceNormal => :value,
     # Monty registers `Rotation` as scipy's `as_euler("xyz", degrees=True)` and
     # keeps the numbers scipy produced: a log is compared, not rounded.
     Rotation => :euler_degrees,

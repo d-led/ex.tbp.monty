@@ -53,6 +53,7 @@ headings below are the grouping.
 | [speed.md](speed.md)                   | where a step's time goes                               |
 | [training.md](training.md)             | what training exists, what is missing, and the order   |
 | [cad-results.md](cad-results.md)       | one CAD run's numbers, with the command that made them |
+| [catch-up.md](catch-up.md)             | what a Monty release changed, and what this tree did   |
 | [open-ends.md](open-ends.md)           | what upstream itself says is not done                  |
 | [roadmap.md](roadmap.md)               | the order the rest of Monty arrives in                 |
 

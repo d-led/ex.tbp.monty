@@ -130,7 +130,14 @@ defmodule Monty.Frameworks.Models.MotorSystemTest do
     test "says so at the start of a surface run, and again after every reset" do
       # The sampler and the gain are not read by this question; a surface policy
       # is what is being asked about.
-      policy = SurfacePolicy.new(action_sampler: nil, agent_id: "agent_id_0", alpha: 0.5)
+      policy =
+        SurfacePolicy.new(
+          action_sampler: nil,
+          agent_id: "agent_id_0",
+          alpha: 0.5,
+          desired_object_distance: 0.025
+        )
+
       surface = MotorSystem.new(SinglePolicySelector.new(policy: policy))
 
       assert MotorSystem.motor_only_step(surface)

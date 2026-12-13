@@ -18,7 +18,7 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
   alias Monty.Experiment.RecognitionStrategy
   alias Monty.Experiment.RecognitionStrategy.Answering
   alias Monty.Experiment.RecognitionStrategy.CountingCriterion
-  alias Monty.Experiment.RecognitionStrategy.MatchCriteria
+  alias Monty.Experiment.RecognitionStrategy.MatchCriterion
   alias Monty.Experiment.RecognitionStrategy.MaximumSteps
   alias Monty.Experiment.RecognitionStrategy.MaxTotalSteps
   alias Monty.Experiment.RecognitionStrategy.MinEvalMaxTotalSteps
@@ -297,7 +297,7 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
     test "is done when the criterion says so, and asks it exactly once" do
       for matched? <- [true, false] do
         criterion = CountingCriterion.new(self(), matched?)
-        {:ok, policy} = MatchCriteria.new(match_criterion: criterion)
+        {:ok, policy} = MatchCriterion.new(criterion: criterion)
 
         result =
           RecognitionStrategy.call(policy, %{terminal_states: %{}}, %RecognitionContext{})

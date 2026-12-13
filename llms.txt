@@ -42,6 +42,8 @@ Streamable HTTP. A terminal has `mix monty.run` and `mix monty.bench`.
 - [Simulator port](docs/simulator-port.md): the world on the other side of a port.
 - [Theories](docs/theories.md): independent processes on theories.
 - [Validation](docs/validation.md): what has been compared with Monty's numbers.
+- [Catching up](docs/catch-up.md): what Monty 0.62 changed, and what this port did
+  about it.
 - [Speed](docs/speed.md): where a step's time goes.
 - [Training](docs/training.md): what training exists and what is missing.
 - [Open ends](docs/open-ends.md): what upstream says is not done.

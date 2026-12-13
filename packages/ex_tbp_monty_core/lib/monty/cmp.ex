@@ -19,7 +19,7 @@ defmodule Monty.Cmp do
   """
 
   alias Monty.Cmp.{AttentionRegion, Goal, Message}
-  alias Monty.Geometry.{GazeDirection, OrientationMatrix, Rotation, SurfacePoseVectors}
+  alias Monty.Geometry.{OrientationMatrix, Rotation, SurfaceNormal, SurfacePoseVectors}
 
   @typedoc "Anything that can travel on the CMP."
   @type message :: Message.t() | Goal.t() | AttentionRegion.t()
@@ -143,8 +143,8 @@ defmodule Monty.Cmp do
   defp encode_value(%OrientationMatrix{value: value}),
     do: %{"pose_vectors_type" => "orientation_matrix", "value" => value}
 
-  defp encode_value(%GazeDirection{value: value}),
-    do: %{"pose_vectors_type" => "gaze_direction", "value" => value}
+  defp encode_value(%SurfaceNormal{value: value}),
+    do: %{"pose_vectors_type" => "surface_normal", "value" => value}
 
   # A goal's `info` carries the hypothesis it was proposed to test, and a
   # hypothesis carries a rotation. Angles in degrees, unrounded, exactly as the
@@ -181,8 +181,8 @@ defmodule Monty.Cmp do
   defp decode_value(%{"pose_vectors_type" => "orientation_matrix", "value" => value}),
     do: %OrientationMatrix{value: value}
 
-  defp decode_value(%{"pose_vectors_type" => "gaze_direction", "value" => value}),
-    do: %GazeDirection{value: value}
+  defp decode_value(%{"pose_vectors_type" => "surface_normal", "value" => value}),
+    do: %SurfaceNormal{value: value}
 
   defp decode_value(%{} = map), do: decode_features(map)
 

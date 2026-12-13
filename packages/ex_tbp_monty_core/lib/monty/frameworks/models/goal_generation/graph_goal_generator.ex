@@ -300,7 +300,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator do
   def log_goal_state(%__MODULE__{} = generator, achieved?) do
     # The goal was set — and could have been achieved — on the previous step,
     # which is why the matching step is the one before this.
-    match_step = FeatureAtLocationBuffer.get_num_matching_steps(buffer(generator)) - 1
+    match_step = FeatureAtLocationBuffer.get_num_processed_steps(buffer(generator)) - 1
 
     goal = %{
       generator.output_goal

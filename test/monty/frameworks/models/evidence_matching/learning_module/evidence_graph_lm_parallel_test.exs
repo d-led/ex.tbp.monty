@@ -25,7 +25,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   alias Monty.Frameworks.Models.EvidenceMatching.HypothesesUpdater.DefaultHypothesesUpdater
   alias Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphLM
   alias Monty.Frameworks.Models.GraphMatching.GraphMemory
-  alias Monty.Geometry.Rotation
+  alias Monty.Geometry.{Rotation, SurfacePoseVectors}
   alias Monty.Test.Messages
 
   @channel "patch"
@@ -192,7 +192,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
         object,
         [0.0, 0.0, 0.0],
         [0.0, 0.0, 0.0],
-        Rotation.identity()
+        Rotation.identity(),
+        # The kind the patch channel carries, so the grid knows how to average it.
+        %{@channel => SurfacePoseVectors}
       )
     end)
   end

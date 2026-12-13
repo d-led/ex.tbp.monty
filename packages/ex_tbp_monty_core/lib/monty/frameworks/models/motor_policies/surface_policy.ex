@@ -81,11 +81,11 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicy do
   @search_vertical_from 360.0
   @search_random_from 720.0
 
-  @enforce_keys [:action_sampler, :agent_id, :alpha]
+  @enforce_keys [:action_sampler, :agent_id, :alpha, :desired_object_distance]
   defstruct action_sampler: nil,
             agent_id: nil,
             alpha: nil,
-            desired_object_distance: 0.025,
+            desired_object_distance: nil,
             use_goal_driven_actions: false,
             undo_action: nil,
             is_jumping: false,
@@ -142,8 +142,10 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicy do
   @doc """
   A surface policy for `:agent_id`, with `:alpha` weighting new directions.
 
-  `:desired_object_distance` is how far the sensor should sit from the surface,
-  Monty's 2.5 cm unless told otherwise.
+  `:desired_object_distance` is how far the sensor should sit from the surface —
+  it is required, as in Monty v0.62, because it also decides how far a jump to a
+  goal lands from the surface and a default would silently pick a different
+  experiment's value.
   """
   @spec new(keyword()) :: t()
   def new(options) do
@@ -151,7 +153,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicy do
       action_sampler: Keyword.fetch!(options, :action_sampler),
       agent_id: Keyword.fetch!(options, :agent_id),
       alpha: Keyword.fetch!(options, :alpha),
-      desired_object_distance: Keyword.get(options, :desired_object_distance, 0.025),
+      desired_object_distance: Keyword.fetch!(options, :desired_object_distance),
       use_goal_driven_actions: Keyword.get(options, :use_goal_driven_actions, false)
     }
   end
@@ -522,7 +524,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicy do
       {:ok, normal} ->
         normal
 
-      {:error, :no_surface_pose_vectors} ->
+      {:error, _absent_or_wrong_type} ->
         raise ArgumentError, "a percept with no surface normal"
     end
   end

@@ -1,26 +1,28 @@
-defmodule Monty.Experiment.RecognitionStrategy.MatchCriteriaTest do
+defmodule Monty.Experiment.RecognitionStrategy.MatchCriterionTest do
   @moduledoc """
-  Monty's `tests/unit/experiments/recognition_strategy_test.py::MatchCriteriaTest`,
+  Monty's `tests/unit/experiments/recognition_strategy_test.py::MatchCriterionTest`,
   case for case: the strategy asks its own match criterion about the modules'
   terminal states.
 
-  The criterion moved off the model and onto the strategy (Monty's own TODO, in
-  `MatchCriteria` before v0.60.0), so the second case pins that the model's
-  criterion is no longer the one that answers.
+  The criterion moved off the model and onto the strategy (Monty's own TODO),
+  so the second case pins that the model's criterion is no longer the one that
+  answers. Monty named the class `MatchCriteria` with the criterion in a field
+  of the same name until v0.61, which renamed both to `MatchCriterion` and
+  `criterion`.
   """
 
   use ExUnit.Case, async: true
 
   alias Monty.Experiment.MatchCriteria.{AnyLMsMatch, NamedLMsMatch}
   alias Monty.Experiment.RecognitionStrategy
-  alias Monty.Experiment.RecognitionStrategy.MatchCriteria
+  alias Monty.Experiment.RecognitionStrategy.MatchCriterion
   alias Monty.Experiment.RecognitionStrategy.RecognitionContext
   alias Monty.Experiment.RecognitionStrategy.RecognitionResult
 
   # Monty's `test_done_iff_match_criterion_has_been_met`: done exactly when the
   # criterion says so, and a satisfied criterion times the laggards out with it.
   test "the strategy is done when its criterion is satisfied" do
-    {:ok, strategy} = MatchCriteria.new(match_criterion: criterion(1))
+    {:ok, strategy} = MatchCriterion.new(criterion: criterion(1))
 
     assert answer(strategy, %{"lm_0" => :match}) ==
              %RecognitionResult{is_done: true, time_out_lms: true}
@@ -32,14 +34,14 @@ defmodule Monty.Experiment.RecognitionStrategy.MatchCriteriaTest do
   # A strategy answers the same way whatever the model carries, because the
   # criterion it applies is its own — that is the change this translation pins.
   test "the criterion it applies is the one it was built with, not the model's" do
-    {:ok, one} = MatchCriteria.new(match_criterion: criterion(1))
-    {:ok, two} = MatchCriteria.new(match_criterion: criterion(2))
+    {:ok, one} = MatchCriterion.new(criterion: criterion(1))
+    {:ok, two} = MatchCriterion.new(criterion: criterion(2))
     states = %{"lm_0" => :match, "lm_1" => :no_match}
 
     assert answer(one, states).is_done
     refute answer(two, states).is_done
 
-    {:ok, named} = MatchCriteria.new(match_criterion: names(["lm_1"]))
+    {:ok, named} = MatchCriterion.new(criterion: names(["lm_1"]))
 
     refute answer(named, %{"lm_0" => :match}).is_done
     assert answer(named, %{"lm_0" => :match, "lm_1" => :match}).is_done

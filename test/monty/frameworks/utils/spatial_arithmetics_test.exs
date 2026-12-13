@@ -395,11 +395,11 @@ defmodule Monty.Frameworks.Utils.SpatialArithmeticsTest do
       assert_vectors_match(v, [-1.0, 0.0, 0.0])
     end
 
-    test "a gaze direction is not a surface frame and cannot be rotated" do
-      gaze = %Monty.Geometry.GazeDirection{value: [1.0, 0.0, 0.0]}
+    test "a surface normal is not a surface frame and cannot be rotated" do
+      normal = %Monty.Geometry.SurfaceNormal{value: [1.0, 0.0, 0.0]}
 
-      assert_raise ArgumentError, ~r/GazeDirection/, fn ->
-        rotate_pose_vectors(gaze, Rotation.identity())
+      assert_raise ArgumentError, ~r/SurfaceNormal/, fn ->
+        rotate_pose_vectors(normal, Rotation.identity())
       end
     end
   end

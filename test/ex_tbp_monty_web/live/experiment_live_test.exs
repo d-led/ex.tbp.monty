@@ -2054,7 +2054,7 @@ defmodule ExTbpMontyWeb.ExperimentLiveTest do
 
     defaults:
       - /monty: graph
-      - /monty/learning_module: evidence_5lm_nn10_dod003
+      - /monty/learning_module: evidence_5lm_nn10
       - /monty/sensor_module: camera_dist_delta_salience
       - /monty/connectivity: 1lm_1sm
 

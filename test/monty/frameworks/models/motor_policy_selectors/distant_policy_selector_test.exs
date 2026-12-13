@@ -8,7 +8,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
   alias Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
   alias Monty.Frameworks.Models.Salience.MotorPolicy.LookAtGoal
-  alias Monty.Geometry.{GazeDirection, Rotation, SurfacePoseVectors}
+  alias Monty.Geometry.{Rotation, SurfaceNormal, SurfacePoseVectors}
 
   @agent "agent_id_0"
   @sensor "view_finder"
@@ -55,9 +55,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
       Goal.new(
         location: [-0.5, 0.0, 0.0],
         morphological_features: %{
-          "pose_vectors" => %GazeDirection{
-            value: [[-1.0, 0.0, 0.0], [nil, nil, nil], [nil, nil, nil]]
-          },
+          "pose_vectors" => %SurfaceNormal{value: [-1.0, 0.0, 0.0]},
           "pose_fully_defined" => true
         },
         sender_id: sender_id(sender_type),
@@ -80,7 +78,8 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
 
   defp selector do
     DistantPolicySelector.new(
-      jump_to_goal: JumpToGoal.new(agent_id: @agent, sensor_id: @sensor),
+      jump_to_goal:
+        JumpToGoal.new(agent_id: @agent, sensor_id: @sensor, desired_object_distance: 0.03),
       look_at_goal: LookAtGoal.new(agent_id: @agent, sensor_id: @sensor),
       default: default_policy()
     )

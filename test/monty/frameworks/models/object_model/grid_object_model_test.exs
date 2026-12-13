@@ -2,14 +2,23 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
   use ExUnit.Case, async: true
 
   alias Monty.Frameworks.Models.ObjectModel.{GridObjectModel, GridTooSmallError}
-  alias Monty.Geometry.Rotation
+  alias Monty.Geometry.{OrientationMatrix, Rotation, SurfacePoseVectors}
 
   # A grid one metre across, ten voxels per side: a voxel is ten centimetres,
-  # and the first observation lands in the middle one.
+  # and the first observation lands in the middle one. Its poses are surface
+  # frames unless a case says otherwise.
   defp model(options \\ []) do
     GridObjectModel.new(
       "mug",
-      Keyword.merge([max_nodes: 100, max_size: 1.0, num_voxels_per_dim: 10], options)
+      Keyword.merge(
+        [
+          max_nodes: 100,
+          max_size: 1.0,
+          num_voxels_per_dim: 10,
+          pose_vector_type: SurfacePoseVectors
+        ],
+        options
+      )
     )
   end
 
@@ -241,7 +250,13 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
     # test_create_grid_object_model
     test "a model is a model before anything is built into it" do
       model =
-        GridObjectModel.new("test_model", max_nodes: 10, max_size: 0.10, num_voxels_per_dim: 10)
+        GridObjectModel.new(
+          "test_model",
+          max_nodes: 10,
+          max_size: 0.10,
+          num_voxels_per_dim: 10,
+          pose_vector_type: SurfacePoseVectors
+        )
 
       assert model.object_id == "test_model"
       assert GridObjectModel.graph(model) == nil
@@ -394,7 +409,13 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
     # test_max_nodes_applied_correctly
     test "a grid keeps no more nodes than it is allowed" do
       model =
-        GridObjectModel.new("test_model", max_nodes: 3, max_size: 0.10, num_voxels_per_dim: 10)
+        GridObjectModel.new(
+          "test_model",
+          max_nodes: 3,
+          max_size: 0.10,
+          num_voxels_per_dim: 10,
+          pose_vector_type: SurfacePoseVectors
+        )
 
       {:ok, built} = GridObjectModel.build_model(model, dummy_locations(), dummy_features())
 
@@ -404,7 +425,13 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
     # test_max_size_applied_correctly
     test "and refuses observations it cannot hold" do
       model =
-        GridObjectModel.new("test_model", max_nodes: 10, max_size: 0.01, num_voxels_per_dim: 10)
+        GridObjectModel.new(
+          "test_model",
+          max_nodes: 10,
+          max_size: 0.01,
+          num_voxels_per_dim: 10,
+          pose_vector_type: SurfacePoseVectors
+        )
 
       assert {:error, %GridTooSmallError{}} =
                GridObjectModel.build_model(model, dummy_locations(), dummy_features())
@@ -418,12 +445,24 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
 
   # A grid ten centimetres across with a voxel every centimetre…
   defp centimetre_grid do
-    GridObjectModel.new("test_model", max_nodes: 10, max_size: 0.10, num_voxels_per_dim: 10)
+    GridObjectModel.new(
+      "test_model",
+      max_nodes: 10,
+      max_size: 0.10,
+      num_voxels_per_dim: 10,
+      pose_vector_type: SurfacePoseVectors
+    )
   end
 
   # …and the same grid with a voxel every two.
   defp two_centimetre_grid do
-    GridObjectModel.new("test_model", max_nodes: 10, max_size: 0.10, num_voxels_per_dim: 5)
+    GridObjectModel.new(
+      "test_model",
+      max_nodes: 10,
+      max_size: 0.10,
+      num_voxels_per_dim: 5,
+      pose_vector_type: SurfacePoseVectors
+    )
   end
 
   defp identity_pose, do: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
@@ -459,6 +498,52 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
                       theirs,
                       1.0e-9,
                       "expected #{inspect(expected)}, got #{inspect(actual)}"
+    end
+  end
+
+  # Monty v0.62 asks a model what kind of pose its channel holds, and averages
+  # accordingly: an object orientation as a plain rotation, a surface frame with
+  # the surface-side vote and the curvature-direction flip. Monty's own cases
+  # (`test_averages_*_pose_vectors_*`) mock the two mean functions; the same rule
+  # is pinned here through the public build, by asking the two kinds the same
+  # question and seeing two different frames.
+  describe "the kind of pose a graph holds" do
+    test "an object orientation and a surface frame average the same rows differently" do
+      {:ok, about_x} = Rotation.from_euler_degrees([90.0, 0.0, 0.0])
+      {:ok, about_y} = Rotation.from_euler_degrees([0.0, 90.0, 0.0])
+
+      rows = [about_x, about_y] |> Enum.map(&(&1 |> Rotation.to_matrix() |> List.flatten()))
+
+      {:ok, orientation} =
+        GridObjectModel.build_model(
+          model(pose_vector_type: OrientationMatrix),
+          locations([0.0, 0.04]),
+          %{"pose_vectors" => rows, "pose_fully_defined" => [[1.0], [1.0]]}
+        )
+
+      {:ok, surface} =
+        GridObjectModel.build_model(
+          model(pose_vector_type: SurfacePoseVectors),
+          locations([0.0, 0.04]),
+          %{"pose_vectors" => rows, "pose_fully_defined" => [[1.0], [1.0]]}
+        )
+
+      [orientation_pose] = GridObjectModel.get_values_for_feature(orientation, "pose_vectors")
+      [surface_pose] = GridObjectModel.get_values_for_feature(surface, "pose_vectors")
+
+      assert_orthonormal(orientation_pose)
+      assert_orthonormal(surface_pose)
+      assert orientation_pose != surface_pose
+    end
+
+    test "a pose whose kind was never taught cannot be averaged" do
+      assert_raise ArgumentError, ~r/Cannot average pose_vectors of type nil/, fn ->
+        GridObjectModel.build_model(
+          model(pose_vector_type: nil),
+          locations([0.0]),
+          features([0.0])
+        )
+      end
     end
   end
 

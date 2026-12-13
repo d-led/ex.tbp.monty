@@ -53,19 +53,13 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
   alias Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphLM
   alias Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator
   alias Monty.Frameworks.Utils.{CommunicationUtils, SpatialArithmetics}
-  alias Monty.Geometry.{GazeDirection, Rotation}
+  alias Monty.Geometry.{Rotation, SurfaceNormal}
   alias Monty.Random.Numpy
 
   # Monty's constructor defaults.
   @default_elapsed_steps_factor 10
   @default_x_percent_scale_factor 0.75
-  @default_desired_object_distance 0.03
   @default_wait_growth_multiplier 2
-
-  # How far past the surface a gaze goal is placed, as a multiple of the desired
-  # object distance: far enough that reaching it is easy, near enough that the
-  # sensor sees the target.
-  @stand_off_multiple 1.5
 
   # The coin flipped when the most likely object is ahead but not certain.
   @pose_focus_probability 0.5
@@ -77,7 +71,6 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
             elapsed_steps_factor: @default_elapsed_steps_factor,
             min_post_goal_success_steps: :infinity,
             x_percent_scale_factor: @default_x_percent_scale_factor,
-            desired_object_distance: @default_desired_object_distance,
             wait_growth_multiplier: @default_wait_growth_multiplier,
             # This module's own draw stream: the episode's seed it was made from,
             # and the state. Not the episode's shared stream — see `coin_flip/2`.
@@ -109,7 +102,6 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
           elapsed_steps_factor: pos_integer(),
           min_post_goal_success_steps: non_neg_integer() | :infinity,
           x_percent_scale_factor: number(),
-          desired_object_distance: number(),
           wait_growth_multiplier: number()
         }
 
@@ -117,10 +109,9 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
   A generator that has not looked anywhere yet.
 
   Options are `:parent_lm` (the learning module to read), `:goal_tolerances` and
-  `:parent_output` (handed to the base generator), and Monty's five schedule
+  `:parent_output` (handed to the base generator), and Monty's four schedule
   parameters: `:elapsed_steps_factor`, `:min_post_goal_success_steps`,
-  `:x_percent_scale_factor`, `:desired_object_distance` and
-  `:wait_growth_multiplier`.
+  `:x_percent_scale_factor` and `:wait_growth_multiplier`.
   """
   @spec new(keyword()) :: t()
   def new(options \\ []) do
@@ -134,8 +125,6 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
       min_post_goal_success_steps: Keyword.get(options, :min_post_goal_success_steps, :infinity),
       x_percent_scale_factor:
         Keyword.get(options, :x_percent_scale_factor, @default_x_percent_scale_factor),
-      desired_object_distance:
-        Keyword.get(options, :desired_object_distance, @default_desired_object_distance),
       wait_growth_multiplier:
         Keyword.get(options, :wait_growth_multiplier, @default_wait_growth_multiplier)
     }
@@ -153,6 +142,10 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
   feature, then the schedule: how many steps without a goal before one is worth
   trying, the `x` percent scale factor, how close to the object a goal counts as
   reached, and how fast the wait between attempts grows.
+
+  The stand-off distance is not a generator setting in Monty v0.62: the goal is
+  the surface point itself, and the motor policy that jumps to it adds the
+  distance it wants to keep.
   """
   @spec from_config(map()) :: t()
   def from_config(config) do
@@ -163,8 +156,6 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
       min_post_goal_success_steps: Map.get(config, "min_post_goal_success_steps", :infinity),
       x_percent_scale_factor:
         Map.get(config, "x_percent_scale_factor", @default_x_percent_scale_factor),
-      desired_object_distance:
-        Map.get(config, "desired_object_distance", @default_desired_object_distance),
       wait_growth_multiplier:
         Map.get(config, "wait_growth_multiplier", @default_wait_growth_multiplier)
     )
@@ -518,16 +509,14 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
   end
 
   @doc """
-  A goal that puts the sensor above the target point, facing its surface.
+  A goal at the target point, facing its surface.
 
-  Monty's `_compute_goal_for_target_loc`. The displacement from the hypothesis's
-  own location to the target is rotated out of the object's frame by the object
-  pose, added to where the sensor is now, and then pushed off the surface along
-  the (equally rotated) normal so that the sensor starts outside the object and
-  looks down at it.
-
-  The roll is left undefined, as in Monty: which way is up does not matter for
-  telling two objects apart, and the policy that acts on this goal decides it.
+  Monty's `_compute_goal_for_target_loc`, v0.62: the displacement from the
+  hypothesis's own location to the target is rotated out of the object's frame
+  by the object pose and added to where the sensor is now; the (equally rotated)
+  normal is carried as the goal's `SurfaceNormal`. The goal *is* the surface
+  point: how far back the agent stands is the jump policy's business, so the same
+  goal can be observed from a different distance without a new goal.
   """
   @spec compute_goal_for_target_loc(t(), [Monty.Cmp.Message.t()], target_info()) ::
           {:ok, Goal.t()} | {:error, term()}
@@ -542,7 +531,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
     end
   end
 
-  defp goal_for(sensory_input, generator, lm, target_info) do
+  defp goal_for(sensory_input, _generator, lm, target_info) do
     hypothesis = target_info.hypothesis_to_test
 
     # The MLH rotation turns a displacement into a pose, so the object's pose is
@@ -552,32 +541,20 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
     displacement =
       SpatialArithmetics.subtract(target_info.target_loc, hypothesis.location)
 
-    stand_off = generator.desired_object_distance * @stand_off_multiple
-
-    proposed_surface_loc =
+    target_location_global_frame =
       sensory_input.location
       |> SpatialArithmetics.add(Rotation.apply(object_rotation, displacement))
 
-    surface_normal = Rotation.apply(object_rotation, target_info.target_surface_normal)
-
-    target_loc =
-      SpatialArithmetics.add(
-        proposed_surface_loc,
-        SpatialArithmetics.scale(surface_normal, stand_off)
-      )
+    target_surface_normal_global_frame =
+      Rotation.apply(object_rotation, target_info.target_surface_normal)
 
     Goal.new(%{
-      location: target_loc,
+      location: target_location_global_frame,
       morphological_features: %{
-        # A gaze goal has one direction and no frame around it, which is what
-        # makes it impossible to rotate — as in Monty.
-        "pose_vectors" => %GazeDirection{
-          value: [
-            SpatialArithmetics.scale(surface_normal, -1.0),
-            [nil, nil, nil],
-            [nil, nil, nil]
-          ]
-        },
+        # A goal carries the surface normal it wants observed. The roll is left
+        # undefined, as in Monty: which way is up does not matter for telling two
+        # objects apart, and the policy that jumps decides it.
+        "pose_vectors" => %SurfaceNormal{value: target_surface_normal_global_frame},
         "pose_fully_defined" => nil,
         "on_object" => 1
       },
@@ -591,7 +568,6 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
       # `achieved` and `matching_step_when_output_goal_set` are filled in on the
       # next step, so they start empty rather than guessed.
       info: %{
-        "proposed_surface_loc" => proposed_surface_loc,
         "hypothesis_to_test" => hypothesis,
         "achieved" => nil,
         "matching_step_when_output_goal_set" => nil

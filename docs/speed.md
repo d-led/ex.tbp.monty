@@ -12,11 +12,14 @@ comparison between two rounds is worth nothing without them — those are marked
 
 ## The honest position
 
-Run-times are **mostly comparable to Monty's, and sometimes slower on our side**.
-Measured against Monty's own runner with the same config and seed on the same
-machine, the two agree closely on some configurations and we trail on others.
+Run-times used to be **comparable to Monty's, and sometimes slower on our side**.
+The measurement below is the first head-to-head against Monty's own runner at the
+revision this tree tracks, and on that config we are the faster of the two — by
+about 4.5× a step. One config is not a portfolio: the other configs have not been
+run against Monty since, so read the next section as "this is measured", not as
+"this is everywhere true".
 
-Three things make us the slower of the two when we are:
+Three things used to make us the slower of the two:
 
 - **The world crossing.** Monty's MuJoCo is a function call in its own process.
   Ours is a port: one crossing a step, carrying the sensor images as bytes, with
@@ -37,6 +40,67 @@ tracker is a ring rather than a sliding list.
 
 **Quote steps across runners, never a wall clock.** Steps are the port's own
 measure; a wall clock is the machine's.
+
+## Against Monty's own runner, measured
+
+Measured 2026-12-12 on this Mac (Apple M2, 8 cores), both arms at Monty 0.62.0 —
+this tree's `priv/monty/inputs.json` names the same revision — with the same
+config (`base_config_10distinctobj_dist_agent`), the same ten evaluation episodes
+(Monty's `n_eval_epochs=1`), the same YCB objects, and the same pretrained memory
+(`pretrained_ycb_v15`, `surf_agent_1lm_10distinctobj`). No studio run was open,
+no other build was running.
+
+Monty, in its own `uv` environment:
+
+```bash
+cd ../monty-orig
+MONTY_DATA=~/tbp/data \
+MONTY_MODELS="$HOME/Library/Application Support/ex-tbp-monty/models" \
+  .venv/bin/python run.py experiment=base_config_10distinctobj_dist_agent \
+    experiment.config.n_eval_epochs=1 experiment.config.logging.python_log_level=INFO
+```
+
+```
+Episode ran 21 steps … 70 steps         (ten episodes, 325 steps in all)
+real 31.37   user 16.69   sys 3.74
+```
+
+This tree:
+
+```bash
+MIX_ENV=test mix monty.run base_config_10distinctobj_dist_agent \
+  --episodes 10 --no-record --quiet --world ex_mujoco
+```
+
+```
+332 steps: 3171369 µs in the model, 2722946 µs in the world · votes 0/0
+real 12.49   user 12.49   sys 3.29
+```
+
+|                            | Monty  | this port          |
+| -------------------------- | ------ | ------------------ |
+| ten episodes, wall         | 31.4 s | **12.5 s** (2.5×)  |
+| steps                      | 325    | 332                |
+| a step, stepping time only | ~80 ms | **17.7 ms** (4.5×) |
+
+Two caveats, because they decide what the table means:
+
+- **The step counts are not equal** (325 against 332). Both runners take ten
+  episodes of the same config from the same memory, but the episode order and the
+  seed per episode are derived by each runner, so the two arms are not the same
+  ten episodes step for step. The per-step ratio is what is comparable here.
+- **Wall time includes each runner's startup** — about 4–5 s of Python for Monty,
+  about 6.5 s of `mix` for this tree — which is why the step-only line is quoted
+  beside it. Neither figure includes a studio job or its page.
+
+Of a plain (location-only) step here, `probe_step_phases.exs` reads 8 ms of world
+and 9 ms of model; a matching step is 8 ms of world and 21 ms of model, and on
+this config only one step in twenty does any matching (238 of 250 in the window
+measured). The sensors' own accounting is 324 000 reductions a step against the
+learning module's 1 000 on a plain step, so a plain step's model half is the two
+sensor modules: the patch turning depth into features and the view finder running
+the salience strategies. That is where the next factor is, and it is a factor on
+the fourth of the step that is neither the world nor the memory.
 
 ## How to measure, and what lies
 
@@ -217,6 +281,14 @@ Measured on one 26-step episode: 1.61–1.70 s of model time as a loop against
 1.42–1.51 s as a round, every field of every step equal. Both paths stay
 callable and are compared exactly (`evidence_graph_lm_parallel_test.exs`).
 
+Measured again 2026-12-13 on this Mac, `base_config_10distinctobj_dist_agent`
+(one module, ten objects, `ex_mujoco`), forty steps each way in one invocation of
+`scripts/probe_round_or_loop.exs`: **28.2 ms a step in a round against 30.1 ms in
+the loop** — the round keeps its place — while the loop made _fewer_ reductions
+(1 058 k against 1 104 k) and far fewer garbage collections. The round's copies
+buy wall time here, not work. The probe exists so the decision can be re-taken on
+a config where the objects are many and small rather than assumed from this one.
+
 ### Episodes: processes with a copy, or parts of one library
 
 ```mermaid
@@ -259,6 +331,19 @@ different sizes: a step costs ~9 ms of world time compiled and ~33 ms through th
 interpreter, of which ~19 ms is the render itself. Nothing this side of either
 crossing is a large share any more: 0.1 ms an image for the decode, ~1.1 ms an
 image for the unprojection (`The budget, as rules`, rule 5).
+
+Inside that render, one draw was being made twice. A segmentation pass is
+MuJoCo's own scene flags plus `mjRND_SEGMENT` and `mjRND_IDCOLOR`, which is
+exactly what a depth pass sets for the precision its buffer needs — so a sensor
+that asked for both had its scene rasterised twice to answer two reads of one
+frame. `ex_mujoco` 0.3.1 draws once and reads the depth and the packed ids from
+that frame, as MuJoCo's Python renderer does. Measured on a 64×64 scene of four
+geoms (`ex.mujoco`'s `scripts/probe_render_passes.exs`, fastest of 60): the three
+passes of a step 1 718–1 777 µs before, 1 460–1 657 after, every byte of every
+pass equal.
+The trade configs here do not ask for segmentation — `use_semantic_sensor:
+false` — so their two passes are two different frames and the change buys them
+nothing; it is the semantic configs that stop drawing twice.
 
 ## What a step was paying for, and what changed
 
@@ -752,6 +837,20 @@ was measured and is level (below).
    that are simply not covered by that run.
 
 ## Tried and rejected
+
+- **The depth unprojection answering bytes instead of rows of lists.** The
+  argument for it was the answer's size: one 64×64 unprojection is 4 096 rows of
+  four f64, 20 480 boxed floats and 4 096 cons cells handed back over the
+  crossing, and a step unprojects twice. `scripts/probe_unprojection_split.exs`
+  prices the call by unprojecting the same image with an empty mask — the same
+  two images decoded, the same pixels walked, nothing pushed — and again with
+  every pixel on the surface, so the difference is the answer and nothing else.
+  On this Mac at 64×64: floor 130–140 µs, full 814–905 µs, so **the answer is
+  684–765 µs of the call**, 84 %. Then the same answer read back out of one flat
+  binary in Elixir — what a bytes-out kernel would return — cost **583–588 µs**,
+  so the change would have bought about 100 µs a call, 0.2 ms a step, and it
+  would have moved the decode from Rust to the BEAM rather than removed it. The
+  price of an answer of that shape is the shape, not the crossing. Not built.
 
 - **A hand-written k-nearest traversal beside kiddo's.** The step is one query a
   hypothesis, so the walk was the last place a faster index could pay. Built as a

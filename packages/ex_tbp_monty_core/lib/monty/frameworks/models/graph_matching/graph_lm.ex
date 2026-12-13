@@ -457,17 +457,16 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLM do
   # episode concluded, handed to the memory to decide whether it extends a graph
   # or builds one.
   defp update_memory(%__MODULE__{} = lm) do
-    infos = FeatureAtLocationBuffer.get_infos_for_graph_update(lm.buffer)
-
     memory =
       GraphMemory.update_memory(
         lm.graph_memory,
-        infos.locations,
-        infos.features,
+        FeatureAtLocationBuffer.get_all_locations_on_object(lm.buffer),
+        FeatureAtLocationBuffer.get_all_features_on_object(lm.buffer),
         lm.detected_object,
-        infos.object_location_rel_body,
-        infos.location_rel_model,
-        model_rotation(lm.detected_rotation_r)
+        lm.buffer.stats["detected_location_rel_body"],
+        lm.buffer.stats["detected_location_on_model"],
+        model_rotation(lm.detected_rotation_r),
+        lm.buffer.pose_vector_types
       )
 
     %{lm | graph_memory: memory}

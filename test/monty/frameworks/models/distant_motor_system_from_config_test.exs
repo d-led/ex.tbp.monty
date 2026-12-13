@@ -22,7 +22,8 @@ defmodule Monty.Frameworks.Models.DistantMotorSystemFromConfigTest do
         "jump_to_goal" => %{
           "_target_" => "${monty.class:tbp.monty.frameworks.models.motor_policies.JumpToGoal}",
           "agent_id" => "agent_id_0",
-          "sensor_id" => "view_finder"
+          "sensor_id" => "view_finder",
+          "desired_object_distance" => 0.03
         },
         "look_at_goal" => %{
           "_target_" =>
@@ -54,7 +55,11 @@ defmodule Monty.Frameworks.Models.DistantMotorSystemFromConfigTest do
       MotorSystem.from_config(distant_agent_motor_config())
 
     assert %DistantPolicySelector{
-             jump_to_goal: %JumpToGoal{agent_id: "agent_id_0", sensor_id: "view_finder"},
+             jump_to_goal: %JumpToGoal{
+               agent_id: "agent_id_0",
+               sensor_id: "view_finder",
+               desired_object_distance: 0.03
+             },
              look_at_goal: %LookAtGoal{agent_id: "agent_id_0", sensor_id: "view_finder"},
              default: %InformedPolicyRandomWalk{agent_id: "agent_id_0"}
            } = selector

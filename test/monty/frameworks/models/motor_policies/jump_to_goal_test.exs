@@ -6,7 +6,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
   alias Monty.Frameworks.Models.MotorPolicies.{JumpToGoal, MotorPolicyResult}
   alias Monty.Frameworks.Models.MotorPolicies.NoGoalProvided
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
-  alias Monty.Geometry.{GazeDirection, Rotation, SurfacePoseVectors}
+  alias Monty.Geometry.{Rotation, SurfaceNormal, SurfacePoseVectors}
 
   @agent "agent_id_0"
   @identity Rotation.identity()
@@ -26,15 +26,15 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
     }
   end
 
-  # A goal half a metre along -x, looking that way.
+  # A goal on the surface a metre along -x of the origin, whose normal points
+  # back towards the agent (+x). The jump stands the agent off it along that
+  # normal, looking at the surface.
   defp goal do
     {:ok, goal} =
       Goal.new(
         location: [-0.5, 0.0, 0.0],
         morphological_features: %{
-          "pose_vectors" => %GazeDirection{
-            value: [[-1.0, 0.0, 0.0], [nil, nil, nil], [nil, nil, nil]]
-          },
+          "pose_vectors" => %SurfaceNormal{value: [1.0, 0.0, 0.0]},
           "pose_fully_defined" => true
         },
         sender_id: "LM_0",
@@ -65,7 +65,13 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
     message
   end
 
-  defp policy, do: JumpToGoal.new(agent_id: @agent, sensor_id: "view_finder")
+  defp policy,
+    do:
+      JumpToGoal.new(
+        agent_id: @agent,
+        sensor_id: "view_finder",
+        desired_object_distance: 0.02
+      )
 
   defp step(policy, options \\ []) do
     JumpToGoal.call(
@@ -81,11 +87,15 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
   # -- jumping -------------------------------------------------------------
 
   describe "jumping to a goal" do
-    test "it moves the agent to the goal and points it along the goal's gaze" do
+    test "it stands off the goal by 1.5x the distance and points at the surface" do
       {%MotorPolicyResult{actions: [set_pose, sensor_rotation], status: status}, policy} =
         step(policy())
 
-      assert %SetAgentPose{location: [-0.5, 0.0, 0.0]} = set_pose
+      # 1.5 x 2 cm out along the normal: the goal is the surface point.
+      assert %SetAgentPose{location: location} = set_pose
+      assert_in_delta Enum.at(location, 0), -0.47, 1.0e-12
+      assert_in_delta Enum.at(location, 1), 0.0, 1.0e-12
+      assert_in_delta Enum.at(location, 2), 0.0, 1.0e-12
 
       # The goal looks along -x, so the agent turns a quarter turn about the
       # vertical axis and does not roll.
@@ -201,25 +211,30 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
   # -- Monty's own cases ---------------------------------------------------
 
   # Monty's `JumpToGoalTest`, driven through the same `call/6` every other case
-  # here uses. Its goals are `Mock`s whose `pose_vectors` is a `GazeDirection`;
-  # a goal here is a real `Goal` carrying the same direction, and its
-  # `get_on_object` is the percept's own `on_object` feature.
+  # here uses. Since v0.62 a goal states the surface point and its normal (the
+  # forward axis Monty compares is `rotation.as_matrix()[:, 2]`, which lines up
+  # with the normal), and the policy places the agent 1.5× its distance out
+  # along that normal. `get_on_object` is the percept's own `on_object` feature.
   describe "Monty's own cases" do
-    # test_generates_actions_that_align_forward_axis_with_goal_direction
-    test "the jump stands the agent at the goal, facing the way the goal looks" do
-      for {location, direction} <- [
+    # test_generates_actions_that_align_forward_axis_with_inverse_of_goal_normal
+    test "the jump stands the agent off the surface and lines the forward axis up with the normal" do
+      for {location, normal} <- [
             {[0.5, 0.0, 0.0], [-1.0, 0.0, 0.0]},
             {[-0.25, 0.75, 0.1], [0.0, 0.0, -1.0]},
             {[0.0, 0.0, 0.4], [0.7071067811865475, 0.7071067811865475, 0.0]}
           ] do
         {%MotorPolicyResult{actions: [set_pose, sensor_rotation]}, _policy} =
-          step(policy(), goal: goal_at(location, direction))
+          step(policy(), goal: goal_at(location, normal))
 
-        assert %SetAgentPose{location: ^location} = set_pose
+        expected_location =
+          Enum.zip_with(location, normal, fn at, axis -> at + 1.5 * 0.02 * axis end)
 
-        # Forward is the body's own −z, which the jump lines up with the goal's
-        # gaze (Monty's `-rotation.as_matrix()[:, 2]`).
-        assert_vector(forward_axis(set_pose.rotation_quat), direction)
+        assert %SetAgentPose{location: ^expected_location} = set_pose
+
+        # The body's forward axis is its own −z; on the far side of the goal it
+        # points into the surface, opposite the normal.
+        into_surface = Enum.map(normal, &(-1.0 * &1))
+        assert_vector(forward_axis(set_pose.rotation_quat), into_surface)
 
         # The head is not turned by a jump.
         assert %SetSensorRotation{rotation_quat: {1.0, 0.0, 0.0, 0.0}} = sensor_rotation
@@ -246,18 +261,22 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
 
     # test_returns_new_jump_actions_status_in_progress_if_undo_is_not_needed_after_jump_and_goal_is_provided
     test "a landing on the object jumps again, to the goal that has arrived" do
-      for {location, direction} <- [
+      for {location, normal} <- [
             {[0.5, 0.0, 0.0], [-1.0, 0.0, 0.0]},
             {[-0.25, 0.75, 0.1], [0.0, 0.0, -1.0]}
           ] do
         {_result, jumped} = step(policy())
 
         {%MotorPolicyResult{status: :in_progress, actions: [set_pose, set_sensor]}, _policy} =
-          step(jumped, percept: percept(true), goal: goal_at(location, direction))
+          step(jumped, percept: percept(true), goal: goal_at(location, normal))
 
-        assert set_pose.location == location
+        expected_location =
+          Enum.zip_with(location, normal, fn at, axis -> at + 1.5 * 0.02 * axis end)
 
-        assert_vector(forward_axis(set_pose.rotation_quat), direction)
+        assert set_pose.location == expected_location
+
+        into_surface = Enum.map(normal, &(-1.0 * &1))
+        assert_vector(forward_axis(set_pose.rotation_quat), into_surface)
         assert %SetSensorRotation{rotation_quat: {1.0, 0.0, 0.0, 0.0}} = set_sensor
       end
     end
@@ -273,16 +292,14 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
 
   # -- Monty's fixtures ----------------------------------------------------
 
-  # The goal Monty's `Mock` stands in for: a place, and the gaze it states in
-  # its first pose vector — the other two rows undefined, as Monty's are.
-  defp goal_at(location, direction) do
+  # The goal Monty's `Mock` stands in for: a place, and the surface normal it
+  # states, as `Mock(surface_normal=...)` does in Monty's v0.62 case.
+  defp goal_at(location, normal) do
     {:ok, goal} =
       Goal.new(
         location: location,
         morphological_features: %{
-          "pose_vectors" => %GazeDirection{
-            value: [direction, [nil, nil, nil], [nil, nil, nil]]
-          },
+          "pose_vectors" => %SurfaceNormal{value: normal},
           "pose_fully_defined" => true
         },
         sender_id: "LM_0",
