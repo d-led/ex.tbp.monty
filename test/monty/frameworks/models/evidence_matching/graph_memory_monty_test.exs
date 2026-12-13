@@ -66,7 +66,11 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.GraphMemoryMontyTest do
                    %{built_for: "test_object"}
         end)
 
-      refute log =~ "warning"
+      # `capture_log` captures the whole Logger, not this test's: a warning from a
+      # test running beside this one landed here and read as this graph failing to
+      # build (CI, 2026-12-13). So the refutation names the warning this case is
+      # about — the one that says a graph was not built — and not the word "warning".
+      refute log =~ "not building test_object"
     end
   end
 end

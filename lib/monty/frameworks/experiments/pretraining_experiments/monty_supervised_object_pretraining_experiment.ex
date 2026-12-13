@@ -98,7 +98,7 @@ defmodule Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObj
   @spec post_episode(
           map(),
           MontyExperiment.outcome(),
-          [term()],
+          non_neg_integer(),
           MontyExperiment.callbacks(term(), term())
         ) ::
           term()

@@ -84,10 +84,10 @@ defmodule Monty.Frameworks.Experiments.ObjectRecognitionExperiments.MontyObjectR
   @spec post_episode(
           map(),
           MontyExperiment.outcome(),
-          [term()],
+          non_neg_integer(),
           MontyExperiment.callbacks(term(), term())
         ) ::
           term()
-  def post_episode(state, outcome, infos, callbacks),
-    do: MontyExperiment.post_episode(state, outcome, infos, callbacks)
+  def post_episode(state, outcome, steps, callbacks),
+    do: MontyExperiment.post_episode(state, outcome, steps, callbacks)
 end
