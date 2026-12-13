@@ -370,19 +370,18 @@ defmodule ExTbpMontyWeb.ExperimentsLiveTest do
     # A world this build does not carry is postponed rather than refused. Reading
     # it for MuJoCo is what a run would step; the test environment's own default
     # is the stand-in scene, which reads every config as if it could run.
-    test "an experiment whose world this build does not carry is not planned", %{conn: conn} do
+    test "an experiment built from Monty's test doubles is not planned", %{conn: conn} do
       Tmp.app_env(:world_simulator, :mujoco)
 
-      # The stream of captures is a live camera this build has no server for, and
-      # its environment class is unwritten, so nothing about it is waiting on a
-      # reader.
+      # A config of Monty's own fakes: its sensor module and learning module are
+      # Monty's test doubles, which belong to its suite rather than to a reader,
+      # so nothing about it is waiting on one.
       {:ok, postponed, _html} =
-        live(conn, ~p"/experiments?ready=not_planned&q=world_image_from_stream_on_scanned_model")
+        live(conn, ~p"/experiments?ready=not_planned&q=test/base_config/base")
 
-      {:ok, refused, _html} =
-        live(conn, ~p"/experiments?ready=no&q=world_image_from_stream_on_scanned_model")
+      {:ok, refused, _html} = live(conn, ~p"/experiments?ready=no&q=test/base_config/base")
 
-      assert row_names(postponed) == ["world_image_from_stream_on_scanned_model"]
+      assert row_names(postponed) == ["test-base_config-base"]
       assert row_names(refused) == []
     end
 

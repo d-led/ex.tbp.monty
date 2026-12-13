@@ -287,7 +287,8 @@ defmodule Monty.ModuleMap.Data do
           python: "SaccadeOnImageInterface"
         },
         %{
-          status: :planned,
+          status: :implemented,
+          file: "lib/monty/experiment/environment/saccade_on_image_from_stream_interface.ex",
           elixir: "Monty.Experiment.Environment.SaccadeOnImageFromStreamInterface",
           python: "SaccadeOnImageFromStreamInterface"
         }
@@ -1093,7 +1094,9 @@ defmodule Monty.ModuleMap.Data do
           python: "SaccadeOnImageEnvironment"
         },
         %{
-          status: :planned,
+          status: :implemented,
+          file:
+            "lib/monty/frameworks/environments/two_d_data/saccade_on_image_from_stream_environment.ex",
           elixir: "Monty.Frameworks.Environments.TwoDData.SaccadeOnImageFromStreamEnvironment",
           python: "SaccadeOnImageFromStreamEnvironment"
         }

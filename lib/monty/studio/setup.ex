@@ -334,6 +334,7 @@ defmodule Monty.Studio.Setup do
   # The class is the config's, read out of the composed tree; `engine/1` answers
   # the same mapping for a setup that has been built.
   defp world_for(%{module: %{class: "SaccadeOnImageEnvironment"}}), do: :image
+  defp world_for(%{module: %{class: "SaccadeOnImageFromStreamEnvironment"}}), do: :image
   defp world_for(%{module: %{class: "OmniglotEnvironment"}}), do: :omniglot
   defp world_for(_environment), do: configured_world()
 
@@ -1076,23 +1077,58 @@ defmodule Monty.Studio.Setup do
   defp image_world(setup, episode, opts) do
     phase = Keyword.get(opts, :phase, :eval)
 
-    case capture_of(setup, phase, episode) do
-      {:ok, {scene, version}} ->
-        setup
-        |> image_data_path()
-        |> Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment.new()
-        |> Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment.switch_to_object(
-          scene,
-          version
-        )
+    if streamed?(setup) do
+      streamed_image_world(setup, episode)
+    else
+      case capture_of(setup, phase, episode) do
+        {:ok, {scene, version}} ->
+          setup
+          |> image_data_path()
+          |> Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment.new()
+          |> Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment.switch_to_object(
+            scene,
+            version
+          )
 
-      :none ->
-        raise ArgumentError,
-              "This config names no capture for #{phase} episode #{episode}: an image " <>
-                "experiment's `#{phase}_env_interface_args` lists `scenes` and `versions`, " <>
-                "one per episode, and this config has neither."
+        :none ->
+          raise ArgumentError,
+                "This config names no capture for #{phase} episode #{episode}: an image " <>
+                  "experiment's `#{phase}_env_interface_args` lists `scenes` and `versions`, " <>
+                  "one per episode, and this config has neither."
+      end
     end
   end
+
+  # A streamed capture lists no scenes and no versions: its interface walks the
+  # frames the stream writes, one episode a frame, so the episode number *is* the
+  # frame, wrapped at the frames the world was opened with.
+  defp streamed?(%__MODULE__{
+         environment: %{module: %{class: "SaccadeOnImageFromStreamEnvironment"}}
+       }),
+       do: true
+
+  defp streamed?(_setup), do: false
+
+  defp streamed_image_world(setup, episode) do
+    world =
+      setup
+      |> streamed_image_data_path()
+      |> Monty.Frameworks.Environments.TwoDData.SaccadeOnImageFromStreamEnvironment.new()
+
+    frames = length(world.scenes)
+
+    Monty.Frameworks.Environments.TwoDData.SaccadeOnImageFromStreamEnvironment.switch_to_scene(
+      world,
+      rem(episode, max(frames, 1))
+    )
+  end
+
+  defp streamed_image_data_path(%__MODULE__{environment: %{data_path: path}})
+       when is_binary(path),
+       do: path
+
+  defp streamed_image_data_path(_setup),
+    do: Path.join([Monty.Paths.data(), "worldimages", "world_data_stream"])
 
   # Monty's interface walks both lists together — `switch_to_object(scenes[i],
   # versions[i])` — so an episode is the same index in each, wrapped at their
@@ -1871,6 +1907,11 @@ defmodule Monty.Studio.Setup do
 
   def engine(%__MODULE__{environment: %{module: %{class: "SaccadeOnImageEnvironment"}}}),
     do: :image
+
+  def engine(%__MODULE__{
+        environment: %{module: %{class: "SaccadeOnImageFromStreamEnvironment"}}
+      }),
+      do: :image
 
   def engine(%__MODULE__{environment: %{module: %{class: "OmniglotEnvironment"}}}),
     do: :omniglot

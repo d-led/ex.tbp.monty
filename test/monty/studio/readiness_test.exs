@@ -87,14 +87,17 @@ defmodule Monty.Studio.ReadinessTest do
   # nearest config to it here runs, so nothing is missing that anybody means to
   # write. A world it *does* carry, read for a config that never asked for it, is
   # refused instead — a MuJoCo scene of an image experiment is not the experiment.
-  describe "an experiment whose world this build does not carry" do
-    test "is not planned, not refused" do
-      # The stream of captures comes from a server this build does not have, and
-      # its environment class is unwritten (`SaccadeOnImageFromStreamEnvironment`).
-      entry =
-        Readiness.classified("world_image_from_stream_on_scanned_model", world_simulator: :image)
+  #
+  # Monty ships no world this build lacks any more: the last one was the streamed
+  # capture, whose classes are written here now, so this case is asked of that
+  # world instead — it composes, and reads as the world it is.
+  describe "an experiment whose world this build carries" do
+    test "a streamed capture is an image world, and it runs" do
+      entry = Readiness.classified("world_image_from_stream_on_scanned_model")
 
-      assert entry.status == :not_planned
+      assert entry.status == :runnable
+      assert entry.world == :image
+      assert entry.blocked_by == []
     end
 
     test "and a carried world the config never asked for is refused, not postponed" do
@@ -102,16 +105,6 @@ defmodule Monty.Studio.ReadinessTest do
 
       assert entry.status == :refused
       assert :world_not_carried in entry.codes
-    end
-
-    test "the world outranks the classes it would also need" do
-      entry =
-        Readiness.classified("world_image_from_stream_on_scanned_model",
-          world_simulator: :image
-        )
-
-      assert entry.status == :not_planned
-      assert "SaccadeOnImageFromStreamEnvironment" in entry.blocked_by
     end
 
     test "a drawing config asked for MuJoCo's world is refused, as an image config is" do

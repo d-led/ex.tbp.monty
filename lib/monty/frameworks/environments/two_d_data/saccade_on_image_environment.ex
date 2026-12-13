@@ -42,6 +42,8 @@ defmodule Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment do
   @no_return 10.0
   @default_patch_size 64
   @depth_clip_value 1.1
+  # How long a streamed frame may take to arrive before the wait is a fault.
+  @stream_wait_seconds 60
 
   # Monty's own ids, because the point cloud is built with the transform as a
   # separate agent that stands at the origin looking at the image.
@@ -65,7 +67,9 @@ defmodule Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment do
             point_cloud: nil,
             sensor_frame: nil,
             cam_to_world: nil,
-            move_area: nil
+            move_area: nil,
+            layout: :scenes,
+            stream_wait_seconds: @stream_wait_seconds
 
   @type t :: %__MODULE__{
           patch_size: pos_integer(),
@@ -81,15 +85,18 @@ defmodule Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment do
           point_cloud: [[tuple()]] | nil,
           sensor_frame: [[tuple()]] | nil,
           cam_to_world: map() | nil,
-          move_area: [[integer()]] | nil
+          move_area: [[integer()]] | nil,
+          layout: :scenes | :stream,
+          stream_wait_seconds: non_neg_integer()
         }
 
   @doc """
   The world over the scenes in `:data_path`, started on the first of them.
 
-  Options: `:data_path` (a directory of scenes, each a directory of
-  `rgb_<version>.png` and `depth_<version>.data`), `:patch_size`,
-  `:depth_clip_value`, `:hfov` and `:version`.
+  Options: `:data_path` (for `:scenes`, a directory of scene directories, each
+  of `rgb_<version>.png` and `depth_<version>.data`; for `:stream`, one
+  directory holding `rgb_<n>.png` and `depth_<n>.data` and a capture per frame),
+  `:layout`, `:patch_size`, `:depth_clip_value`, `:hfov` and `:version`.
   """
   @impl true
   @spec new(keyword() | Path.t()) :: t()
@@ -97,30 +104,54 @@ defmodule Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment do
 
   def new(options) do
     data_path = options |> Keyword.fetch!(:data_path) |> to_string()
-    scenes = data_path |> scene_names() |> scene_names_or_refuse(data_path)
+    layout = Keyword.get(options, :layout, :scenes)
+    scenes = data_path |> scene_names(layout) |> scene_names_or_refuse(data_path)
 
     options
-    |> environment(data_path, scenes)
+    |> environment(data_path, scenes, layout)
     |> load_scene(hd(scenes), Keyword.get(options, :version, 0))
   end
 
-  defp environment(options, data_path, scenes) do
+  defp environment(options, data_path, scenes, layout) do
     %__MODULE__{
       data_path: data_path,
       scenes: scenes,
+      layout: layout,
       patch_size: Keyword.get(options, :patch_size, @default_patch_size),
       hfov: Keyword.get(options, :hfov, @hfov),
-      depth_clip_value: Keyword.get(options, :depth_clip_value, @depth_clip_value)
+      depth_clip_value: Keyword.get(options, :depth_clip_value, @depth_clip_value),
+      stream_wait_seconds: Keyword.get(options, :stream_wait_seconds, @stream_wait_seconds)
     }
   end
 
-  defp scene_names(data_path) do
+  defp scene_names(data_path, :scenes) do
     case File.ls(data_path) do
       {:ok, names} ->
         names
         |> Enum.reject(&String.starts_with?(&1, "."))
         |> Enum.filter(&File.dir?(Path.join(data_path, &1)))
         |> Enum.sort()
+
+      {:error, _} ->
+        []
+    end
+  end
+
+  # A streamed capture is one frame a file, numbered, in one directory: the
+  # scene is the number, and a frame that has not arrived yet is a scene that is
+  # not there.
+  defp scene_names(data_path, :stream) do
+    case File.ls(data_path) do
+      {:ok, names} ->
+        names
+        |> Enum.flat_map(fn name ->
+          case Regex.run(~r/^depth_(\d+)\.data$/, name) do
+            [_, index] -> [index]
+            nil -> []
+          end
+        end)
+        |> Enum.uniq()
+        |> Enum.sort_by(&String.to_integer/1)
 
       {:error, _} ->
         []
@@ -206,26 +237,93 @@ defmodule Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment do
   """
   @spec load_new_scene_data(t()) :: t()
   def load_new_scene_data(%__MODULE__{} = environment) do
-    rgb_path =
-      Path.join([environment.data_path, environment.scene, "rgb_#{environment.version}.png"])
+    {rgb_path, depth_path} = capture_paths(environment)
 
-    depth_path =
-      Path.join([environment.data_path, environment.scene, "depth_#{environment.version}.data"])
-
-    rgb = load_rgb_data(rgb_path)
+    {rgb, depth} = read_capture(environment, rgb_path, depth_path)
     height = length(rgb)
-    width = rgb |> hd() |> length()
 
     environment = %{
       environment
       | rgb: rgb,
-        depth: depth_path |> load_depth_data(height, width) |> process_depth_data()
+        depth: depth |> Enum.take(height) |> process_depth_data()
     }
 
     environment
     |> Map.put(:loc, start_location(environment))
     |> Map.put(:move_area, get_move_area(environment))
     |> get_3d_scene_point_cloud()
+  end
+
+  # A scene's colour and depth in the layout the world was opened with: a scene
+  # directory holding a capture per version, or one directory of numbered frames
+  # a stream writes into.
+  defp capture_paths(%__MODULE__{layout: :scenes} = environment) do
+    {
+      Path.join([environment.data_path, environment.scene, "rgb_#{environment.version}.png"]),
+      Path.join([environment.data_path, environment.scene, "depth_#{environment.version}.data"])
+    }
+  end
+
+  defp capture_paths(%__MODULE__{layout: :stream} = environment) do
+    {
+      Path.join(environment.data_path, "rgb_#{environment.scene}.png"),
+      Path.join(environment.data_path, "depth_#{environment.scene}.data")
+    }
+  end
+
+  defp read_capture(%__MODULE__{layout: :scenes}, rgb_path, depth_path) do
+    rgb = load_rgb_data(rgb_path)
+    {rgb, load_depth_data(depth_path, length(rgb), rgb |> hd() |> length())}
+  end
+
+  # A streamed capture is being written while the world reads it, so a frame that
+  # is not there yet, or is half there, is the stream catching up rather than a
+  # fault: Monty waits for the file it is looking for, and so does this. The
+  # wait is bounded, because a capture that never completes is a fault.
+  defp read_capture(%__MODULE__{layout: :stream} = environment, rgb_path, depth_path) do
+    rgb = wait_for_capture(environment, rgb_path, fn -> load_rgb_data(rgb_path) end)
+    height = length(rgb)
+    width = rgb |> hd() |> length()
+
+    depth =
+      wait_for_capture(environment, depth_path, fn ->
+        complete_depth(depth_path, height, width)
+      end)
+
+    {rgb, depth}
+  end
+
+  defp complete_depth(path, height, width) do
+    # A frame the writer has not finished is shorter than the one a depth image
+    # of this size is; asking the file's size costs nothing and saves reading a
+    # half-written frame to find out.
+    %{size: bytes} = File.stat!(path)
+
+    if bytes < height * width * 4 do
+      raise ArgumentError, "#{path} holds part of a frame: #{bytes} bytes"
+    end
+
+    load_depth_data(path, height, width)
+  end
+
+  defp wait_for_capture(environment, path, read, waited \\ 0) do
+    read.()
+  rescue
+    error in [File.Error, ArgumentError] ->
+      if waited >= environment.stream_wait_seconds do
+        reraise ArgumentError,
+                [
+                  message:
+                    "#{path} did not arrive within #{environment.stream_wait_seconds} s: " <>
+                      Exception.message(error)
+                ],
+                __STACKTRACE__
+      end
+
+      # A capture is written by another process, so the wait is the stream's own
+      # clock rather than a race this process can win: one second, as Monty waits.
+      Process.sleep(1_000)
+      wait_for_capture(environment, path, read, waited + 1)
   end
 
   @doc """
