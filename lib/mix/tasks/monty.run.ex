@@ -602,7 +602,7 @@ defmodule Mix.Tasks.Monty.Run do
         :ok = Monty.Studio.Run.set_ground_truth(run)
         {:ok, state}
       end,
-      post_episode: fn state, _outcome, _infos -> state end
+      post_episode: fn state, _outcome, _steps -> state end
     }
   end
 

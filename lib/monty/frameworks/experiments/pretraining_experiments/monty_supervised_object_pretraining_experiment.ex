@@ -102,13 +102,13 @@ defmodule Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObj
           MontyExperiment.callbacks(term(), term())
         ) ::
           term()
-  def post_episode(state, {:crashed, _step, _reason} = outcome, infos, callbacks),
-    do: MontyExperiment.post_episode(state, outcome, infos, callbacks)
+  def post_episode(state, {:crashed, _step, _reason} = outcome, steps, callbacks),
+    do: MontyExperiment.post_episode(state, outcome, steps, callbacks)
 
-  def post_episode(%{run: run} = state, outcome, infos, callbacks) do
+  def post_episode(%{run: run} = state, outcome, steps, callbacks) do
     {:ok, supervised} = Run.supervise(run)
 
-    MontyExperiment.post_episode(%{state | run: supervised}, outcome, infos, callbacks)
+    MontyExperiment.post_episode(%{state | run: supervised}, outcome, steps, callbacks)
   end
 
   defp state_the_target(%{run: run} = state) do
