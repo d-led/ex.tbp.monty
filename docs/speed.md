@@ -174,6 +174,27 @@ arithmetic and not a defect; it is also the ceiling of any future micro-work the
   eight schedulers and the eight dirty-CPU schedulers share the same cores, so a
   step's utilisation is the two shares summed, not either one.
 
+## Profiling a run
+
+`mix monty.run <experiment> --profile` measures the run with `:eprof` and leaves
+one table per phase in `profile/` beside its record (`Monty.Studio.Profile`):
+`profile-setup_experiment.txt` for the run's first start, then
+`profile-<mode>_epoch_<e>_episode_<i>.txt` for every episode. The labels are
+Monty's, so a reader who knows which file to expect in Monty's output folder
+expects the same names here.
+
+Two things to know before reading one:
+
+- The file is `:eprof`'s table, not Monty's pandas CSV. `:eprof` writes its
+  report and hands nothing back, and its `dest` option is ignored in this OTP, so
+  the module captures the report by pointing the profiler's group leader at the
+  file. Same question — calls and time per function — different columns.
+- It measures the **episode's steps**, in the model's process, which is where
+  they run. What starting an episode cost and what its end cost are the record's
+  own numbers (`started_in`, and the boundary line), so a table is the part of an
+  episode nothing else times. `--profile` is off by default because an episode
+  under `:eprof` takes many times longer than the episode.
+
 ## What a step is made of
 
 Five things, and only two of them are the port's arithmetic:

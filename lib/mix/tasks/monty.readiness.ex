@@ -141,10 +141,21 @@ defmodule Mix.Tasks.Monty.Readiness do
     for entry <- entries, entry.status != :runnable do
       Mix.shell().info(
         "  #{String.pad_trailing(status_name(entry), 22)} #{entry.name} — " <>
-          Enum.join(entry.codes, ", ")
+          Enum.map_join(entry.codes, ", ", &explain/1)
       )
     end
   end
+
+  # A code is a name, and a name is not an answer. `test/profile/base` is a
+  # harness fixture for a class that lives in Monty's own test suite, and this
+  # port profiles with `--profile` instead of a mixin — so the line says where
+  # the capability went, rather than leaving a reader with a shelf label.
+  defp explain(:test_fixture_class),
+    do:
+      "a fixture for a class in Monty's test suite; profiling here is `--profile` " <>
+        "(Monty.Studio.Profile), so there is nothing to run"
+
+  defp explain(code), do: to_string(code)
 
   defp status_name(entry) do
     cond do

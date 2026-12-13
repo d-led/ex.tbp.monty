@@ -1211,7 +1211,7 @@ defmodule Monty.ModuleMap.Data do
     },
     %{
       reason:
-        "The mixin wraps a phase in cProfile and writes the profile as a pandas CSV, and its `__init_subclass__` polices Python's base-class order. Profiling here is `:eprof`/`:fprof`, a step's timings are the run record's, and Elixir composes by `use` rather than by base-class order",
+        "The mixin wraps a phase in cProfile and writes the profile as a pandas CSV, and its `__init_subclass__` polices Python's base-class order. Measuring a run and writing a table per phase is `Monty.Studio.Profile` here, switched on by `--profile` — a run option rather than a class, because Elixir composes by `use` rather than by base-class order and a run has to say when to pay for `:eprof`; `docs/speed.md` says how to read one",
       status: :excluded,
       elixir: "Monty.Frameworks.Experiments.Profile",
       package: "monty",

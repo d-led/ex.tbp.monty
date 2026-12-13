@@ -346,6 +346,56 @@ defmodule Mix.Tasks.Monty.RunTest do
     end
   end
 
+  # Monty's `ProfileExperimentMixin` writes one file per phase, and its three
+  # integration cases run an episode, a training epoch and an evaluation epoch
+  # and read the folder back (`profile_experiment_mixin_test.py`). `--profile` is
+  # where this port does the same, so the cases are the same three.
+  describe "a profiled run" do
+    test "leaves a table for the setup and one for the episode it ran" do
+      run_and_capture([
+        "base_config_10distinctobj_dist_agent",
+        "--steps",
+        "1",
+        "--episodes",
+        "1",
+        "--profile"
+      ])
+
+      assert profile_files(recorded_run().id) == [
+               "profile-eval_epoch_0_episode_0.txt",
+               "profile-setup_experiment.txt"
+             ]
+    end
+
+    test "profiles every episode an epoch runs" do
+      run_and_capture([draft_of_two_objects(), "--steps", "1", "--profile"])
+
+      assert profile_files(recorded_run().id) == [
+               "profile-eval_epoch_0_episode_0.txt",
+               "profile-eval_epoch_0_episode_1.txt",
+               "profile-setup_experiment.txt"
+             ]
+    end
+
+    test "names a training phase's table for the phase it measured" do
+      run_and_capture(["test/run", "--steps", "1", "--episodes", "1", "--profile"])
+
+      assert "profile-train_epoch_0_episode_0.txt" in profile_files(recorded_run().id)
+    end
+
+    test "leaves no tables when it was not asked to profile" do
+      run_and_capture([
+        "base_config_10distinctobj_dist_agent",
+        "--steps",
+        "1",
+        "--episodes",
+        "1"
+      ])
+
+      refute File.exists?(Path.join(Artifacts.dir(recorded_run().id), "profile"))
+    end
+  end
+
   # The acceptance config, narrowed to two objects in one evaluation epoch. A
   # draft, because that is what the studio's builder writes: the same
   # composition with two choices changed.
@@ -373,6 +423,11 @@ defmodule Mix.Tasks.Monty.RunTest do
   defp recorded_run do
     assert [row] = RunHistory.list()
     RunHistory.get(row.id)
+  end
+
+  # The tables a profiled run left, as the names Monty's profiling gives them.
+  defp profile_files(run_id) do
+    run_id |> Artifacts.dir() |> Path.join("profile") |> File.ls!() |> Enum.sort()
   end
 
   # The shell writes to this process; collect what the run said before

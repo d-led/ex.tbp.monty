@@ -65,6 +65,10 @@ defmodule Mix.Tasks.Monty.Run do
       rather than running undivided under a name that promised otherwise.
     * `--quiet` — findings and summary only, no per-step lines. The run's log is
       still written, because a quiet run is usually one read afterwards.
+    * `--profile` — measure the run with `:eprof` and leave one table per phase in
+      `profile/` beside its record (`Monty.Studio.Profile`). Off by default: an
+      episode under the profiler takes many times longer than the episode, which
+      is the price of a function-level answer.
   """
 
   use Mix.Task
@@ -77,6 +81,7 @@ defmodule Mix.Tasks.Monty.Run do
     seed: :integer,
     record: :boolean,
     quiet: :boolean,
+    profile: :boolean,
     pretrained_dir: :string,
     overlay: :string,
     world: :string,
@@ -302,18 +307,25 @@ defmodule Mix.Tasks.Monty.Run do
     {epoch, episode} = epoch_and_episode(index, objects)
     experiment = Monty.Studio.Setup.experiment_class(opened.setup)
 
+    # Monty's `setup_experiment`, measured where this port does that work: the
+    # run's first start, which composes the model's spec, places the agent in the
+    # world and starts the model's process.
+    setup = if index == 0, do: [self()], else: []
+
     {:ok, run} =
-      Monty.Studio.Run.start(
-        Monty.Studio.Setup.with_phase(opened.setup, scope.mode),
-        [
-          steps: scope.steps,
-          episode: episode,
-          epoch: epoch,
-          mode: scope.mode,
-          first_seen: carried.first_seen,
-          has_detailed_logger: Monty.Studio.Logging.detailed?(logging)
-        ] ++ knowledge(carried) ++ run_levers(opts)
-      )
+      measured(history, "setup_experiment", setup, opts, fn ->
+        Monty.Studio.Run.start(
+          Monty.Studio.Setup.with_phase(opened.setup, scope.mode),
+          [
+            steps: scope.steps,
+            episode: episode,
+            epoch: epoch,
+            mode: scope.mode,
+            first_seen: carried.first_seen,
+            has_detailed_logger: Monty.Studio.Logging.detailed?(logging)
+          ] ++ knowledge(carried) ++ run_levers(opts)
+        )
+      end)
 
     # The run is already started, so the class's `pre_episode` has nothing to
     # start: it adds what this experiment's episodes begin with, which is the
@@ -323,7 +335,19 @@ defmodule Mix.Tasks.Monty.Run do
     say_episode(history, index, scope.episodes, opts)
 
     beat = nil
-    {infos, history, last_run} = step_through(state.run, history, opts, index, [], beat)
+
+    # The episode is measured where its time goes: the steps, in the model's own
+    # process. What starting the episode cost and what its end cost are the
+    # record's own numbers (`started_in`, `boundary`), so a table here is the
+    # part of an episode nothing else times.
+    {infos, history, last_run} =
+      measured(
+        history,
+        "#{scope.mode}_epoch_#{epoch}_episode_#{episode}",
+        model_pids(state.run),
+        opts,
+        fn -> step_through(state.run, history, opts, index, [], beat) end
+      )
 
     # The episode's statistics, before the episode's memory is written: Monty's
     # order, and the same call the queue's worker makes
@@ -550,6 +574,28 @@ defmodule Mix.Tasks.Monty.Run do
 
   defp sensors_of(other),
     do: Mix.raise("sensors is `auto`, `serial` or `concurrent`, got: #{inspect(other)}")
+
+  # A phase measured with `--profile`, into the record's own folder
+  # (`Monty.Studio.Profile`), or the phase as it always ran. Three things have to
+  # be there and one of them is not a setting: a record to write beside, the
+  # switch, and a process doing the work. `--no-record` is a run that leaves
+  # nothing behind, so it profiles nothing — what a table would be filed under is
+  # the folder the run promised not to make.
+  defp measured(history, label, pids, opts, work) do
+    if profiled?(history, pids, opts),
+      do: Monty.Studio.Profile.measure(Monty.Studio.Artifacts.dir(history.id), label, pids, work),
+      else: work.()
+  end
+
+  defp profiled?(%{id: _run_id}, [_pid | _rest], opts), do: opts[:profile] == true
+  defp profiled?(_no_record_or_no_process, _pids, _opts), do: false
+
+  # What an episode's work runs in: the model's process, which is where its
+  # sensors and its learning modules are computed. A run whose model has not been
+  # started yet has none, and then there is nothing to measure.
+  defp model_pids(%{model_id: model_id}) do
+    for {pid, _registered} <- Monty.Runtime.Registry.lookup({:model, model_id}), do: pid
+  end
 
   # What the levers become in a run's options: only the ones asked for, so a run
   # that named none is the run this task always started.
