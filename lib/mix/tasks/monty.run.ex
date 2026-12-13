@@ -129,18 +129,30 @@ defmodule Mix.Tasks.Monty.Run do
   defp run_whole(opened, opts) do
     history = record(opened, opts)
 
-    # The statistics the config asks for, built exactly as the queue's worker
-    # builds them (`Monty.Studio.Logging`): a headless run is history like any
-    # other, and a run that kept its steps and lost its numbers would be a second
-    # kind of run wearing the same name.
-    logging = Monty.Studio.Logging.open(opened.setup)
-    {infos, history, conclusion, outcomes} = run_phases(opened, opts, history, logging)
+    # A record is written at an episode's boundaries, and the work between two of
+    # them is minutes long on a real memory. The run says it is alive on a clock
+    # of its own for as long as it is anywhere at all (`Monty.Studio.Heartbeat`),
+    # because a run no node can see a process for is judged by how recently its
+    # record was written — and a VM booted beside this one reaped a healthy
+    # forty-five-episode run that way.
+    heartbeat = Monty.Studio.Heartbeat.start(history)
 
-    summary = summary(infos, opened.setup, conclusion, outcomes)
+    try do
+      # The statistics the config asks for, built exactly as the queue's worker
+      # builds them (`Monty.Studio.Logging`): a headless run is history like any
+      # other, and a run that kept its steps and lost its numbers would be a second
+      # kind of run wearing the same name.
+      logging = Monty.Studio.Logging.open(opened.setup)
+      {infos, history, conclusion, outcomes} = run_phases(opened, opts, history, logging)
 
-    unless opts[:quiet], do: Mix.shell().info(Monty.Studio.Summary.outcomes_line(outcomes))
+      summary = summary(infos, opened.setup, conclusion, outcomes)
 
-    describe_run(finish(history, summary), summary)
+      unless opts[:quiet], do: Mix.shell().info(Monty.Studio.Summary.outcomes_line(outcomes))
+
+      describe_run(finish(history, summary), summary)
+    after
+      Monty.Studio.Heartbeat.stop(heartbeat)
+    end
   end
 
   # Monty's `run_parallel.py` from the command line: the experiment divided into
