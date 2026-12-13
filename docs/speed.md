@@ -332,6 +332,19 @@ interpreter, of which ~19 ms is the render itself. Nothing this side of either
 crossing is a large share any more: 0.1 ms an image for the decode, ~1.1 ms an
 image for the unprojection (`The budget, as rules`, rule 5).
 
+Inside that render, one draw was being made twice. A segmentation pass is
+MuJoCo's own scene flags plus `mjRND_SEGMENT` and `mjRND_IDCOLOR`, which is
+exactly what a depth pass sets for the precision its buffer needs — so a sensor
+that asked for both had its scene rasterised twice to answer two reads of one
+frame. `ex_mujoco` 0.3.1 draws once and reads the depth and the packed ids from
+that frame, as MuJoCo's Python renderer does. Measured on a 64×64 scene of four
+geoms (`ex.mujoco`'s `scripts/probe_render_passes.exs`, fastest of 60): the three
+passes of a step 1 718–1 777 µs before, 1 460–1 657 after, every byte of every
+pass equal.
+The trade configs here do not ask for segmentation — `use_semantic_sensor:
+false` — so their two passes are two different frames and the change buys them
+nothing; it is the semantic configs that stop drawing twice.
+
 ## What a step was paying for, and what changed
 
 Each of these is a defect that was found by measuring, fixed, and pinned by a
@@ -824,6 +837,20 @@ was measured and is level (below).
    that are simply not covered by that run.
 
 ## Tried and rejected
+
+- **The depth unprojection answering bytes instead of rows of lists.** The
+  argument for it was the answer's size: one 64×64 unprojection is 4 096 rows of
+  four f64, 20 480 boxed floats and 4 096 cons cells handed back over the
+  crossing, and a step unprojects twice. `scripts/probe_unprojection_split.exs`
+  prices the call by unprojecting the same image with an empty mask — the same
+  two images decoded, the same pixels walked, nothing pushed — and again with
+  every pixel on the surface, so the difference is the answer and nothing else.
+  On this Mac at 64×64: floor 130–140 µs, full 814–905 µs, so **the answer is
+  684–765 µs of the call**, 84 %. Then the same answer read back out of one flat
+  binary in Elixir — what a bytes-out kernel would return — cost **583–588 µs**,
+  so the change would have bought about 100 µs a call, 0.2 ms a step, and it
+  would have moved the decode from Rust to the BEAM rather than removed it. The
+  price of an answer of that shape is the shape, not the crossing. Not built.
 
 - **A hand-written k-nearest traversal beside kiddo's.** The step is one query a
   hypothesis, so the walk was the last place a faster index could pay. Built as a
