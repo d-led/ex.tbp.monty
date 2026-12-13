@@ -88,8 +88,25 @@ defmodule Monty.Studio.RunHistory do
   writes only the steps the row does not have yet.
   """
   @spec append_step(Run.t(), map(), map()) :: Run.t()
-  def append_step(%Run{log: log, timeline: timeline} = run, entry, moment) do
-    %{run | log: log ++ [entry], timeline: timeline ++ [moment]}
+  def append_step(%Run{} = run, entry, moment) do
+    append_many(run, [entry], [moment])
+  end
+
+  @doc """
+  Appends steps this process measured, in the order they were stepped.
+
+  A step appended to a list copies the list, so `append_step/3` a thousand times
+  copies a transcript that grows to a thousand. An episode is measured here and
+  appended once (`Monty.Studio.RunLog.append_steps/2`), which is one copy of
+  what the record already held instead of one per step.
+
+  The two are one call because they are one fact: a log that says step 4
+  happened while the timeline is still at 3 would be a replay that disagrees
+  with itself.
+  """
+  @spec append_many(Run.t(), [map()], [map()]) :: Run.t()
+  def append_many(%Run{log: log, timeline: timeline} = run, entries, moments) do
+    %{run | log: (log || []) ++ entries, timeline: (timeline || []) ++ moments}
   end
 
   @doc """

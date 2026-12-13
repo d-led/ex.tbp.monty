@@ -624,14 +624,43 @@ defmodule Monty.Studio.RunLog do
   @doc "Appends a step to the record in hand, leaving it unwritten until `RunHistory.checkpoint/1`."
   @spec append_step(RunHistory.Run.t(), map(), map(), map(), keyword()) :: RunHistory.Run.t()
   def append_step(history, info, observations, beliefs \\ %{}, options \\ []) do
-    place = place_in(history)
+    append_steps(history, [
+      step(history, info, observations, beliefs, steps_in(history), options)
+    ])
+  end
+
+  @doc """
+  One step, ready to append: what was reported and what was seen.
+
+  The step's pictures are written here — the place is the step's place in the
+  run, which is what names them — and the pixels stay in the writer's hands, so
+  what travels on carries the observations and a name, not an image.
+
+  A run that steps thousands of times does not append each step as it comes: a
+  step appended to a list copies the list, so the transcript of an episode was
+  copied four thousand times and the run died of the garbage that made (8 GB of
+  heap at episode twenty-seven, 2026-12-13). It collects these and hands the
+  episode over at once (`append_steps/2`).
+  """
+  @spec step(RunHistory.Run.t(), map(), map(), map(), non_neg_integer(), keyword()) ::
+          {map(), map()}
+  def step(history, info, observations, beliefs, place, options) do
+    place = Integer.to_string(place)
     write_pictures(history, info, observations, place)
 
-    RunHistory.append_step(
-      history,
-      entry(info, beliefs, options),
-      moment(info.step, observations, name_of(history, place))
-    )
+    {entry(info, beliefs, options), moment(info.step, observations, name_of(history, place))}
+  end
+
+  @doc """
+  Appends steps this process measured, in the order they were stepped.
+
+  One copy of the transcript per call rather than one per step: an episode is
+  appended once, at its end.
+  """
+  @spec append_steps(RunHistory.Run.t(), [{map(), map()}]) :: RunHistory.Run.t()
+  def append_steps(history, steps) do
+    {entries, moments} = Enum.unzip(steps)
+    RunHistory.append_many(history, entries, moments)
   end
 
   @doc "Records a step — what was reported, what was seen and what was believed — and returns the row."
@@ -653,7 +682,9 @@ defmodule Monty.Studio.RunLog do
   # A step's place in its run, which is what names its picture: every episode
   # numbers its steps from nought, so the step's own number is every episode's
   # fourth step at once. The record in hand holds the steps taken so far.
-  defp place_in(history), do: Integer.to_string(length(history.log))
+  defp place_in(history), do: Integer.to_string(steps_in(history))
+
+  defp steps_in(%{log: log}), do: length(log || [])
 
   # The pictures themselves go to the writer the page's runs also use — one video
   # a sensor, appended — so the archive is one shape whichever way a run was

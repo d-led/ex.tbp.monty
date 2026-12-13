@@ -69,6 +69,20 @@ defmodule Mix.Tasks.Monty.RunTest do
       assert run.log |> Enum.map(& &1["episode"]) |> Enum.uniq() |> length() == 2
     end
 
+    test "an episode's steps are recorded in the order they were stepped" do
+      # A step is appended to a list, which copies the list, so the task hands an
+      # episode's steps over at once (`RunLog.append_steps/2`). Both the episodes
+      # and the steps inside them have to come back in the order they happened:
+      # the step counter restarts in every episode, so a step that landed out of
+      # order reads as a run that went backwards.
+      run_and_capture([draft_of_two_objects(), "--steps", "2"])
+
+      run = recorded_run()
+
+      assert run.log |> Enum.map(&{&1["episode"], &1["step"]}) |> Enum.sort() ==
+               Enum.map(run.log, &{&1["episode"], &1["step"]})
+    end
+
     test "an evaluation experiment steps only its eval epochs" do
       # The config names three train epochs and switches training off; what it
       # runs is the fourteen evaluation ones, and nothing here trains.

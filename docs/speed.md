@@ -842,6 +842,44 @@ is the traversal and not the allocations) and kiddo's leaf bucket at 16 (worse)
 and 64 (level). What is left there is a newer kiddo: a hand-written traversal
 was measured and is level (below).
 
+## What a run holds while it steps
+
+A run that grows with its length is a run that will not finish, and the failure
+looks like a leak in whatever was written last. It was not retention: measured on
+this box (Apple M2, 16 GB, macOS), `dogs/surf_unsupervised` — fifty training
+episodes, eight thousand steps each — died at episode twenty-seven with
+`maximum heap size reached` and 1.16 GB of heap, while a `ps` reading two episodes
+earlier had said 1.3 GB. That is a sawtooth, not a slope, and one reading of a
+sawtooth proves nothing.
+
+Three readings named the cause, and each one is cheap:
+
+| reading                                          | said                                     |
+| ------------------------------------------------ | ---------------------------------------- |
+| the record's transcript once the run had stopped | 208 000 steps, 261 MB of JSON            |
+| the learned memory, printed after every episode  | "1 object and 310 nodes" — every episode |
+| the run process at each episode boundary         | 64 MB, 57 MB, 82 MB, 271 MB — flat       |
+
+So the run was not keeping the run: `RunHistory.append_step/3` appended a step to
+a list, which copies the list, and the task called it once a step — episode
+twenty-six therefore copied a two-hundred-thousand-entry transcript per step, and
+what the collector had to sweep grew with the run until the ceiling found it.
+Two changes, and the boundary line that showed they worked:
+
+- **An episode is appended once** (`RunLog.append_steps/2` into
+  `RunHistory.append_many/3`), so the transcript is copied once an episode
+  rather than once a step.
+- **The run collects its heap at each episode boundary**
+  (`:erlang.garbage_collect/1` in `run_phase/5`). A long-lived process that has
+  just dropped an episode's reports keeps the heap it grew into: the collector
+  answers allocation pressure, not size.
+- `mix monty.run` prints `footprint: <mb> MB here, <mb> MB transcript` after
+  every episode, so the next run that grows says so where it happens.
+
+The rules this leaves, for anything added to a run's path: append once a
+boundary, never once a step; and never judge a run's memory by one `ps` — read
+its footprint at four boundaries, which is what tells a sawtooth from a leak.
+
 ## Acceptance for any speed change
 
 1. Save the ladder before the change and print it after:

@@ -398,6 +398,25 @@ defmodule Monty.Studio.RunHistoryTest do
       # be a replay that disagrees with itself.
       assert length(run.log) == length(run.timeline)
     end
+
+    test "takes a whole episode's steps at once, in the order they were stepped" do
+      # A step appended to a list copies the list, so a training episode of four
+      # thousand steps copied a transcript growing to four thousand — and the
+      # garbage that copying made is what grew the run's heap to 8 GB by episode
+      # twenty-seven (2026-12-13). An episode is appended once instead, and the
+      # order it was stepped in is the order the record keeps.
+      {:ok, run} = RunHistory.start(@attributes)
+
+      stepped =
+        RunHistory.append_many(
+          run,
+          for(step <- 0..2, do: %{"step" => step}),
+          for(step <- 0..2, do: moment(step))
+        )
+
+      assert Enum.map(stepped.log, & &1["step"]) == [0, 1, 2]
+      assert Enum.map(stepped.timeline, & &1["step"]) == [0, 1, 2]
+    end
   end
 
   describe "a run that steps faster than it is worth writing" do

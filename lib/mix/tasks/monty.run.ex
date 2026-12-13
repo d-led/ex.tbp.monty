@@ -296,7 +296,18 @@ defmodule Mix.Tasks.Monty.Run do
         # of its own heap ceiling twenty-four episodes in (4.6 GB against a 4 GB
         # ceiling, 2026-12-13). `Summary.accrue/2` is that fold, and the same one
         # the queue's worker uses.
-        {Monty.Studio.Summary.accrue(episode_infos, summary), state}
+        folded = Monty.Studio.Summary.accrue(episode_infos, summary)
+
+        # The episode's reports are gone now, and so is the memory it read — but
+        # this process is long-lived, and Erlang's collector answers allocation
+        # pressure rather than size: a process that has just dropped hundreds of
+        # megabytes keeps the heap it grew into. A fifty-episode run then dies of
+        # a ceiling that measured garbage — 8 GB at episode 27, having read 1.3 GB
+        # two episodes before. One collect at a boundary is one pause in a couple
+        # of minutes.
+        _ = :erlang.garbage_collect(self())
+
+        {folded, state}
       end)
 
     {carried, state} = close_phase(state, mode)
@@ -406,14 +417,22 @@ defmodule Mix.Tasks.Monty.Run do
     # process. What starting the episode cost and what its end cost are the
     # record's own numbers (`started_in`, `boundary`), so a table here is the
     # part of an episode nothing else times.
-    {infos, history, last_run} =
+    #
+    # The steps come back measured but not appended: the episode is one write
+    # (`RunLog.append_steps/2`), because appending each step as it came copied
+    # the transcript once a step.
+    {infos, steps, last_run} =
       measured(
         history,
         "#{scope.mode}_epoch_#{epoch}_episode_#{episode}",
         model_pids(state.run),
         opts,
-        fn -> step_through(state.run, history, opts, index, [], beat) end
+        fn ->
+          step_through(state.run, history, opts, index, collecting(history), beat)
+        end
       )
+
+    history = appended(history, steps)
 
     # The episode's statistics, before the episode's memory is written: Monty's
     # order, and the same call the queue's worker makes
@@ -456,7 +475,28 @@ defmodule Mix.Tasks.Monty.Run do
         last_run: last_run
     }
 
+    say_footprint(history, opts)
+
     {Enum.reverse(infos), run_state}
+  end
+
+  # The episode boundary's one number: what the run is holding, and how much of
+  # that is the transcript every step appends to. A run that grows with its
+  # length is a run that will not finish, and a ceiling that fires at episode
+  # twenty-seven says only that something grew — this says what. `speed.md`
+  # records what it read.
+  #
+  # `:erts_debug.size/1` walks the term once, which is nothing beside an episode.
+  # A run with no record holds no transcript, so it has nothing to say.
+  defp say_footprint(nil, _opts), do: :ok
+
+  defp say_footprint(history, opts) do
+    unless opts[:quiet] do
+      {:memory, held} = :erlang.process_info(self(), :memory)
+      transcript = Float.round(:erts_debug.size(history.log) * 8 / 1_048_576, 1)
+      held = Float.round(held / 1_048_576, 1)
+      Mix.shell().info("  footprint: #{held} MB here, #{transcript} MB transcript")
+    end
   end
 
   # The episode's statistics, into the run's own folder, through the same plan a
@@ -694,20 +734,35 @@ defmodule Mix.Tasks.Monty.Run do
     |> Enum.reject(&(&1 in [nil, false]))
   end
 
-  defp step_through(run, history, opts, episode, infos, beat) do
+  # What an episode collects while it steps: its reports, the steps it has
+  # measured, and the place the next one takes in the run. The place is counted
+  # here rather than asked of the record at every step, which was a walk of the
+  # whole transcript a step.
+  defp collecting(history), do: %{infos: [], steps: [], place: place_of(history)}
+
+  defp place_of(nil), do: 0
+  defp place_of(%{log: log}), do: length(log || [])
+
+  # The episode's steps into the record at once, in the order they were stepped.
+  defp appended(nil, _steps), do: nil
+
+  defp appended(history, steps) do
+    Monty.Studio.RunLog.append_steps(history, Enum.reverse(steps))
+  end
+
+  defp step_through(run, history, opts, episode, collecting, beat) do
     case Monty.Studio.RunLimits.watch_step(fn -> Monty.Studio.Run.step(run) end) do
       {:ok, {:ok, info, observations, next_run}} ->
         beliefs = Monty.Studio.Run.beliefs(run)
         print_step(info, beliefs, episode, history, opts)
 
-        history = append(history, info, observations, beliefs, episode)
         beat = Monty.Studio.RunHistory.heartbeat(history, beat)
-        infos = [info | infos]
+        collecting = collect(history, collecting, info, observations, beliefs, episode)
 
         if Monty.Studio.Run.finished?(next_run) do
-          {infos, history, next_run}
+          {collecting.infos, collecting.steps, next_run}
         else
-          step_through(next_run, history, opts, episode, infos, beat)
+          step_through(next_run, history, opts, episode, collecting, beat)
         end
 
       # A step is a call to the process holding the model, and that process can
@@ -721,10 +776,23 @@ defmodule Mix.Tasks.Monty.Run do
     end
   end
 
-  defp append(nil, _info, _observations, _beliefs, _episode), do: nil
+  defp collect(history, collecting, info, observations, beliefs, episode) do
+    step = record(history, info, observations, beliefs, collecting.place, episode)
 
-  defp append(history, info, observations, beliefs, episode) do
-    Monty.Studio.RunLog.append_step(history, info, observations, beliefs, episode: episode)
+    %{
+      collecting
+      | infos: [info | collecting.infos],
+        steps: if(step, do: [step | collecting.steps], else: collecting.steps),
+        place: collecting.place + 1
+    }
+  end
+
+  # A step recorded, or nothing where the run keeps no record: `--no-record` is
+  # the mode that leaves nothing behind (`--quiet` still prints the steps).
+  defp record(nil, _info, _observations, _beliefs, _place, _episode), do: nil
+
+  defp record(history, info, observations, beliefs, place, episode) do
+    Monty.Studio.RunLog.step(history, info, observations, beliefs, place, episode: episode)
   end
 
   defp checkpoint(nil), do: nil
