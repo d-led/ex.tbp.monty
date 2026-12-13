@@ -281,6 +281,14 @@ Measured on one 26-step episode: 1.61–1.70 s of model time as a loop against
 1.42–1.51 s as a round, every field of every step equal. Both paths stay
 callable and are compared exactly (`evidence_graph_lm_parallel_test.exs`).
 
+Measured again 2026-12-13 on this Mac, `base_config_10distinctobj_dist_agent`
+(one module, ten objects, `ex_mujoco`), forty steps each way in one invocation of
+`scripts/probe_round_or_loop.exs`: **28.2 ms a step in a round against 30.1 ms in
+the loop** — the round keeps its place — while the loop made _fewer_ reductions
+(1 058 k against 1 104 k) and far fewer garbage collections. The round's copies
+buy wall time here, not work. The probe exists so the decision can be re-taken on
+a config where the objects are many and small rather than assumed from this one.
+
 ### Episodes: processes with a copy, or parts of one library
 
 ```mermaid
