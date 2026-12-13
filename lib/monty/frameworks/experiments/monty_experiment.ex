@@ -277,11 +277,11 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
 
     case experiment.pre_episode(state, index, object, callbacks) do
       {:ok, state} ->
-        {outcome, infos, state} = run_episode_steps(state, callbacks)
+        {outcome, steps, state} = run_episode_steps(state, callbacks)
         # Both ends of an episode are the class's, as they are in Monty: the
         # loop only decides that an episode happened.
-        state = experiment.post_episode(state, outcome, infos, callbacks)
-        episodes = [result(object, index, outcome, infos) | episodes]
+        state = experiment.post_episode(state, outcome, steps, callbacks)
+        episodes = [result(object, index, outcome, steps) | episodes]
 
         case outcome do
           {:crashed, _step, _reason} = crashed -> {crashed, Enum.reverse(episodes), state}
@@ -293,7 +293,7 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
         # The object the episode was about travels with the result, so a page can
         # say which one could not be started rather than "the run failed".
         crashed = {:crashed, 0, reason}
-        {crashed, Enum.reverse([result(object, index, crashed, []) | episodes]), state}
+        {crashed, Enum.reverse([result(object, index, crashed, 0) | episodes]), state}
     end
   end
 
@@ -315,11 +315,14 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
 
   Monty increments its counters and logs the episode here; here it is the
   callbacks' answer, because the counters and the record belong to the studio.
+  The third argument is the steps the episode took — Monty's `last_step` — and not
+  the reports they made: see `run_episode_steps/2` for why the reports are not
+  kept.
   """
-  @spec post_episode(state, outcome(), [term()], callbacks(state, info)) :: state
+  @spec post_episode(state, outcome(), non_neg_integer(), callbacks(state, info)) :: state
         when state: term(), info: term()
-  def post_episode(state, outcome, infos, %{post_episode: post_episode}),
-    do: post_episode.(state, outcome, infos)
+  def post_episode(state, outcome, steps, %{post_episode: post_episode}),
+    do: post_episode.(state, outcome, steps)
 
   @doc """
   Steps until the policy says the episode is done, or the caller stops it.
@@ -328,16 +331,19 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
   asked at the top of every iteration, so an episode that is already over takes
   no step at all.
 
-  Answers the outcome, the reports of the steps the episode took — newest first,
-  as they were collected — and the state the loop left behind. Monty's version
-  answers the step count; a studio run needs the reports and the outcome too,
-  because each one is shown while the run happens and the ending is what the
-  record keeps.
+  Answers the outcome, the steps the episode took, and the state the loop left
+  behind — Monty's own answer, `last_step`, plus the ending, which the record
+  keeps. The reports the steps made are **not** answered and not kept: a training
+  episode of the dog corpus is eight thousand of them, each carrying its module's
+  hypotheses, and the list is what took one episode to 1.3 GB and the fifty-episode
+  run to its heap ceiling at episode fifteen (2026-12-13). Whatever reads a report
+  reads it where it is made: the step callback's caller folds it into the summary
+  there (`Monty.Studio.Jobs.Run.step_once/3` and `mix monty.run` both do).
   """
-  @spec run_episode_steps(state, callbacks(state, info)) :: {outcome(), [info], state}
+  @spec run_episode_steps(state, callbacks(state, info)) :: {outcome(), non_neg_integer(), state}
         when state: term(), info: term()
   def run_episode_steps(state, %{step: step, finished?: finished?, stopped?: stopped?}) do
-    loop(state, step, finished?, stopped?, [])
+    loop(state, step, finished?, stopped?, 0)
   end
 
   @doc """
@@ -352,24 +358,24 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
         when state: term()
   def _recognition_complete(state, %{finished?: finished?}), do: finished?.(state)
 
-  defp loop(state, step, finished?, stopped?, infos) do
+  defp loop(state, step, finished?, stopped?, steps) do
     cond do
       # A stop lands between steps: the step being asked for is not taken, which
       # is what makes a stopped run a run that ended at a step boundary.
-      stopped?.() -> {:stopped, infos, state}
-      _recognition_complete(state, %{finished?: finished?}) -> {:finished, infos, state}
-      true -> advance(state, step, finished?, stopped?, infos)
+      stopped?.() -> {:stopped, steps, state}
+      _recognition_complete(state, %{finished?: finished?}) -> {:finished, steps, state}
+      true -> advance(state, step, finished?, stopped?, steps)
     end
   end
 
-  defp advance(state, step, finished?, stopped?, infos) do
+  defp advance(state, step, finished?, stopped?, steps) do
     case step.(state) do
-      {:ok, info, state} -> loop(state, step, finished?, stopped?, [info | infos])
-      {:error, reason} -> {{:crashed, length(infos), reason}, infos, state}
+      {:ok, _info, state} -> loop(state, step, finished?, stopped?, steps + 1)
+      {:error, reason} -> {{:crashed, steps, reason}, steps, state}
     end
   end
 
-  defp result(object, index, outcome, infos) do
-    %{object: object, episode: index, outcome: outcome, steps: length(infos)}
+  defp result(object, index, outcome, steps) do
+    %{object: object, episode: index, outcome: outcome, steps: steps}
   end
 end

@@ -466,9 +466,9 @@ defmodule Mix.Tasks.Monty.Run do
       timed(parts, "memory", fn -> learned_from(last_run, carried, scope, not new_model?) end)
 
     # A training episode has nothing to recognise, so what it has to show for
-    # itself is the memory it just built.
+    # itself is what the phase has built so far.
     if scope.mode == :train do
-      note(history, Monty.Studio.Learned.growth_line(carried.memories), opts)
+      note(history, growth_line(last_run), opts)
     end
 
     # The episode's world is done; its model is not (a phase holds one,
@@ -513,6 +513,30 @@ defmodule Mix.Tasks.Monty.Run do
       Mix.shell().info("  boundary: #{line}")
     end
   end
+
+  # What a training episode has to show for itself. The memory's own size was read
+  # from `carried.memories`, which a held model never changes — it is read once, at
+  # the phase's end (`close_phase/2`) — so the line printed the first episode's
+  # numbers at every episode after it, and a run whose only progress line never
+  # moved looked like a run that was learning nothing.
+  #
+  # The graphs are asked of the modules instead, which is where the memory is, and
+  # asked for the ids only: the graphs themselves stay in the module's process
+  # (`LearningModuleServer.graph_ids/1`). One sentence every episode, so that two
+  # of them can be compared.
+  defp growth_line(last_run) do
+    graphs =
+      last_run
+      |> Monty.Studio.Run.graph_ids()
+      |> Enum.flat_map(fn {_module, ids} -> ids end)
+      |> Enum.uniq()
+
+    "the memory holds #{counted(length(graphs), "graph")} so far; " <>
+      "it is read when the phase ends"
+  end
+
+  defp counted(1, noun), do: "1 " <> noun
+  defp counted(number, noun), do: "#{number} #{noun}s"
 
   # The episode boundary's one number: what the run is holding, and how much of
   # that is the transcript every step appends to. A run that grows with its

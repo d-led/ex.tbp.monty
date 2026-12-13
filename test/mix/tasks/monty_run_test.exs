@@ -299,8 +299,8 @@ defmodule Mix.Tasks.Monty.RunTest do
                  "(trained), in #{directory}"
 
       # A training episode matches nothing, so the memory it built is what it has
-      # to show: the object it explored and the nodes behind it.
-      assert output =~ "the memory now holds 1 object and "
+      # to show: the graph it explored, asked of the module that holds it.
+      assert output =~ "the memory holds 1 graph so far"
 
       assert [file] =
                Path.wildcard(Path.join([directory, Monty.Studio.Learned.release(), "*.jsonl.gz"]))
@@ -329,6 +329,22 @@ defmodule Mix.Tasks.Monty.RunTest do
       assert output =~ "episode 2/2"
       assert output =~ "new_object0"
 
+      # What the memory holds, said after every training episode, and it is the same
+      # number the library is written with — one record a graph. The line is asked of
+      # the module that holds the memory rather than read from the field the phase
+      # carries, which a held model never changes: that field printed the first
+      # episode's numbers at every episode after it (2026-12-13). This config cannot
+      # show the number moving, because the stand-in scene names both of its objects
+      # the same, so its memory really does hold one graph; a corpus with distinct
+      # names grows, which is what `dogs/surf_unsupervised` is trained for.
+      built =
+        output
+        |> String.split("\n")
+        |> Enum.filter(&(&1 =~ "the memory holds"))
+        |> Enum.map(&graphs_built/1)
+
+      assert length(built) == 2
+
       assert [file] =
                Path.wildcard(
                  Path.join([
@@ -338,7 +354,7 @@ defmodule Mix.Tasks.Monty.RunTest do
                  ])
                )
 
-      assert File.stat!(file).size > 0
+      assert graphs_in(file) == List.last(built)
     end
   end
 
@@ -463,6 +479,24 @@ defmodule Mix.Tasks.Monty.RunTest do
 
     {:ok, _draft} = Monty.Studio.Drafts.import("two_object_eval", yaml, overwrite: true)
     "two_object_eval"
+  end
+
+  # The graphs a training episode's line says the memory holds.
+  defp graphs_built(line) do
+    case Regex.run(~r/the memory holds (\d+) graphs?/, line) do
+      [_line, count] -> String.to_integer(count)
+      nil -> flunk("no graph count in #{inspect(line)}")
+    end
+  end
+
+  # The graphs a library file holds: one record a graph.
+  defp graphs_in(path) do
+    path
+    |> File.read!()
+    |> :zlib.gunzip()
+    |> String.split("\n")
+    |> Enum.reject(&(&1 == ""))
+    |> length()
   end
 
   # A list row is the table's projection and carries no steps, so what a test

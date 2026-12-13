@@ -19,6 +19,7 @@ defmodule Monty.Runtime.LearningModuleServer do
   use GenServer
 
   alias Monty.Cmp.{AttentionRegion, Goal, Message}
+  alias Monty.Frameworks.Models.GraphMatching.GraphMemory
   alias Monty.Runtime.Registry
 
   @type id :: atom() | String.t()
@@ -175,6 +176,18 @@ defmodule Monty.Runtime.LearningModuleServer do
   """
   @spec graph_memory(server()) :: Monty.Frameworks.Models.GraphMatching.GraphMemory.t() | :none
   def graph_memory(server), do: GenServer.call(server, :graph_memory, :infinity)
+
+  @doc """
+  The ids of the graphs this module's long-term memory holds, or `[]` for none.
+
+  Asked for the same reason `graph_memory/1` is, and answered here rather than
+  there: the ids are computed inside the module's own process, so a run that only
+  wants to say how much it has learned does not copy every graph out to find out
+  — that copy is tens of megabytes a module, and a phase that asked for it after
+  every episode is what made a fifty-episode run's boundaries slow.
+  """
+  @spec graph_ids(server()) :: [term()]
+  def graph_ids(server), do: GenServer.call(server, :graph_ids, :infinity)
 
   @doc "Records whether this step's observation reached the module."
   @spec add_lm_processing_to_buffer_stats(server(), boolean()) :: :ok
@@ -503,6 +516,13 @@ defmodule Monty.Runtime.LearningModuleServer do
 
   def handle_call(:graph_memory, _from, server),
     do: {:reply, server.module.graph_memory(server.state), server}
+
+  def handle_call(:graph_ids, _from, server) do
+    memory = server.module.graph_memory(server.state)
+
+    {:reply, if(match?(%GraphMemory{}, memory), do: GraphMemory.get_memory_ids(memory), else: []),
+     server}
+  end
 
   def handle_call(:observation_processed?, _from, server) do
     {:reply, server.module.observation_processed?(server.state), server}

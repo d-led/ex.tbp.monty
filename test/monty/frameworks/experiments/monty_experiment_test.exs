@@ -23,11 +23,11 @@ defmodule Monty.Frameworks.Experiments.MontyExperimentTest do
   end
 
   test "steps until the experiment's policy says the episode is over" do
-    assert {:finished, [3, 2, 1], 3} = MontyExperiment.run_episode_steps(0, episode())
+    assert {:finished, 3, 3} = MontyExperiment.run_episode_steps(0, episode())
   end
 
   test "a stop lands between steps, not inside one" do
-    assert {:stopped, [], 0} =
+    assert {:stopped, 0, 0} =
              MontyExperiment.run_episode_steps(0, episode(stopped?: fn -> true end))
   end
 
@@ -40,12 +40,12 @@ defmodule Monty.Frameworks.Experiments.MontyExperimentTest do
         end
     }
 
-    assert {{:crashed, 2, :module_died}, [2, 1], 2} =
+    assert {{:crashed, 2, :module_died}, 2, 2} =
              MontyExperiment.run_episode_steps(0, dies_after_two)
   end
 
   test "an episode that finishes on its first step takes one step" do
-    assert {:finished, [1], 1} =
+    assert {:finished, 1, 1} =
              MontyExperiment.run_episode_steps(0, episode(finished?: fn count -> count >= 1 end))
   end
 

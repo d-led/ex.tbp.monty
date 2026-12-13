@@ -1507,7 +1507,7 @@ defmodule Monty.Studio.Jobs.Run do
   # *before* the write, because that write rewrites the episode's ground truth
   # and an episode logged afterwards would look confused about the object it just
   # recognised (`monty_experiment.py`, `post_episode`).
-  defp end_episode(run_id, %{run: run} = state, outcome, infos) do
+  defp end_episode(run_id, %{run: run} = state, outcome, _steps) do
     {conclusion, memories, logging, closing} = close_episode(run_id, state, outcome, run)
 
     # What this training episode named has to be read while its modules are still
@@ -1518,16 +1518,15 @@ defmodule Monty.Studio.Jobs.Run do
     {stopping, _} = :timer.tc(fn -> stop_episode(run, state, outcome) end)
     {handed, record} = :timer.tc(fn -> keep(state.record, state.episodes_started - 1) end)
 
-    # `infos` arrive newest first; the fold does not care about order, but the
-    # report a reader gets is written oldest first, so it is the same list either
-    # way — and the episode's reports are released as soon as they are folded.
+    # The episode's reports were folded into the summary as each one arrived
+    # (`step_once/3`): an episode's worth of them is what took a training episode
+    # to 1.3 GB, and this is the place that used to hold them all. What the
+    # boundary adds is the conclusion, which only the end of the episode knows.
     %{
       state
       | run: nil,
         record: record,
-        summary:
-          Summary.accrue(Enum.reverse(infos), state.summary)
-          |> tally(conclusion),
+        summary: tally(state.summary, conclusion),
         conclusion: conclusion,
         memories: memories,
         logging: logging,
@@ -1842,12 +1841,16 @@ defmodule Monty.Studio.Jobs.Run do
     )
 
     # The record in this process is the counters: the transcript is the stream's,
-    # and a boundary asks it for what the row has not written yet.
+    # and a boundary asks it for what the row has not written yet. The summary is
+    # folded here, where the report is in hand: keeping the episode's reports until
+    # its boundary kept eight thousand of them, each carrying its module's
+    # hypotheses, and that is what took a training episode to 1.3 GB (2026-12-13).
     {:ok, info,
      %{
        state
        | run: run,
          beliefs: beliefs,
+         summary: Summary.accrue([info], state.summary),
          beat: RunHistory.heartbeat(state.record, state.beat)
      }}
   catch

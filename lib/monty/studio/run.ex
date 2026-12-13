@@ -606,6 +606,21 @@ defmodule Monty.Studio.Run do
   end
 
   @doc """
+  The graphs each learning module holds in long-term memory, by module id.
+
+  The ids only, computed inside the module's process: a run that wants to say how
+  much it has learned asks this, and `memories/1` — which copies every graph out —
+  stays what it is, the hand-over a phase's first episode and its last read.
+  """
+  @spec graph_ids(t()) :: %{optional(atom() | String.t()) => [term()]}
+  def graph_ids(%__MODULE__{model_id: model_id, setup: setup}) do
+    Map.new(setup.learning_modules, fn learning_module ->
+      server = Registry.via({:learning_module, model_id, learning_module.id})
+      {learning_module.id, LearningModuleServer.graph_ids(server)}
+    end)
+  end
+
+  @doc """
   Folds this episode into long-term memory: Monty's `model.update_ltm()`.
 
   The experiment calls it at the end of an episode, after the episode has been
