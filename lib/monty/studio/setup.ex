@@ -486,7 +486,10 @@ defmodule Monty.Studio.Setup do
     "tbp.monty.frameworks.models.feature_location_matching.FeatureGraphLM" =>
       Monty.Frameworks.Models.FeatureLocationMatching.FeatureGraphLM,
     "tbp.monty.frameworks.models.graph_matching.GraphLM" =>
-      Monty.Frameworks.Models.GraphMatching.GraphLM
+      Monty.Frameworks.Models.GraphMatching.GraphLM,
+    # Monty's own test double, which its three harness configs name.
+    "tests.unit.frameworks.models.fakes.learning_modules.FakeLearningModule" =>
+      Monty.TestDoubles.FakeLearningModule
   }
 
   @doc """
@@ -655,7 +658,14 @@ defmodule Monty.Studio.Setup do
   # the port's own module for each. One that is none of them, or one whose pieces
   # this port has not written, is a stand-in.
   defp ported_sensor_module(config, detailed?) do
-    [CameraSM, TwoDSensorModule, ExperimentSensorModule, SalienceSM]
+    # Monty's own fake first: it names itself, and no camera should claim it.
+    [
+      Monty.TestDoubles.FakeSensorModule,
+      CameraSM,
+      TwoDSensorModule,
+      ExperimentSensorModule,
+      SalienceSM
+    ]
     |> Enum.find_value(:not_ported, fn module ->
       case module.from_config(config, has_detailed_logger: detailed?) do
         {:ok, state} -> {:ok, module, state}
@@ -2831,7 +2841,7 @@ defmodule Monty.Studio.Setup do
       {:ok, resolved} ->
         %{
           class: resolved.class,
-          python: "tbp." <> resolved.package <> "." <> String.replace(resolved.python, "/", "."),
+          python: dotted_name(resolved),
           elixir: resolved.elixir,
           status: resolved.status
         }
@@ -2842,6 +2852,14 @@ defmodule Monty.Studio.Setup do
   end
 
   def describe_target(_not_a_target), do: nil
+
+  # Monty's own classes are `tbp.<package>.<file>.<class>`; a test double's path is
+  # the one its config wrote, which is already dotted and starts at `tests`.
+  defp dotted_name(%{package: :tests, python: file}),
+    do: file |> String.replace_suffix(".py", "") |> String.replace("/", ".")
+
+  defp dotted_name(%{package: package, python: file}),
+    do: "tbp." <> package <> "." <> String.replace(file, "/", ".")
 
   defp optional_describe_target(nil), do: nil
   defp optional_describe_target(target), do: describe_target(target)

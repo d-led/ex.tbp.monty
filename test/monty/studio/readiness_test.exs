@@ -15,27 +15,20 @@ defmodule Monty.Studio.ReadinessTest do
     end
 
     # Monty's test doubles live under `tests/`, outside the tree the module map
-    # covers, so no row can place them. They belong to Monty's test suite rather
-    # than to a reader — the port's own tests bring their own — so a config built
-    # from them is shelved with the worlds this build does not carry instead of
-    # being counted as work somebody has taken on. Its sensor is a double too, so
-    # the config also says this port cannot build that sensor; both are facts, and
-    # the shelf is decided by the doubles being there at all.
-    test "a config built from Monty's test doubles is postponed, not refused" do
+    # covers, and this port writes the two its fixture configs name
+    # (`Monty.TestDoubles`), so those configs compose and run.
+    test "a config built from Monty's test doubles runs" do
       entry = Readiness.classified("test/base_config/base")
 
-      assert entry.status == :not_planned
-      assert :test_fixture_class in entry.codes
-      assert :sensor_module_not_buildable in entry.codes
-
-      assert "tests.unit.frameworks.models.fakes.sensor_modules.FakeSensorModule" in entry.blocked_by
+      assert entry.status == :runnable
+      assert entry.codes == []
     end
 
-    # The shelf is decided by the doubles being there at all, not by them being the
-    # only thing wrong: a config of fakes says nothing about a world either way, so
-    # a second refusal must not drag it back into the backlog. The second reason
-    # here is a wire to a module that does not exist, which is a fact about the
-    # config rather than about this machine.
+    # The shelf is decided by a fixture class being there at all, not by it being
+    # the only thing wrong: a config of fakes says nothing about a world either
+    # way, so a second refusal must not drag it back into the backlog. The second
+    # reason here is a wire to a module that does not exist, which is a fact about
+    # the config rather than about this machine.
     test "is postponed even when the config is also refused for something else" do
       setup =
         Setup.from_text("""
@@ -52,7 +45,7 @@ defmodule Monty.Studio.ReadinessTest do
             monty_config:
               learning_modules:
                 learning_module_0:
-                  _target_: tests.unit.frameworks.models.fakes.learning_modules.FakeLearningModule
+                  _target_: tests.unit.frameworks.models.fakes.learning_modules.AnotherFake
               sm_to_agent_dict:
                 patch: agent_id_0
               sm_to_lm_matrix:
@@ -63,7 +56,8 @@ defmodule Monty.Studio.ReadinessTest do
       entry = Readiness.classify({"composed_of_fakes", {:ok, setup}})
 
       # The world this config names is carried, so the refusal clause is the one
-      # the shelf has to win against.
+      # the shelf has to win against. The fake is one this port has not written, so
+      # it is still a fixture rather than a module the map can place.
       assert entry.world == :mujoco
       assert :test_fixture_class in entry.codes
       assert :connection_index_out_of_range in entry.codes

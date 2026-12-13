@@ -186,15 +186,15 @@ defmodule ExTbpMonty.Mcp.Tools.ExperimentsTest do
                  %{
                    "attributes" => %{
                      "name" => "mcp_preview",
-                     "base" => "test/base_config/base"
+                     "base" => "test/profile/base"
                    }
                  },
                  @ctx
                )
 
-      # That base is over Monty's own test fakes, which nothing here can place.
-      # The preview is where a caller finds that out, in the same words the page
-      # uses.
+      # That base is Monty's profiling experiment, a class this application does
+      # not carry. The preview is where a caller finds that out, in the same words
+      # the page uses.
       assert text =~ "- error test_fixture_class"
       assert preview.yaml =~ "mcp_preview"
     end

@@ -537,22 +537,47 @@ defmodule Monty.Studio.SetupTest do
   end
 
   describe "what is ported" do
-    # `test/base_config/base` names Monty's own test doubles, which live in
-    # Monty's `tests/` tree and so are not in the module map at all. Nothing is
-    # missing here that anybody means to write, so the finding says which kind of
-    # gap it is rather than pointing at the port.
-    test "a config built from Monty's test doubles is refused, and says why" do
+    # `test/base_config/base` names Monty's own test doubles, which live in Monty's
+    # `tests/` tree and so are not in the module map at all. This port writes those
+    # two (`Monty.TestDoubles`), so the fixture config composes and runs — the
+    # classes are the config's, not a stand-in for it.
+    test "a config built from Monty's test doubles runs" do
       setup = setup_for("test/base_config/base")
 
-      assert [sensor, learning_module] =
+      refute Enum.any?(setup.findings, &(&1.code == :test_fixture_class))
+      assert Setup.valid?(setup)
+    end
+
+    # A `tests/` class this port has not written is still a fixture rather than a
+    # hole: the finding says which kind of gap it is instead of pointing at the
+    # port.
+    test "a class under tests/ that this port has not written is a fixture, and says why" do
+      setup =
+        Setup.from_text("""
+        # @package _global_
+
+        defaults:
+          - /monty: graph
+          - /monty/learning_module: evidence_1lm_nn5
+
+        experiment:
+          _target_: "tbp.monty.frameworks.experiments.monty_experiment.MontyExperiment"
+          config:
+            monty_config:
+              learning_modules:
+                learning_module_0:
+                  _target_: tests.unit.frameworks.models.fakes.learning_modules.AnotherFake
+        """)
+        |> elem(1)
+
+      assert [finding] =
                for(%{code: :test_fixture_class} = finding <- setup.findings, do: finding)
 
       # An error, not an info: no stand-in runs in place of a class the map cannot
       # place, so the page disables the run and the task refuses it.
-      assert sensor.level == :error
-      assert sensor.message =~ "Monty's own test suite"
-      assert sensor.where =~ "FakeSensorModule"
-      assert learning_module.where =~ "FakeLearningModule"
+      assert finding.level == :error
+      assert finding.message =~ "Monty's own test suite"
+      assert finding.where =~ "AnotherFake"
 
       refute Setup.valid?(setup)
     end
@@ -1226,15 +1251,17 @@ defmodule Monty.Studio.SetupTest do
       assert Enum.any?(spec.sensor_modules, &match?(%{module: TwoDSensorModule}, &1))
     end
 
-    test "runs the stand-in for a sensor class this port has not written" do
-      # Monty's own test suite contributes a fake sensor module to the catalogue;
-      # nothing here stands in for it, so the stand-in runs rather than a camera
-      # that quietly behaves as if it were one.
+    test "builds Monty's own fake sensor module, rather than standing in for it" do
+      # The catalogue's `fake` sensor names Monty's `FakeSensorModule`, which this
+      # port writes. A run of that config steps the class the config names.
       setup = setup_from(%{@base | "monty/sensor_module" => "fake"})
 
       spec = Setup.model_spec(setup, "model_0")
 
-      assert Enum.any?(spec.sensor_modules, &match?(%{module: Synthetic.SensorModule}, &1))
+      assert Enum.any?(
+               spec.sensor_modules,
+               &match?(%{module: Monty.TestDoubles.FakeSensorModule}, &1)
+             )
     end
 
     test "builds the base graph module a supervised pretraining config names" do

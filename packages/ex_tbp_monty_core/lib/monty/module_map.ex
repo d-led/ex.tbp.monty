@@ -247,11 +247,47 @@ defmodule Monty.ModuleMap do
   def resolve(dotted, opts \\ []) do
     entries = Keyword.get_lazy(opts, :entries, &load/0)
 
-    with {:ok, package, file, class} <- split_target(dotted) do
-      case find_entry(entries, package, file) do
-        {:ok, entry} -> {:ok, describe_target(entry, class)}
-        :error -> resolve_exported(entries, package, class)
-      end
+    case split_target(dotted) do
+      {:ok, package, file, class} ->
+        case find_entry(entries, package, file) do
+          {:ok, entry} -> {:ok, describe_target(entry, class)}
+          :error -> resolve_exported(entries, package, class)
+        end
+
+      # Not `tbp.monty.*`: a path under `tests/` is one of Monty's own test
+      # doubles, which the map is not generated from and this port writes anyway.
+      _not_montys_source ->
+        resolve_double(dotted)
+    end
+  end
+
+  # The doubles Monty's own suite defines, and the modules here that answer for
+  # them. A class outside this table is still `:error`: the table is the whole of
+  # what the port will resolve outside Monty's source tree, and it is written
+  # down rather than pattern-matched so that a new double is a decision.
+  @doubles %{
+    "tests.unit.frameworks.models.fakes.learning_modules.FakeLearningModule" =>
+      "Monty.TestDoubles.FakeLearningModule",
+    "tests.unit.frameworks.models.fakes.sensor_modules.FakeSensorModule" =>
+      "Monty.TestDoubles.FakeSensorModule"
+  }
+
+  defp resolve_double(dotted) do
+    case Map.fetch(@doubles, dotted) do
+      {:ok, elixir} ->
+        parts = String.split(dotted, ".")
+
+        {:ok,
+         %{
+           package: :tests,
+           python: Enum.join(Enum.drop(parts, -1), "/") <> ".py",
+           class: List.last(parts),
+           elixir: elixir,
+           status: :implemented
+         }}
+
+      :error ->
+        :error
     end
   end
 

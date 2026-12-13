@@ -165,11 +165,11 @@ defmodule ExTbpMonty.Mcp.ExperimentsTest do
       assert {:ok, preview} =
                Experiments.preview(%{
                  "name" => "mcp_preview",
-                 "base" => "test/base_config/base"
+                 "base" => "test/profile/base"
                })
 
-      # Over Monty's own test fakes, which the module map cannot place. A preview
-      # says so rather than composing a run this application would refuse.
+      # Monty's profiling experiment names a class this port does not carry. A
+      # preview says so rather than composing a run this application would refuse.
       assert Enum.any?(preview.findings, &(&1.code == :test_fixture_class))
     end
 

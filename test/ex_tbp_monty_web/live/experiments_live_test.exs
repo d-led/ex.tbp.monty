@@ -352,36 +352,33 @@ defmodule ExTbpMontyWeb.ExperimentsLiveTest do
       assert row_names(view) == []
     end
 
-    # Monty's own test configs are built from test doubles, which live outside the
-    # tree the module map covers. They belong to Monty's test suite rather than to
-    # a reader, so they sit with the worlds this build does not carry rather than
-    # with the refusals — the backlog counts work somebody has taken on.
-    test "an experiment built from Monty's test doubles is postponed, not refused",
-         %{conn: conn} do
+    # Monty's own fixture configs are built from its test doubles, which live
+    # outside the tree the module map covers. This port writes those two, so the
+    # fixture configs are in `ready=yes` — the classes are the configs' own.
+    test "an experiment built from Monty's test doubles runs", %{conn: conn} do
+      {:ok, ready, _html} = live(conn, ~p"/experiments?ready=yes&q=base_config/base")
+
       {:ok, postponed, _html} =
         live(conn, ~p"/experiments?ready=not_planned&q=base_config/base")
 
-      {:ok, refused, _html} = live(conn, ~p"/experiments?ready=no&q=base_config/base")
-
-      assert "test-base_config-base" in row_names(postponed)
-      assert row_names(refused) == []
+      assert "test-base_config-base" in row_names(ready)
+      assert row_names(postponed) == []
     end
 
     # A world this build does not carry is postponed rather than refused. Reading
     # it for MuJoCo is what a run would step; the test environment's own default
     # is the stand-in scene, which reads every config as if it could run.
-    test "an experiment built from Monty's test doubles is not planned", %{conn: conn} do
+    test "an experiment this build cannot place is not planned", %{conn: conn} do
       Tmp.app_env(:world_simulator, :mujoco)
 
-      # A config of Monty's own fakes: its sensor module and learning module are
-      # Monty's test doubles, which belong to its suite rather than to a reader,
-      # so nothing about it is waiting on one.
+      # Monty's profiling experiment names a class this port does not carry, so
+      # nothing about it is waiting on a reader.
       {:ok, postponed, _html} =
-        live(conn, ~p"/experiments?ready=not_planned&q=test/base_config/base")
+        live(conn, ~p"/experiments?ready=not_planned&q=test/profile/base")
 
-      {:ok, refused, _html} = live(conn, ~p"/experiments?ready=no&q=test/base_config/base")
+      {:ok, refused, _html} = live(conn, ~p"/experiments?ready=no&q=test/profile/base")
 
-      assert row_names(postponed) == ["test-base_config-base"]
+      assert row_names(postponed) == ["test-profile-base"]
       assert row_names(refused) == []
     end
 
