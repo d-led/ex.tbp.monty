@@ -143,9 +143,9 @@ defmodule Mix.Tasks.Monty.Run do
       # other, and a run that kept its steps and lost its numbers would be a second
       # kind of run wearing the same name.
       logging = Monty.Studio.Logging.open(opened.setup)
-      {infos, history, conclusion, outcomes} = run_phases(opened, opts, history, logging)
+      {accrued, history, conclusion, outcomes} = run_phases(opened, opts, history, logging)
 
-      summary = summary(infos, opened.setup, conclusion, outcomes)
+      summary = summary(accrued, opened.setup, conclusion, outcomes)
 
       unless opts[:quiet], do: Mix.shell().info(Monty.Studio.Summary.outcomes_line(outcomes))
 
@@ -288,26 +288,18 @@ defmodule Mix.Tasks.Monty.Run do
 
     {summary, state} =
       Enum.reduce(0..(episodes - 1)//1, {summary, state}, fn index, {summary, state} ->
-        {episode_infos, state} = run_episode(opened, scope, index, objects, state, opts)
+        {summary, state} = run_episode(opened, scope, index, objects, state, summary, opts)
 
-        # The episode's reports are folded into the run's summary as they arrive,
-        # not kept until the end: a training episode is thousands of steps
-        # carrying their observations, and a run that kept every one of them died
-        # of its own heap ceiling twenty-four episodes in (4.6 GB against a 4 GB
-        # ceiling, 2026-12-13). `Summary.accrue/2` is that fold, and the same one
-        # the queue's worker uses.
-        folded = Monty.Studio.Summary.accrue(episode_infos, summary)
-
-        # The episode's reports are gone now, and so is the memory it read — but
-        # this process is long-lived, and Erlang's collector answers allocation
-        # pressure rather than size: a process that has just dropped hundreds of
-        # megabytes keeps the heap it grew into. A fifty-episode run then dies of
-        # a ceiling that measured garbage — 8 GB at episode 27, having read 1.3 GB
-        # two episodes before. One collect at a boundary is one pause in a couple
-        # of minutes.
+        # The episode's reports were folded into the summary as they arrived, and
+        # the transcript was written at its boundary — but this process is
+        # long-lived, and Erlang's collector answers allocation pressure rather
+        # than size: a process that has just dropped hundreds of megabytes keeps
+        # the heap it grew into. A fifty-episode run then dies of a ceiling that
+        # measured garbage — 8 GB at episode 27, having read 1.3 GB two episodes
+        # before. One collect at a boundary is one pause in a couple of minutes.
         _ = :erlang.garbage_collect(self())
 
-        {folded, state}
+        {summary, state}
       end)
 
     {carried, state} = close_phase(state, mode)
@@ -362,7 +354,7 @@ defmodule Mix.Tasks.Monty.Run do
   # as the queued runner does it: a class is not a label on a page, and a
   # pretraining config that ran here without its class would explore and learn
   # nothing.
-  defp run_episode(opened, scope, index, objects, run_state, opts) do
+  defp run_episode(opened, scope, index, objects, run_state, summary, opts) do
     %{
       carried: carried,
       history: history,
@@ -388,20 +380,22 @@ defmodule Mix.Tasks.Monty.Run do
     # (`memories_after/4`).
     new_model? = Monty.Runtime.Registry.lookup({:model, model_id}) == []
 
-    {:ok, run} =
-      measured(history, "setup_experiment", setup, opts, fn ->
-        Monty.Studio.Run.start(
-          Monty.Studio.Setup.with_phase(opened.setup, scope.mode),
-          [
-            steps: scope.steps,
-            episode: episode,
-            epoch: epoch,
-            mode: scope.mode,
-            model_id: model_id,
-            first_seen: carried.first_seen,
-            has_detailed_logger: Monty.Studio.Logging.detailed?(logging)
-          ] ++ if(new_model?, do: knowledge(carried), else: []) ++ run_levers(opts)
-        )
+    {start_us, {:ok, run}} =
+      :timer.tc(fn ->
+        measured(history, "setup_experiment", setup, opts, fn ->
+          Monty.Studio.Run.start(
+            Monty.Studio.Setup.with_phase(opened.setup, scope.mode),
+            [
+              steps: scope.steps,
+              episode: episode,
+              epoch: epoch,
+              mode: scope.mode,
+              model_id: model_id,
+              first_seen: carried.first_seen,
+              has_detailed_logger: Monty.Studio.Logging.detailed?(logging)
+            ] ++ if(new_model?, do: knowledge(carried), else: []) ++ run_levers(opts)
+          )
+        end)
       end)
 
     # The run is already started, so the class's `pre_episode` has nothing to
@@ -413,6 +407,12 @@ defmodule Mix.Tasks.Monty.Run do
 
     beat = nil
 
+    # What the boundary costs, part by part. An episode of the dog corpus steps for
+    # ten seconds and then takes the best part of a minute to hand over, and a
+    # boundary that names its own slow part is the difference between a
+    # measurement and a guess (`docs/speed.md`).
+    parts = [{"start", start_us}]
+
     # The episode is measured where its time goes: the steps, in the model's own
     # process. What starting the episode cost and what its end cost are the
     # record's own numbers (`started_in`, `boundary`), so a table here is the
@@ -420,15 +420,19 @@ defmodule Mix.Tasks.Monty.Run do
     #
     # The steps come back measured but not appended: the episode is one write
     # (`RunLog.append_steps/2`), because appending each step as it came copied
-    # the transcript once a step.
-    {infos, steps, last_run} =
+    # the transcript once a step. The reports themselves are folded into the
+    # summary as they arrive and then dropped: a training episode's report carries
+    # its module's hypotheses — six hundred of them by the third pass over the
+    # corpus — and eight thousand of those kept for the whole episode is what took
+    # one to 1.3 GB and a fifty-episode run to its ceiling (2026-12-13).
+    {summary, steps, last_run} =
       measured(
         history,
         "#{scope.mode}_epoch_#{epoch}_episode_#{episode}",
         model_pids(state.run),
         opts,
         fn ->
-          step_through(state.run, history, opts, index, collecting(history), beat)
+          step_through(state.run, history, opts, index, collecting(history, summary), beat)
         end
       )
 
@@ -439,12 +443,18 @@ defmodule Mix.Tasks.Monty.Run do
     # (`Monty.Studio.Jobs.Run`). A training episode's ground truth is rewritten
     # on the way into the memory, so an episode logged afterwards would look
     # confused about the object it just recognised.
-    logging = report(logging, last_run, history, opts)
+    {parts, logging} =
+      timed(parts, "statistics", fn -> report(logging, last_run, history, opts) end)
 
     # The class states the episode's answer before it is written, and writing it
-    # is what `next_memories/3` does.
-    state =
-      experiment.post_episode(%{run: last_run}, :finished, infos, episode_callbacks())
+    # is what `next_memories/3` does. This task's `post_episode` callback reads
+    # none of the episode's reports — the run's summary already has what it owes
+    # (`Summary.accrue/2`, folded a step at a time) — so there is no list of them
+    # to hand over.
+    {parts, state} =
+      timed(parts, "answer", fn ->
+        experiment.post_episode(%{run: last_run}, :finished, [], episode_callbacks())
+      end)
 
     last_run = state.run
     conclusion = Monty.Studio.Run.conclusion(last_run)
@@ -452,7 +462,9 @@ defmodule Mix.Tasks.Monty.Run do
 
     note(history, say_outcome(conclusion), opts)
 
-    carried = learned_from(last_run, carried, scope, not new_model?)
+    {parts, carried} =
+      timed(parts, "memory", fn -> learned_from(last_run, carried, scope, not new_model?) end)
+
     # A training episode has nothing to recognise, so what it has to show for
     # itself is the memory it just built.
     if scope.mode == :train do
@@ -461,13 +473,15 @@ defmodule Mix.Tasks.Monty.Run do
 
     # The episode's world is done; its model is not (a phase holds one,
     # `Run.start/2` reuses it, and `stop/1` would take it down with the world).
-    Monty.Studio.Run.stop_world(last_run)
+    {parts, :ok} = timed(parts, "world", fn -> Monty.Studio.Run.stop_world(last_run) end)
 
     # The episode is what a run has to show for itself: the steps of an episode
     # are worth one write, and the record is the checkpoint, not the transcript.
+    {parts, written} = timed(parts, "transcript", fn -> checkpoint(history) end)
+
     run_state = %{
       run_state
-      | history: checkpoint(history),
+      | history: written,
         conclusion: conclusion,
         carried: carried,
         outcomes: outcomes,
@@ -476,8 +490,28 @@ defmodule Mix.Tasks.Monty.Run do
     }
 
     say_footprint(history, opts)
+    say_boundary(parts, opts)
 
-    {Enum.reverse(infos), run_state}
+    {summary, run_state}
+  end
+
+  # One part of a boundary: what it answered, and what it cost.
+  defp timed(parts, label, fun) do
+    {micros, answer} = :timer.tc(fun)
+    {[{label, micros} | parts], answer}
+  end
+
+  # The boundary's parts and their seconds, slowest last: a reader who sees one
+  # part of a minute-long hand-over knows which part to look at next.
+  defp say_boundary(parts, opts) do
+    unless opts[:quiet] do
+      line =
+        parts
+        |> Enum.reverse()
+        |> Enum.map_join(" · ", fn {label, micros} -> "#{label} #{round(micros / 1000)}ms" end)
+
+      Mix.shell().info("  boundary: #{line}")
+    end
   end
 
   # The episode boundary's one number: what the run is holding, and how much of
@@ -734,11 +768,12 @@ defmodule Mix.Tasks.Monty.Run do
     |> Enum.reject(&(&1 in [nil, false]))
   end
 
-  # What an episode collects while it steps: its reports, the steps it has
-  # measured, and the place the next one takes in the run. The place is counted
-  # here rather than asked of the record at every step, which was a walk of the
-  # whole transcript a step.
-  defp collecting(history), do: %{infos: [], steps: [], place: place_of(history)}
+  # What an episode collects while it steps: the run's summary with this
+  # episode's reports folded into it, the steps it has measured, and the place the
+  # next one takes in the run. The place is counted here rather than asked of the
+  # record at every step, which was a walk of the whole transcript a step.
+  defp collecting(history, summary),
+    do: %{summary: summary, steps: [], place: place_of(history)}
 
   defp place_of(nil), do: 0
   defp place_of(%{log: log}), do: length(log || [])
@@ -760,7 +795,7 @@ defmodule Mix.Tasks.Monty.Run do
         collecting = collect(history, collecting, info, observations, beliefs, episode)
 
         if Monty.Studio.Run.finished?(next_run) do
-          {collecting.infos, collecting.steps, next_run}
+          {collecting.summary, collecting.steps, next_run}
         else
           step_through(next_run, history, opts, episode, collecting, beat)
         end
@@ -781,7 +816,7 @@ defmodule Mix.Tasks.Monty.Run do
 
     %{
       collecting
-      | infos: [info | collecting.infos],
+      | summary: Monty.Studio.Summary.accrue([info], collecting.summary),
         steps: if(step, do: [step | collecting.steps], else: collecting.steps),
         place: collecting.place + 1
     }
