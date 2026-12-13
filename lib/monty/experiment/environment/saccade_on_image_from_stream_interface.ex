@@ -15,6 +15,7 @@ defmodule Monty.Experiment.Environment.SaccadeOnImageFromStreamInterface do
   hidden in a mod.
   """
 
+  alias Monty.Frameworks.Environments.TwoDData.SaccadeOnImageEnvironment
   alias Monty.Frameworks.Environments.TwoDData.SaccadeOnImageFromStreamEnvironment
 
   @enforce_keys [:frames]
@@ -34,8 +35,15 @@ defmodule Monty.Experiment.Environment.SaccadeOnImageFromStreamInterface do
           positioning_procedures: list()
         }
 
-  @typedoc "The streamed image world this interface switches frames of."
-  @type environment :: SaccadeOnImageFromStreamEnvironment.t()
+  @typedoc """
+  The streamed image world this interface switches frames of.
+
+  The plain image world's type, because a streamed capture *is* that world opened
+  with `layout: :stream`: this module answers `new/1` with it and delegates
+  `step/2`, `reset/1`, `stop/1` and the rest to it, so the two names have one
+  shape rather than two.
+  """
+  @type environment :: SaccadeOnImageEnvironment.t()
 
   @doc """
   The interface over a world's frames.

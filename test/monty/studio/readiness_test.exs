@@ -86,11 +86,16 @@ defmodule Monty.Studio.ReadinessTest do
   # capture, whose classes are written here now, so this case is asked of that
   # world instead — it composes, and reads as the world it is.
   describe "an experiment whose world this build carries" do
-    test "a streamed capture is an image world, and it runs" do
+    test "a streamed capture is an image world this build carries" do
       entry = Readiness.classified("world_image_from_stream_on_scanned_model")
 
-      assert entry.status == :runnable
+      # What this case is about is the world. Whether the captures and the
+      # pretrained memory are on *this* machine is the prerequisite question, and
+      # a test that asserted them passed only where they happened to be: CI has
+      # neither, and it read the same config as refused.
       assert entry.world == :image
+      refute :world_not_carried in entry.codes
+      assert Enum.all?(entry.codes, &(&1 in [:no_pretrained_memory, :world_holds_no_capture]))
       assert entry.blocked_by == []
     end
 
