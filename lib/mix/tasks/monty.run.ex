@@ -263,6 +263,15 @@ defmodule Mix.Tasks.Monty.Run do
     episodes = opts[:episodes] || objects * epochs
     scope = %{mode: mode, steps: steps(opened, opts), episodes: episodes}
 
+    # One model for the whole phase, not one an episode: `Run.start/2` hands a
+    # model this run already holds to the next episode rather than building it
+    # again, and `next_memories/3` then has nothing to copy. A model per episode
+    # copied every module's graphs out of its process and back in between episodes
+    # — "tens of megabytes", its own doc says — and a fifty-episode training run
+    # died at its heap ceiling twenty-six episodes in (8 GB, 2026-12-13) from
+    # nothing but that copying.
+    model_id = "phase-#{System.unique_integer([:positive])}"
+
     # What travels from one episode to the next: the record, the memory the
     # phase has built, the tallies, and the plan this run reports its
     # statistics through. One state rather than four arguments, which is also
@@ -272,7 +281,9 @@ defmodule Mix.Tasks.Monty.Run do
       conclusion: %{},
       carried: carried,
       outcomes: outcomes,
-      logging: logging
+      logging: logging,
+      model_id: model_id,
+      last_run: nil
     }
 
     {summary, state} =
@@ -288,7 +299,30 @@ defmodule Mix.Tasks.Monty.Run do
         {Monty.Studio.Summary.accrue(episode_infos, summary), state}
       end)
 
-    {summary, state.history, state.conclusion, state.carried, state.outcomes, state.logging}
+    {carried, state} = close_phase(state, mode)
+    {summary, state.history, state.conclusion, carried, state.outcomes, state.logging}
+  end
+
+  # What the phase leaves behind: its memory, read once from the model that built
+  # it, and the model itself, which does not outlive the phase.
+  #
+  # The read is here rather than per episode because the memory belongs to the
+  # model: a training phase hands each episode on through `update_ltm/1` and to
+  # the next phase through this one copy, which is what `Learned.keep/5` writes.
+  defp close_phase(%{last_run: nil} = state, _mode), do: {state.carried, state}
+
+  defp close_phase(%{last_run: run, carried: carried} = state, mode) do
+    carried =
+      case mode do
+        :train -> %{carried | memories: Monty.Studio.Run.memories(run)}
+        :eval -> carried
+      end
+
+    # A model that is already gone is the phase's work done twice, not an
+    # error: an episode that learned something stops it (`Run.stop_model/1`'s
+    # own doc), and the phase then finds nothing to stop.
+    _ = Monty.Studio.Run.stop_model(run)
+    {carried, %{state | last_run: nil}}
   end
 
   # The safety cap an episode gets when the command names none: the config's own
@@ -318,7 +352,14 @@ defmodule Mix.Tasks.Monty.Run do
   # pretraining config that ran here without its class would explore and learn
   # nothing.
   defp run_episode(opened, scope, index, objects, run_state, opts) do
-    %{carried: carried, history: history, logging: logging, outcomes: outcomes} = run_state
+    %{
+      carried: carried,
+      history: history,
+      logging: logging,
+      outcomes: outcomes,
+      model_id: model_id
+    } = run_state
+
     # An epoch walks the phase's objects once, so the flat episode index of the
     # phase is two numbers Monty keeps apart: the epoch, and the episode within
     # it. Both are read — the sampler turns the object once per epoch, and the
@@ -331,6 +372,11 @@ defmodule Mix.Tasks.Monty.Run do
     # world and starts the model's process.
     setup = if index == 0, do: [self()], else: []
 
+    # A model this phase already holds has the memory in it; only the phase's
+    # first episode hands one over, and an episode never takes a copy back out
+    # (`memories_after/4`).
+    new_model? = Monty.Runtime.Registry.lookup({:model, model_id}) == []
+
     {:ok, run} =
       measured(history, "setup_experiment", setup, opts, fn ->
         Monty.Studio.Run.start(
@@ -340,9 +386,10 @@ defmodule Mix.Tasks.Monty.Run do
             episode: episode,
             epoch: epoch,
             mode: scope.mode,
+            model_id: model_id,
             first_seen: carried.first_seen,
             has_detailed_logger: Monty.Studio.Logging.detailed?(logging)
-          ] ++ knowledge(carried) ++ run_levers(opts)
+          ] ++ if(new_model?, do: knowledge(carried), else: []) ++ run_levers(opts)
         )
       end)
 
@@ -386,14 +433,16 @@ defmodule Mix.Tasks.Monty.Run do
 
     note(history, say_outcome(conclusion), opts)
 
-    carried = learned_from(last_run, carried, scope)
+    carried = learned_from(last_run, carried, scope, not new_model?)
     # A training episode has nothing to recognise, so what it has to show for
     # itself is the memory it just built.
     if scope.mode == :train do
       note(history, Monty.Studio.Learned.growth_line(carried.memories), opts)
     end
 
-    Monty.Studio.Run.stop(last_run)
+    # The episode's world is done; its model is not (a phase holds one,
+    # `Run.start/2` reuses it, and `stop/1` would take it down with the world).
+    Monty.Studio.Run.stop_world(last_run)
 
     # The episode is what a run has to show for itself: the steps of an episode
     # are worth one write, and the record is the checkpoint, not the transcript.
@@ -403,7 +452,8 @@ defmodule Mix.Tasks.Monty.Run do
         conclusion: conclusion,
         carried: carried,
         outcomes: outcomes,
-        logging: logging
+        logging: logging,
+        last_run: last_run
     }
 
     {Enum.reverse(infos), run_state}
@@ -479,8 +529,8 @@ defmodule Mix.Tasks.Monty.Run do
   # is the map the episode *started* with — which named each graph after itself,
   # so the library said `new_object0 → new_object0` and an unsupervised memory
   # went on declaring itself unlabelled.
-  defp learned_from(last_run, carried, scope) do
-    memories = next_memories(last_run, carried.memories, scope.mode)
+  defp learned_from(last_run, carried, scope, held?) do
+    memories = memories_after(last_run, carried, scope, held?)
 
     %{
       memories: memories,
@@ -488,6 +538,23 @@ defmodule Mix.Tasks.Monty.Run do
       targets: targets_after(last_run, carried.targets, scope.mode)
     }
   end
+
+  # What the next episode starts from. A model the phase still holds already has
+  # it: `next_memories/3` would read every module's graphs out of its process only
+  # to hand them back to the same model, which is the copy a fifty-episode run
+  # died of. The call it still owes is `update_ltm/1` — promoting what the episode
+  # put in short-term memory is the only write a training episode makes
+  # (`next_memories/3` is that call plus the read) — and the phase reads the
+  # memory once, at its end (`close_phase/2`).
+  defp memories_after(last_run, carried, %{mode: :train}, true) do
+    :ok = Monty.Studio.Run.update_ltm(last_run)
+    carried.memories
+  end
+
+  defp memories_after(_last_run, carried, _scope, true), do: carried.memories
+
+  defp memories_after(last_run, carried, scope, false),
+    do: next_memories(last_run, carried.memories, scope.mode)
 
   # The names a phase has learned are every episode's, not the last one's: a
   # training episode builds a graph of its own and names it, so a phase of five

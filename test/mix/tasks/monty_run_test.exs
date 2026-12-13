@@ -293,6 +293,39 @@ defmodule Mix.Tasks.Monty.RunTest do
 
       assert File.stat!(file).size > 0
     end
+
+    # A phase of several episodes keeps learning, and its library is written once
+    # at the phase's end rather than an episode at a time. What carries the memory
+    # between episodes is no longer this process: it is the model the phase holds
+    # (`mix monty.run`'s `close_phase/2`), which is why the copies of every
+    # module's graphs that made a fifty-episode run die at its heap ceiling are
+    # gone. The copy that remains is the phase's own, read once.
+    test "a phase of episodes keeps learning, and writes its library at the end" do
+      output =
+        run_and_capture([
+          "tutorial/surf_agent_2obj_unsupervised",
+          "--steps",
+          "3",
+          "--episodes",
+          "2"
+        ])
+
+      # Two training episodes, and the object the first one learned is the one the
+      # second one went on from.
+      assert output =~ "episode 2/2"
+      assert output =~ "new_object0"
+
+      assert [file] =
+               Path.wildcard(
+                 Path.join([
+                   Monty.Studio.Learned.dir(recorded_run().id),
+                   Monty.Studio.Learned.release(),
+                   "*.jsonl.gz"
+                 ])
+               )
+
+      assert File.stat!(file).size > 0
+    end
   end
 
   describe "what it refuses" do
