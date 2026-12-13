@@ -3717,12 +3717,24 @@ defmodule Monty.Studio.Setup do
   defp object_in_world_findings(%__MODULE__{environment: %{data_path: path}} = setup)
        when is_binary(path) do
     cond do
+      # A config that names no object asks nothing of the data: whatever stands in
+      # the scene is what its interface adds, or nothing at all. Monty's own
+      # harness configs are that shape, and refusing them would be this port
+      # asking for objects the experiment never mentions.
+      setup.object_names in [nil, []] ->
+        []
+
       # The directory itself is the first thing to say: a config whose objects
       # were never downloaded has nothing to look for *in* it, and naming the
       # directory is what tells a person which archive is missing.
-      not File.dir?(path) -> [fixable(setup, path)]
-      object_label(setup) == nil -> [with_download(no_object_finding(path), path)]
-      true -> []
+      not File.dir?(path) ->
+        [fixable(setup, path)]
+
+      object_label(setup) == nil ->
+        [with_download(no_object_finding(path), path)]
+
+      true ->
+        []
     end
   end
 
