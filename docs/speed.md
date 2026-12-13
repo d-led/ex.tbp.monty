@@ -888,6 +888,43 @@ The rules this leaves, for anything added to a run's path: append once a
 boundary, never once a step; and never judge a run's memory by one `ps` — read
 its footprint at four boundaries, which is what tells a sawtooth from a leak.
 
+### The reports a run measures and then throws away
+
+The second retention was the episode's own reports. `Monty.Experiment`'s loop
+collects one per step and hands them to the class's `post_episode`; in `mix
+monty.run` that callback is `fn state, _outcome, _infos -> state end` — it reads
+none of them — and a training episode of the dog corpus measures eight thousand
+reports carrying its module's hypotheses, six hundred of them by the third pass
+over the corpus. That is what took one episode to 1.3 GB and the fifty-episode
+run to the default 4 GB ceiling at episode fifteen: 421, 421, **1 338** MB at the
+boundaries and then killed. The summary is now folded a step at a time
+(`Summary.accrue/2`, the same fold the queue's worker uses), so the reports are
+released as they are counted and the first episode's boundary reads 23 MB where
+it read 47.
+
+### The boundary says what it costs
+
+`mix monty.run` prints the boundary's parts in milliseconds — the episode's
+`start` (a world and, for the phase's first episode, a model), `statistics`,
+`answer`, `memory`, `world`, `transcript`:
+
+```
+  boundary: start 242ms · statistics 36ms · answer 0ms · memory 32ms · world 0ms · transcript 158ms
+  boundary: start 79ms · statistics 23ms · answer 0ms · memory 19ms · world 0ms · transcript 668ms
+  boundary: start 580ms · statistics 11ms · answer 0ms · memory 10ms · world 0ms · transcript 1566ms
+```
+
+Which is how the third reading of the paragraph above was taken, and how the
+sixteen-fold slowdown below was found not to be in the code at all.
+
+**A run measured while the machine is busy measures the machine.** The same
+fifty-episode training that took 1.8 minutes an episode with nothing else running
+took 26 to 48 minutes an episode while `scripts/quality.sh`, `mix dialyzer`, a
+readiness VM and a full recompile were sharing the box — with the boundary still
+under two seconds and the steps still 5 ms. Before concluding that an episode
+became slow, look at what else is running: a stepping run gets one scheduler and
+answers to everything beside it.
+
 ## Acceptance for any speed change
 
 1. Save the ladder before the change and print it after:
