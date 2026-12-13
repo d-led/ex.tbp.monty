@@ -860,6 +860,14 @@ Three readings named the cause, and each one is cheap:
 | the learned memory, printed after every episode  | "1 object and 310 nodes" — every episode |
 | the run process at each episode boundary         | 64 MB, 57 MB, 82 MB, 271 MB — flat       |
 
+The third reading is the footprint line, and it is the heap the process is
+holding at the boundary **before** the collect: the working size of an episode,
+not what it keeps. So the number to watch is not its level but whether it stops
+rising. The fifty-episode training printed 47, 57, 276, 332, 478, 478 MB — the
+last two identical — while the whole VM stayed between 200 and 320 MB of resident
+memory, because a heap is reserved memory and the free part of it is never
+touched. A boundary reading that settles is a run that will finish.
+
 So the run was not keeping the run: `RunHistory.append_step/3` appended a step to
 a list, which copies the list, and the task called it once a step — episode
 twenty-six therefore copied a two-hundred-thousand-entry transcript per step, and
