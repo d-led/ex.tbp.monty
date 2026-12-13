@@ -7,10 +7,9 @@ A case is **named** when a port test carries its name on a `# test_...`
 comment or in its title. Naming is the record of a translation, not proof of
 one: the test itself says whether it asserts the same behaviour.
 
-637 of 721 of Monty's unit cases are named here,
-80 more the port cannot have are excluded, each with its
-reason below, and 4 are
-still to translate.
+Every one of Monty's 721 unit cases is accounted for: 641 are named
+here, and 80 more the port cannot have are excluded, each with its
+reason below.
 
 ## By Monty's file
 
@@ -46,7 +45,7 @@ still to translate.
 |       13/13 |        0 | `frameworks/models/motor_policies_test.py`                                |
 |       13/14 |        1 | `frameworks/models/motor_policy_selectors_test.py`                        |
 |         2/2 |        0 | `frameworks/models/motor_system_test.py`                                  |
-|       10/13 |        0 | `frameworks/models/object_model_test.py`                                  |
+|       13/13 |        0 | `frameworks/models/object_model_test.py`                                  |
 |         5/5 |        0 | `frameworks/models/salience/motor_policy_test.py`                         |
 |         6/6 |        0 | `frameworks/models/salience/on_object_observation_test.py`                |
 |       17/17 |        0 | `frameworks/models/salience/return_inhibitor_test.py`                     |
@@ -61,7 +60,7 @@ still to translate.
 |       18/18 |        0 | `frameworks/utils/edge_detection_test.py`                                 |
 |         3/3 |        0 | `frameworks/utils/graph_matching_utils_test.py`                           |
 |         7/7 |        0 | `frameworks/utils/logging_utils_test.py`                                  |
-|         8/9 |        0 | `frameworks/utils/object_model_utils_test.py`                             |
+|         9/9 |        0 | `frameworks/utils/object_model_utils_test.py`                             |
 |         0/5 |        0 | `frameworks/utils/plot_utils_dev_test.py`                                 |
 |         0/2 |        0 | `frameworks/utils/plot_utils_test.py`                                     |
 |       14/14 |        0 | `frameworks/utils/sensor_processing_test.py`                              |

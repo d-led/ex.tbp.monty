@@ -352,6 +352,20 @@ defmodule Monty.Frameworks.Utils.ObjectModelUtilsTest do
   # OrientationMatrix is a signed frame, so every row is averaged as a rotation,
   # with no surface-side vote and no curvature-direction flip.
   describe "orientation_matrix_mean/1" do
+    # test_rotation_is_called_with_reshaped_matrices
+    test "rows of nine numbers are read as matrices, and the answer is nine numbers again" do
+      {:ok, rotation} = Rotation.from_euler_degrees([20.0, 35.0, 50.0])
+      flat = rotation |> Rotation.to_matrix() |> List.flatten()
+
+      mean = orientation_matrix_mean([flat])
+
+      # One matrix's mean is itself, and what comes back is that matrix flat —
+      # the shape a caller reads a pose from, not the rotation it was held as.
+      assert length(mean) == 9
+      assert_is_rotation(mean, "a reshaped row does not come back as a rotation")
+      assert_vectors_match(mean, flat)
+    end
+
     test "one orientation averaged with itself is that orientation" do
       {:ok, rotation} = Rotation.from_euler_degrees([0.0, 0.0, 90.0])
       flat = rotation |> Rotation.to_matrix() |> List.flatten()

@@ -2,6 +2,7 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
   use ExUnit.Case, async: true
 
   alias Monty.Frameworks.Models.ObjectModel.{GridObjectModel, GridTooSmallError}
+  alias Monty.Frameworks.Utils.ObjectModelUtils
   alias Monty.Geometry.{OrientationMatrix, Rotation, SurfacePoseVectors}
 
   # A grid one metre across, ten voxels per side: a voxel is ten centimetres,
@@ -24,6 +25,12 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
 
   defp pose do
     [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+  end
+
+  # The same frame a quarter turn round its own normal: the normal stays, the
+  # curvature directions swap places.
+  defp turned_pose do
+    [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0]
   end
 
   # The features a buffer gathers, one row per observation.
@@ -162,6 +169,99 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
       assert_in_delta length_of(normal), 1.0, 1.0e-6
       assert_in_delta length_of(curvature_1), 1.0, 1.0e-6
       assert_in_delta length_of(curvature_2), 1.0, 1.0e-6
+    end
+  end
+
+  describe "which mean a voxel takes" do
+    # Monty's `object_model_test.py` cases
+    # `test_averages_orientation_matrix_pose_vectors_with_orientation_matrix_mean`
+    # and `test_averages_surface_pose_vectors_with_surface_pose_vector_mean` mock
+    # the two means and assert which one `_get_new_voxel_features` called. Here
+    # the same question is asked of `build_model/3`, the entry point that runs it,
+    # and is answered by what the node holds: the two means disagree only where
+    # the type matters, which is a frame whose curvature directions are not
+    # trusted.
+    test "an orientation matrix's rows are averaged as rotations, flags or no flags" do
+      poses = %{
+        "pose_vectors" => [pose(), turned_pose()],
+        "pose_fully_defined" => [[0.0], [0.0]]
+      }
+
+      {:ok, built} =
+        GridObjectModel.build_model(
+          model(pose_vector_type: OrientationMatrix),
+          locations([0.0, 0.02]),
+          poses
+        )
+
+      assert [flat] = GridObjectModel.get_values_for_feature(built, "pose_vectors")
+
+      # A signed frame has a curvature direction to keep, so the two looks are
+      # averaged into the frame half a quarter turn round, and the flags — which
+      # a surface frame needs — take nothing from it.
+      assert_vectors_match(
+        flat,
+        ObjectModelUtils.orientation_matrix_mean([pose(), turned_pose()])
+      )
+
+      assert flat !=
+               ObjectModelUtils.surface_pose_vector_mean([pose(), turned_pose()], [false, false])
+    end
+
+    test "a surface pose's rows are averaged with the pose's own flags" do
+      poses = fn flags ->
+        %{
+          "pose_vectors" => [pose(), turned_pose()],
+          "pose_fully_defined" => Enum.map(flags, &[&1])
+        }
+      end
+
+      {:ok, trusted} =
+        GridObjectModel.build_model(
+          model(pose_vector_type: SurfacePoseVectors),
+          locations([0.0, 0.02]),
+          poses.([1.0, 1.0])
+        )
+
+      {:ok, untrusted} =
+        GridObjectModel.build_model(
+          model(pose_vector_type: SurfacePoseVectors),
+          locations([0.0, 0.02]),
+          poses.([0.0, 0.0])
+        )
+
+      rows = [pose(), turned_pose()]
+
+      # Both faces of one surface: the curvature directions agree, so they are
+      # averaged, half a quarter turn round.
+      assert [trusted_pose] = GridObjectModel.get_values_for_feature(trusted, "pose_vectors")
+
+      assert_vectors_match(
+        trusted_pose,
+        ObjectModelUtils.surface_pose_vector_mean(rows, [true, true])
+      )
+
+      # Not trusted: a curvature direction is as good as another, and the first
+      # look's is kept rather than averaged with a turn nothing vouches for.
+      assert [untrusted_pose] = GridObjectModel.get_values_for_feature(untrusted, "pose_vectors")
+
+      assert_vectors_match(
+        untrusted_pose,
+        ObjectModelUtils.surface_pose_vector_mean(rows, [false, false])
+      )
+
+      assert untrusted_pose != trusted_pose
+    end
+
+    # `test_raises_if_pose_vector_type_is_not_set`
+    test "a grid with no pose vector type refuses to average two looks" do
+      assert_raise ArgumentError, ~r/pose_vectors of type nil/, fn ->
+        GridObjectModel.build_model(
+          model(pose_vector_type: nil),
+          locations([0.0, 0.04]),
+          features([0.0, 0.1])
+        )
+      end
     end
   end
 
@@ -572,4 +672,12 @@ defmodule Monty.Frameworks.Models.ObjectModel.GridObjectModelTest do
     do: [a2 * b3 - a3 * b2, a3 * b1 - a1 * b3, a1 * b2 - a2 * b1]
 
   defp length_of(vector), do: :math.sqrt(Enum.sum(Enum.map(vector, &(&1 * &1))))
+
+  # Two vectors of the same length, agreed to a millionth — a rotation's mean is
+  # computed, so its entries are not bit-identical to a hand-written frame.
+  defp assert_vectors_match(actual, expected) do
+    for {value, wanted} <- Enum.zip(actual, expected) do
+      assert_in_delta value, wanted, 1.0e-6
+    end
+  end
 end
