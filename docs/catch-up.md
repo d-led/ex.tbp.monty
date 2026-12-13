@@ -114,6 +114,12 @@ disappeared from `evidence_1lm_nn10`, `evidence_5lm_nn10`, `evidence_3lm_*`,
 policy, in `monty/motor_system_config/distant_5.yaml` as
 `desired_object_distance: 0.03`.
 
+The renames reach the port's own experiment set too: `dogs/inference` named
+`noresetevidence_1lm_dod0025` and stopped composing when the refresh removed it,
+which `mix monty.readiness` reported as `does_not_compose` rather than as a
+missing class. It names `noresetevidence_1lm` now, as Monty's
+`unsupervised_inference_distinctobj_surf_agent` does.
+
 ### The compositional benchmarks changed how they stop
 
 Both `supervised_pre_training_cows_*_compositional` experiments moved from

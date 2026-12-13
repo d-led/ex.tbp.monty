@@ -190,7 +190,7 @@ data:
     # `noresetevidencegraph_exp1000_e100_t3`, and the `*_t3e3exp*` / `*_t100e3exp*`
     # / `*_t3e100exp*` termination groups), and the tests re-pointed at the ones
     # that survived. No other file under `sets/` changed.
-    hash: 8c0d8e16ca52e7f385aa3ce1e71cdce5cd9d62c6d002c498191eb9f1061eadd9
+    hash: 5896e452831c1e2aa9945fc4c06765686176262a45e82c6b9f12ca8715357dde
 
   # One termination group of ours: the union of `monty/graph_exp500_e3_t3` with
   # Monty's `any1_train_steps_3_500_tot6000`, written because v0.60.0 moved the
