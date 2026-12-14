@@ -2,6 +2,7 @@ defmodule Monty.Studio.RunHistoryTest do
   use ExTbpMonty.DataCase, async: false
 
   import Ecto.Query
+  import ExUnit.CaptureLog
 
   alias ExTbpMonty.Repo
   alias Monty.Studio.{Artifacts, Claim, RunHistory, RunLog}
@@ -580,6 +581,36 @@ defmodule Monty.Studio.RunHistoryTest do
       written = RunHistory.get(run.id)
       assert Enum.map(written.log, & &1["step"]) == [0, 1]
       assert Enum.map(written.timeline, & &1["step"]) == [0]
+    end
+
+    test "a watched record write says which half it is in, and an unwatched one says nothing" do
+      # A write that never answers does not print the boundary line that sums it,
+      # so the half it is in has to be said before it is entered — and only when
+      # somebody asked, because it is a line per boundary per run.
+      {:ok, run} = RunHistory.start(@attributes)
+      steps = [%{"step" => 0, "episode" => 0}, %{"step" => 1, "episode" => 0}]
+
+      unwatched =
+        capture_log(fn ->
+          {:ok, _} =
+            RunHistory.checkpoint_steps(run, steps, [moment(0), moment(1)], append: false)
+        end)
+
+      refute unwatched =~ "the boundary's record write"
+
+      watch(RunHistory)
+
+      watched =
+        capture_log(fn ->
+          RunHistory.checkpoint_steps(run, steps, [], append: false, timeline: :skip)
+        end)
+
+      halves = Regex.scan(~r/record write: (.*) …/, watched, capture: :all_but_first)
+
+      assert List.flatten(halves) == [
+               "asking the stream for the transcript",
+               "writing the row, 2 steps"
+             ]
     end
 
     test "a run closed without its worker still has the steps it took" do
@@ -1397,5 +1428,18 @@ defmodule Monty.Studio.RunHistoryTest do
     on_exit(fn -> Application.put_env(:ex_tbp_monty, :data_dir_name, previous) end)
 
     fun.()
+  end
+
+  # Watching a record write: the trace is `Logger.info` and the suite logs at
+  # `:warning`, so the module's own level is what lets the watched write be
+  # captured without quietening the rest of the suite.
+  defp watch(module) do
+    System.put_env("MONTY_BOUNDARY_TRACE", "1")
+    Logger.put_module_level(module, :info)
+
+    on_exit(fn ->
+      System.delete_env("MONTY_BOUNDARY_TRACE")
+      Logger.delete_module_level(module)
+    end)
   end
 end

@@ -12,6 +12,8 @@ defmodule Monty.Studio.RunHistory do
 
   import Ecto.Query
 
+  require Logger
+
   alias ExTbpMonty.Repo
   alias Monty.Studio.Claim
   alias Monty.Studio.RunHistory.Part
@@ -191,13 +193,17 @@ defmodule Monty.Studio.RunHistory do
     }
 
     if appendable?(opts) do
+      trace("appending to the row")
       append_steps(run, new_log, new_timeline, stepped, opts)
     else
       # An adapter with no append writes the record whole, so it needs the steps
       # the row already has as well as the batch — and those are in the run's
       # stream while it steps, because the record in the run's own process is the
       # counters (see `checkpoint_steps/4`).
+      trace("asking the stream for the transcript")
       {log, timeline} = whole_transcript(run, new_log, new_timeline)
+
+      trace("writing the row, #{length(log)} steps")
 
       rewrite(
         %{
@@ -210,6 +216,19 @@ defmodule Monty.Studio.RunHistory do
         opts
       )
     end
+  end
+
+  # Which half of a record write a run is in, printed before the half is entered.
+  #
+  # A record write that never answers does not print the boundary line that sums
+  # it, and a run parked inside one looks from outside exactly like a slow one:
+  # twice on 2026-12-14 a boundary stopped after `boundary: transcript …` with the
+  # machine idle, and the next question — the stream or the row — had no way to be
+  # answered after the fact. `MONTY_BOUNDARY_TRACE=1` answers it while it happens;
+  # it is off by default because it is one line per boundary per run.
+  defp trace(what) do
+    if System.get_env("MONTY_BOUNDARY_TRACE") in ["1", "true"],
+      do: Logger.info("the boundary's record write: #{what} …")
   end
 
   # The whole transcript, from wherever it is: the stream, when a run is stepping
