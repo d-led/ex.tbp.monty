@@ -370,10 +370,13 @@ defmodule ExTbpMontyWeb.Layouts do
           work: it says how this node is doing — memory, processes, the queries
           the pages have run — which is the question a reader has when something
           is wrong. --%>
+          <%!-- A plain path rather than a `~p` route: the route is optional, so a
+          build with no dashboard has nothing to verify it against — `@dashboard?`
+          above is the question that decides whether it is rendered at all. --%>
           <.sidebar_link
             :if={@dashboard?}
             id="nav-dashboard"
-            href={~p"/dev/dashboard"}
+            href="/dev/dashboard"
             label="Dashboard"
             icon="hero-presentation-chart-line-mini"
           />

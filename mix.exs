@@ -181,7 +181,7 @@ defmodule ExTbpMonty.MixProject do
        depth: 1},
       {:daisyui,
        github: "saadeghi/daisyui",
-       tag: "v5.7.9",
+       tag: "v5.8.3",
        sparse: "packages/bundle",
        app: false,
        compile: false,
@@ -245,7 +245,7 @@ defmodule ExTbpMonty.MixProject do
       # assigns, streams) across files. It is five days old and says of itself
       # that it may break, so it is not in the quality gate — the standalone task
       # is how it is run, and `docs/developers.md` says what came of the trial.
-      {:soundcheck, "~> 0.3", only: [:dev, :test], runtime: false},
+      {:soundcheck, "~> 0.5", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.40", only: :dev, runtime: false}
     ]
   end

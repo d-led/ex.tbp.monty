@@ -194,6 +194,9 @@ Two things to know before reading one:
   own numbers (`started_in`, and the boundary line), so a table is the part of an
   episode nothing else times. `--profile` is off by default because an episode
   under `:eprof` takes many times longer than the episode.
+- `:eprof` is OTP's `tools` application, so `--profile` needs a build that carries
+  it — a development one. A release has no `tools`, and a run asked to profile
+  there stops at its first phase saying so rather than failing inside `:eprof`.
 
 ## What a step is made of
 

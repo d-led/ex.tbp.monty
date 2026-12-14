@@ -33,6 +33,12 @@ defmodule Monty.Studio.Profile do
   `docs/speed.md` says how to read a table.
   """
 
+  # `:eprof` is OTP's `tools` application, which a release does not carry: this
+  # module compiles into every build, and only a development one can start it.
+  # Named here so the absence is a fact the build knows rather than a warning, and
+  # `begin/3` says so in words if it is asked anyway.
+  @compile {:no_warn_undefined, :eprof}
+
   @typedoc """
   A phase that was started and has not been closed: the table it is being written
   into, and where that is.
@@ -54,6 +60,8 @@ defmodule Monty.Studio.Profile do
   # sobelow_skip ["Traversal.FileModule"]
   @spec begin(Path.t(), String.t(), [pid()]) :: token()
   def begin(dir, label, pids) do
+    refuse_without_eprof!()
+
     path = Path.join([dir, "profile", "profile-" <> slug(label) <> ".txt"])
     File.mkdir_p!(Path.dirname(path))
     {:ok, table} = File.open(path, [:write, :utf8])
@@ -61,6 +69,18 @@ defmodule Monty.Studio.Profile do
     start(table)
     :eprof.start_profiling(pids)
     %{table: table, path: path}
+  end
+
+  # A build that has no `tools` has no `:eprof`, and a run asked to profile there
+  # is owed the reason rather than an undefined-function crash at its first phase.
+  defp refuse_without_eprof! do
+    if Code.ensure_loaded?(:eprof) do
+      :ok
+    else
+      raise "profiling needs OTP's `tools` application, which this build does not " <>
+              "carry: `--profile` is for a development build, where `tools` ships " <>
+              "with Erlang."
+    end
   end
 
   @doc """
