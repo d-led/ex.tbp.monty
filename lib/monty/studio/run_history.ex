@@ -29,10 +29,6 @@ defmodule Monty.Studio.RunHistory do
   # one of them, read as text and decoded here — see `pictures_less/1`.
   @without_log Run.__schema__(:fields) -- [:timeline, :log]
 
-  # The adapters whose transcripts are appended to rather than rewritten: one
-  # sends the batch to a `jsonb` column, the other concatenates the text.
-  @appending [Ecto.Adapters.Postgres, Ecto.Adapters.SQLite3]
-
   # What a table draws. Neither the pictures nor the transcript: a row of a list
   # says which run it is, how it ended and what it cost, and 50 of them carrying
   # a log each is 50 transcripts nobody reads to render one page.
@@ -264,100 +260,17 @@ defmodule Monty.Studio.RunHistory do
   # that exists — has no `||` over a `jsonb` column, so the row is rewritten and
   # the whole transcript has to travel with the batch.
   #
-  # Which adapters can append without the caller handing over what the row already
-  # holds: Postgres, whose columns are `jsonb` and can be concatenated, and SQLite,
-  # which has no such type but stores the same document as text (`append_text/5`).
-  #
-  # `:append` says which of the two paths a write takes. Nothing sets it but a
-  # test: the rewrite is the path an adapter with neither takes, and asking a test
+  # `:append` says which of the two this write is. Nothing sets it but a test: the
+  # rewrite is the path a desktop user's run takes, and asking a Postgres test
   # database to take it is the only way to have it tested at all.
   defp appendable?(opts) do
     case Keyword.fetch(opts, :append) do
       {:ok, append?} -> append?
-      :error -> ExTbpMonty.Database.repo_module().__adapter__() in @appending
+      :error -> ExTbpMonty.Database.repo_module().__adapter__() == Ecto.Adapters.Postgres
     end
   end
 
-  defp append_steps(%Run{} = run, new_log, new_timeline, stepped, opts) do
-    case ExTbpMonty.Database.repo_module().__adapter__() do
-      Ecto.Adapters.Postgres -> append_jsonb(run, new_log, new_timeline, stepped, opts)
-      _text -> append_text(run, new_log, new_timeline, stepped, opts)
-    end
-  end
-
-  # What a boundary costs on an adapter whose JSON value is text: the batch is
-  # appended by dropping the row's closing bracket and the batch's opening one, so
-  # Elixir sends the episode and never the run. Measured on 2026-12-14, a SQLite
-  # boundary that rewrote the row took 84 ms at 8 000 steps and 2 506 ms at 56 000
-  # — the value encoded, copied and written whole, every episode (`docs/speed.md`).
-  defp append_text(%Run{id: id}, new_log, new_timeline, stepped, opts) do
-    log = appended(:log, Jason.encode!(new_log))
-    added = length(new_log)
-    episodes = episodes_done(stepped.episodes_done, new_log)
-    now = DateTime.utc_now()
-
-    # The pictures are left alone the same way they are on Postgres: the column is
-    # not named at all. A boundary passes `timeline: :skip`, and `store/3` is the
-    # one write that carries them.
-    statement =
-      if Keyword.get(opts, :timeline, :write) == :skip do
-        from(run in Run,
-          where: run.id == ^id,
-          update: [
-            set: [
-              log: ^log,
-              steps_done: fragment("coalesce(steps_done, 0) + ?", ^added),
-              episodes_done: fragment("max(coalesce(episodes_done, 0), ?)", ^episodes),
-              updated_at: ^now
-            ]
-          ]
-        )
-      else
-        pictures = appended(:timeline, Jason.encode!(new_timeline))
-
-        from(run in Run,
-          where: run.id == ^id,
-          update: [
-            set: [
-              log: ^log,
-              steps_done: fragment("coalesce(steps_done, 0) + ?", ^added),
-              episodes_done: fragment("max(coalesce(episodes_done, 0), ?)", ^episodes),
-              timeline: ^pictures,
-              updated_at: ^now
-            ]
-          ]
-        )
-      end
-
-    _ = Repo.update_all(statement, [], timeout: Monty.Studio.Settings.get("db_write_timeout_ms"))
-
-    {:ok, stepped}
-  end
-
-  # One JSON document appended to another in a column that holds it as text: the
-  # closing bracket comes off what the row has, the opening one off the batch, and
-  # the comma between them is the comma an array needs. Without it the value is
-  # `[{a}{b}]`, which is not JSON at all — measured on a SQLite file, 2026-12-14.
-  defp appended(column, batch) do
-    dynamic(
-      [run],
-      fragment(
-        """
-        case when ? is null or ? = '' or ? = '[]' then ?
-             else substr(?, 1, length(?) - 1) || ',' || substr(?, 2) end
-        """,
-        field(run, ^column),
-        field(run, ^column),
-        field(run, ^column),
-        ^batch,
-        field(run, ^column),
-        field(run, ^column),
-        ^batch
-      )
-    )
-  end
-
-  defp append_jsonb(%Run{id: id}, new_log, new_timeline, stepped, opts) do
+  defp append_steps(%Run{id: id}, new_log, new_timeline, stepped, opts) do
     log = Jason.encode!(new_log)
     timeline = Jason.encode!(new_timeline)
     now = DateTime.utc_now()
