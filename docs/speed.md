@@ -938,38 +938,51 @@ answers to everything beside it.
 ## The record write grows with the run
 
 A boundary is not free, and the part that grows is the transcript. On SQLite the
-row is written whole — the adapter has no `||` over a JSON value — so every
-episode rewrites every step the run has taken. Measured on this box (Apple M2,
-16 GB, macOS) over a `dogs/surf_unsupervised` training run, by the boundary's own
-`transcript` part, at eight thousand steps an episode:
+row used to be written whole — the adapter has no `||` over a JSON value — so
+every episode rewrote every step the run had taken. Measured on this box (Apple
+M2, 16 GB, macOS) over a `dogs/surf_unsupervised` training run, by the boundary's
+own `transcript` part, at eight thousand steps an episode:
 
-| boundary | steps in the row | transcript |
-| -------- | ---------------- | ---------- |
-| 1        | 8 000            | 84 ms      |
-| 2        | 16 000           | 621 ms     |
-| 3        | 24 000           | 859 ms     |
-| 4        | 32 000           | 1 253 ms   |
-| 5        | 40 000           | 1 475 ms   |
-| 6        | 48 000           | 3 338 ms   |
-| 7        | 56 000           | 2 506 ms   |
+| boundary | steps in the row | transcript (row rewritten) |
+| -------- | ---------------- | -------------------------- |
+| 1        | 8 000            | 84 ms                      |
+| 2        | 16 000           | 621 ms                     |
+| 3        | 24 000           | 859 ms                     |
+| 4        | 32 000           | 1 253 ms                   |
+| 5        | 40 000           | 1 475 ms                   |
+| 6        | 48 000           | 3 338 ms                   |
+| 7        | 56 000           | 2 506 ms                   |
 
-Linear in the transcript at each boundary and quadratic over the run, which is
-why a fifty-episode run is not fifty times one episode: the last boundaries carry
-the whole transcript, the development database reaches gigabytes
-(`ex_tbp_monty.db` was 2.7 GB after nine such runs), and each write allocates a
-copy of the transcript beside the copy the record already holds. `MIX_ENV=test
-mix run /tmp/probe_checkpoint.exs 72000` measures the same write on its own:
-35 MB of JSON took 14 s in a fresh database. The fix is not a bigger timeout —
-it is a row per step rather than a list per run; until then this is the cost of
-recording a long run.
+Linear in the transcript at each boundary and quadratic over the run, which is why
+a fifty-episode run is not fifty times one episode: the last boundaries carry the
+whole transcript, the development database reaches gigabytes
+(`ex_tbp_monty.db` was 2.7 GB after nine such runs), and each write allocated a
+copy of the transcript beside the copy the record already held.
+
+SQLite now appends to the column the way Postgres always did: the document is
+text, so a boundary drops the row's closing bracket and the batch's opening one
+(`RunHistory.append_text/5`) and sends the episode instead of the run. Measured
+with `MIX_ENV=test MONTY_DB=sqlite mix run scripts/probe_boundary_checkpoint.exs
+<steps>` — one episode of eight thousand steps written onto a row that already
+holds them:
+
+| the row already holds | one boundary |
+| --------------------- | ------------ |
+| 8 000 steps           | 413 ms       |
+| 64 000 steps          | 778 ms       |
+
+What still grows is the value SQLite writes inside the file, not what Elixir
+encodes and copies, so a boundary is under a second everywhere instead of minutes
+at the end of a run. A row per step would flatten it further and is not what the
+record is; this is the shape it has.
 
 Two runs of this config also stopped making progress at a boundary with the
 database unlocked, the WAL not growing and every Erlang thread waiting, while a
 sample of the VM showed MuJoCo's own renderer (`renderGeom` in `libmujoco`) busy
 on a Metal queue and the node repeatedly crossing
 `system_memory_high_watermark`. That is a machine at the edge of its memory with
-a renderer in the same process, not a lock — and the numbers above are what
-makes the transcript the first thing to stop rewriting.
+a renderer in the same process, not a lock — and the numbers above are what makes
+the transcript the first thing to stop rewriting.
 
 ## Acceptance for any speed change
 
