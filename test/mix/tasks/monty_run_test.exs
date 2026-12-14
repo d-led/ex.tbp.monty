@@ -125,6 +125,25 @@ defmodule Mix.Tasks.Monty.RunTest do
       assert output =~ "recorded as run #{run.id}"
     end
 
+    test "a boundary names each part as it starts, so a part that never answers says which" do
+      # A boundary that parked left the log ending on the part *before* the slow
+      # one, and the summed `boundary:` line is the one thing a park does not
+      # write. Every part therefore says its name before it runs, in the order it
+      # runs.
+      output =
+        run_and_capture([
+          "base_config_10distinctobj_dist_agent",
+          "--steps",
+          "1",
+          "--episodes",
+          "1"
+        ])
+
+      parts = Regex.scan(~r/boundary: (\w+) …/, output, capture: :all_but_first)
+
+      assert List.flatten(parts) == ["statistics", "answer", "memory", "world", "transcript"]
+    end
+
     # The record's own log, at the path a page-started run writes it to: the
     # folder, the file in it, and the row pointing at both — one boundary
     # sequence for the two ways a run starts (`Monty.Studio.Jobs.Run.begin/1`).

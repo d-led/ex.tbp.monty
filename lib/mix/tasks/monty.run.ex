@@ -444,7 +444,7 @@ defmodule Mix.Tasks.Monty.Run do
     # on the way into the memory, so an episode logged afterwards would look
     # confused about the object it just recognised.
     {parts, logging} =
-      timed(parts, "statistics", fn -> report(logging, last_run, history, opts) end)
+      timed(parts, "statistics", opts, fn -> report(logging, last_run, history, opts) end)
 
     # The class states the episode's answer before it is written, and writing it
     # is what `next_memories/3` does. This task's `post_episode` callback reads
@@ -452,7 +452,7 @@ defmodule Mix.Tasks.Monty.Run do
     # (`Summary.accrue/2`, folded a step at a time) — so there is no list of them
     # to hand over.
     {parts, state} =
-      timed(parts, "answer", fn ->
+      timed(parts, "answer", opts, fn ->
         experiment.post_episode(%{run: last_run}, :finished, [], episode_callbacks())
       end)
 
@@ -463,7 +463,9 @@ defmodule Mix.Tasks.Monty.Run do
     note(history, say_outcome(conclusion), opts)
 
     {parts, carried} =
-      timed(parts, "memory", fn -> learned_from(last_run, carried, scope, not new_model?) end)
+      timed(parts, "memory", opts, fn ->
+        learned_from(last_run, carried, scope, not new_model?)
+      end)
 
     # A training episode has nothing to recognise, so what it has to show for
     # itself is what the phase has built so far.
@@ -473,11 +475,11 @@ defmodule Mix.Tasks.Monty.Run do
 
     # The episode's world is done; its model is not (a phase holds one,
     # `Run.start/2` reuses it, and `stop/1` would take it down with the world).
-    {parts, :ok} = timed(parts, "world", fn -> Monty.Studio.Run.stop_world(last_run) end)
+    {parts, :ok} = timed(parts, "world", opts, fn -> Monty.Studio.Run.stop_world(last_run) end)
 
     # The episode is what a run has to show for itself: the steps of an episode
     # are worth one write, and the record is the checkpoint, not the transcript.
-    {parts, written} = timed(parts, "transcript", fn -> checkpoint(history) end)
+    {parts, written} = timed(parts, "transcript", opts, fn -> checkpoint(history) end)
 
     run_state = %{
       run_state
@@ -496,7 +498,15 @@ defmodule Mix.Tasks.Monty.Run do
   end
 
   # One part of a boundary: what it answered, and what it cost.
-  defp timed(parts, label, fun) do
+  #
+  # The part is named as it starts as well as in the line that sums the boundary,
+  # because a part that never answers leaves that line unwritten: a parked run
+  # whose log ends at the part before the slow one says nothing about where it is,
+  # and a wedged run and a slow one look alike from outside until the name of the
+  # part in flight is the last thing printed.
+  defp timed(parts, label, opts, fun) do
+    unless opts[:quiet], do: Mix.shell().info("  boundary: #{label} …")
+
     {micros, answer} = :timer.tc(fun)
     {[{label, micros} | parts], answer}
   end

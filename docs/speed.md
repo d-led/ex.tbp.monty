@@ -887,6 +887,13 @@ Two changes, and the boundary line that showed they worked:
 - `mix monty.run` prints `footprint: <mb> MB here, <mb> MB transcript` after
   every episode, so the next run that grows says so where it happens.
 
+With both in place the same training run reads as a sawtooth that comes back
+down: 23, 47, 82, 118, 478, 169, 688, 244 MB at its first eight boundaries on
+this box, the seventh marked higher than the eighth because each reading is taken
+before its own collect, and the VM's resident size a minute into the ninth
+episode was 118 MB. The transcript beside it rises with the run on purpose — it
+is the record — so the number that has to settle is the heap, not the pair.
+
 The rules this leaves, for anything added to a run's path: append once a
 boundary, never once a step; and never judge a run's memory by one `ps` — read
 its footprint at four boundaries, which is what tells a sawtooth from a leak.
