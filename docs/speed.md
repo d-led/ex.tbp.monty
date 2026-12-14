@@ -961,20 +961,22 @@ copy of the transcript beside the copy the record already held.
 
 SQLite now appends to the column the way Postgres always did: the document is
 text, so a boundary drops the row's closing bracket and the batch's opening one
-(`RunHistory.append_text/5`) and sends the episode instead of the run. Measured
-with `MIX_ENV=test MONTY_DB=sqlite mix run scripts/probe_boundary_checkpoint.exs
-<steps>` — one episode of eight thousand steps written onto a row that already
-holds them:
+and puts the comma back between them (`RunHistory.append_text/5`) — it sends the
+episode instead of the run. Measured with `MIX_ENV=test mix run
+scripts/probe_boundary_checkpoint.exs <steps>`, which starts the desktop adapter
+on a file of its own and writes one episode of eight thousand steps onto a row
+that already holds them:
 
 | the row already holds | one boundary |
 | --------------------- | ------------ |
-| 8 000 steps           | 413 ms       |
-| 64 000 steps          | 778 ms       |
+| 8 000 steps           | 104 ms       |
+| 64 000 steps          | 251 ms       |
+| 240 000 steps         | 669 ms       |
 
 What still grows is the value SQLite writes inside the file, not what Elixir
-encodes and copies, so a boundary is under a second everywhere instead of minutes
-at the end of a run. A row per step would flatten it further and is not what the
-record is; this is the shape it has.
+encodes and copies. A fifty-episode run of this experiment settles at about four
+hundred thousand steps; the last boundary of it is under a second, where the
+rewrite it replaced took minutes by then.
 
 Two runs of this config also stopped making progress at a boundary with the
 database unlocked, the WAL not growing and every Erlang thread waiting, while a

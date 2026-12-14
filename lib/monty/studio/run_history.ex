@@ -335,14 +335,16 @@ defmodule Monty.Studio.RunHistory do
   end
 
   # One JSON document appended to another in a column that holds it as text: the
-  # closing bracket comes off what the row has, the opening one off the batch.
+  # closing bracket comes off what the row has, the opening one off the batch, and
+  # the comma between them is the comma an array needs. Without it the value is
+  # `[{a}{b}]`, which is not JSON at all — measured on a SQLite file, 2026-12-14.
   defp appended(column, batch) do
     dynamic(
       [run],
       fragment(
         """
         case when ? is null or ? = '' or ? = '[]' then ?
-             else substr(?, 1, length(?) - 1) || substr(?, 2) end
+             else substr(?, 1, length(?) - 1) || ',' || substr(?, 2) end
         """,
         field(run, ^column),
         field(run, ^column),

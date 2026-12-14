@@ -559,6 +559,31 @@ defmodule Monty.Studio.RunHistoryTest do
       assert RunHistory.get(run.id).steps_done == 3
     end
 
+    test "a boundary appends to the transcript instead of rewriting it" do
+      # The column holds one JSON document, so a boundary's batch goes on the end
+      # of the one the row has: on SQLite that is the row's closing bracket and
+      # the batch's opening one, and on Postgres a `||`. What a page reads back is
+      # the run as it happened, and the counters are the row's own.
+      {:ok, run} = RunHistory.start(@attributes)
+
+      {:ok, _} =
+        RunHistory.checkpoint_steps(
+          run,
+          [%{"step" => 0, "episode" => 0}, %{"step" => 1, "episode" => 0}],
+          [],
+          timeline: :skip
+        )
+
+      {:ok, _} =
+        RunHistory.checkpoint_steps(run, [%{"step" => 2, "episode" => 0}], [], timeline: :skip)
+
+      written = RunHistory.get(run.id)
+
+      assert Enum.map(written.log, & &1["step"]) == [0, 1, 2]
+      assert written.steps_done == 3
+      assert written.episodes_done == 1
+    end
+
     test "a boundary on an adapter that cannot append leaves the pictures where they were" do
       # The pictures are the row's bulk — 42 MB by the end of a five-thousand-step
       # run — and a boundary is not where they are written: `store/3` is, once.
