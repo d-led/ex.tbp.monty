@@ -107,6 +107,19 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToObserveGoalTest do
       assert policy.is_jumping
     end
 
+    test "it normalizes a surface normal that is not unit length" do
+      # The normal states a direction, not a distance: scaling it must not move
+      # where the agent is stood off to.
+      scaled = goal_at([-0.5, 0.0, 0.0], [3.0, 0.0, 0.0])
+
+      {%MotorPolicyResult{actions: [%SetAgentPose{location: location} | _]}, _policy} =
+        step(policy(), goal: scaled)
+
+      assert_in_delta Enum.at(location, 0), -0.47, 1.0e-12
+      assert_in_delta Enum.at(location, 1), 0.0, 1.0e-12
+      assert_in_delta Enum.at(location, 2), 0.0, 1.0e-12
+    end
+
     test "it remembers the way back, before it moves" do
       {_result, policy} = step(policy(), state: state([0.4, 0.5, 0.6]))
 
@@ -229,7 +242,8 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToObserveGoalTest do
         expected_location =
           Enum.zip_with(location, normal, fn at, axis -> at + 1.5 * 0.02 * axis end)
 
-        assert %SetAgentPose{location: ^expected_location} = set_pose
+        assert %SetAgentPose{location: location_now} = set_pose
+        assert_vector(location_now, expected_location)
 
         # The body's forward axis is its own −z; on the far side of the goal it
         # points into the surface, opposite the normal.

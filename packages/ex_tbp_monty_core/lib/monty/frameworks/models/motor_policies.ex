@@ -110,7 +110,8 @@ defmodule Monty.Frameworks.Models.MotorPolicies do
   A goal without pose vectors is a `KeyError` and pose vectors that are not a
   `SurfaceNormal` are an `ArgumentError`, as Monty's `KeyError`/`TypeError` pair
   say: a jump needs to know which way the surface faces, and nothing else says
-  it.
+  it. The normal is normalized first, because it names a direction and scaling
+  it must not change where the agent is stood off to.
   """
   @spec derive_set_agent_pose_for_jump_from_goal(
           Monty.Cmp.Goal.t(),
@@ -124,7 +125,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies do
           raise KeyError, "Goal for jump must contain pose vectors"
 
         {:ok, %Monty.Geometry.SurfaceNormal{value: value}} ->
-          value
+          Monty.Frameworks.Utils.SpatialArithmetics.normalize(value)
 
         {:ok, _other} ->
           raise ArgumentError, "Pose vectors must contain a SurfaceNormal"
