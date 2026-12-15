@@ -32,6 +32,7 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphMemory do
 
   require Logger
 
+  alias ExTbpMonty.Core.MissingValue
   alias Monty.Frameworks.Models.ObjectModel
   alias Monty.Frameworks.Models.ObjectModel.GraphObjectModel
   alias Monty.Frameworks.Utils.SpatialArithmetics
@@ -417,7 +418,7 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphMemory do
   # A missing value is the IEEE quiet NaN, byte for byte. It is written as bits
   # rather than as a float because Erlang has no NaN: the pattern is not a value
   # the syntax can build, only bytes a kernel can read.
-  @missing <<0x7FF8_0000_0000_0000::little-64>>
+  @missing MissingValue.bytes()
 
   def flatten_rows([first | _rest] = rows) do
     width = length(first)

@@ -27,6 +27,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceSlopeTracker do
   """
 
   alias ExTbpMonty.Core.MatcherNif
+  alias ExTbpMonty.Core.MissingValue
   alias Monty.Frameworks.Models.EvidenceMatching.EvidenceSlopeTracker.HypothesesSelection
   alias Monty.Frameworks.Models.EvidenceMatching.Hypotheses
 
@@ -34,8 +35,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceSlopeTracker do
   @default_min_age 5
 
   # Erlang has no NaN, so this is the one way to write the value both sides
-  # agree means "no observation at this slot".
-  @not_a_number MatcherNif.not_a_number()
+  # agree means "no observation at this slot". Read from a pure module because
+  # the NIF module cannot load until its native library is built.
+  @not_a_number MissingValue.bytes()
 
   @enforce_keys [:window_size, :min_age]
   defstruct window_size: @default_window_size,

@@ -24,6 +24,8 @@ defmodule ExTbpMonty.Core.MatcherNif do
 
   use Rustler, otp_app: :ex_tbp_monty_core, crate: "matcher_nif"
 
+  alias ExTbpMonty.Core.MissingValue
+
   @doc """
   Whether this VM built and loaded the native kernels, and the configuration has
   not turned them off.
@@ -50,7 +52,7 @@ defmodule ExTbpMonty.Core.MatcherNif do
   with no feature, a comparison that produced nothing, evidence there is none of.
   """
   @spec not_a_number() :: binary()
-  def not_a_number, do: <<0x7FF8_0000_0000_0000::little-64>>
+  def not_a_number, do: MissingValue.bytes()
 
   @doc """
   A kernel's answers as Elixir values: a NaN is `nil`.
