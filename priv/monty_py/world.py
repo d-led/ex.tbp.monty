@@ -659,6 +659,9 @@ class MuJoCoSimulator:
     def _recompile(self) -> None:
         """Recompiles the model, keeping its state, and drops the renderers."""
         self.model, self.data = self.spec.recompile(self.model, self.data)
+        # The rendering has to be reconfigured and the renderers have to be
+        # recreated when the model is updated.
+        self._configure_rendering()
         self._close_renderers()
         # So every object starts where it was put, rather than where the last
         # step left it.
@@ -691,6 +694,14 @@ class MuJoCoSimulator:
         # Habitat's *result*, which also avoids near clipping at a 0.01 znear.
         self.spec.visual.map.znear = 0.005
         self.spec.visual.map.zfar = 500.0
+
+    def _configure_rendering(self) -> None:
+        # Disable shadow maps to speed up software rendering. We don't need
+        # them with the YCB set, as the object textures already contain
+        # shadows in the image.
+        self.model.vis.quality.shadowsize = 0
+        # Disable multi-sample antialiasing on the offscreen buffer.
+        self.model.vis.quality.offsamples = 0
 
     def _configure_lights(self) -> None:
         """Recreates the lighting Habitat gave us: front-lit, ambient behind."""

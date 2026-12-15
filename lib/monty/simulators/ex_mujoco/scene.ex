@@ -8,7 +8,8 @@ defmodule Monty.Simulators.ExMujoco.Scene do
   model — and it is the same scene: the same bodies, the same joints in the same
   order, the same cameras with the same field of view, and the same numbers for
   the scene itself (gravity, the offscreen buffer's size, the depth mapping's
-  near and far, the headlight).
+  near and far, the headlight, and the rendering quality Monty sets on the
+  compiled model: no shadow map and no multisampling).
 
   What a scene holds: for each agent a body with a free joint and a sensor body
   hinged inside it with one camera per sensor, then the objects — a primitive
@@ -147,6 +148,7 @@ defmodule Monty.Simulators.ExMujoco.Scene do
       <visual>
         <global offwidth="#{width}" offheight="#{height}"/>
         <map znear="0.005" zfar="500"/>
+        <quality shadowsize="0" offsamples="0"/>
         <headlight ambient="0.5 0.5 0.5" diffuse="0 0 0" specular="0 0 0"/>
       </visual>
     """

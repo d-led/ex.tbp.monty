@@ -66,6 +66,12 @@ defmodule Monty.Simulators.ExMujoco.SceneTest do
 
       assert xml =~ ~s(offwidth="64")
     end
+
+    test "shadow maps and MSAA are off, as Monty's MuJoCo world sets them" do
+      %{xml: xml} = Scene.build(%{"agents" => agents()})
+
+      assert xml =~ ~s(<quality shadowsize="0" offsamples="0"/>)
+    end
   end
 
   describe "an agent" do
