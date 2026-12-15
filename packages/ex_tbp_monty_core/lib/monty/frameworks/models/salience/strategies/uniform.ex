@@ -20,6 +20,6 @@ defmodule Monty.Frameworks.Models.Salience.Strategies.Uniform do
 
   @impl true
   def call(%__MODULE__{}, _ctx, _rgba, depth) do
-    Enum.map(depth, fn row -> Enum.map(row, fn _pixel_depth -> 1.0 end) end)
+    for row <- depth, do: List.duplicate(1.0, length(row))
   end
 end

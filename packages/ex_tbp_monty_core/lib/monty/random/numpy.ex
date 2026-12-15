@@ -73,10 +73,8 @@ defmodule Monty.Random.Numpy do
   @doc "A float drawn uniformly from `[0, 1)`: numpy's `random_sample`, and `rand`."
   @spec random_sample(t()) :: {float(), t()}
   def random_sample(%__MODULE__{} = state) do
-    {high, state} = next_uint32(state)
-    {low, state} = next_uint32(state)
-
-    {((high >>> 5) * @word_to_double_high + (low >>> 6)) / @double_scale, state}
+    {draw, key, pos} = random_sample_words(state.key, state.pos)
+    {draw, %{state | key: key, pos: pos}}
   end
 
   @doc "A float drawn uniformly from `[low, high)`: numpy's `uniform`."
@@ -156,7 +154,48 @@ defmodule Monty.Random.Numpy do
   end
 
   def normals(%__MODULE__{} = state, count, loc, scale) do
-    Enum.map_reduce(1..count, state, fn _draw, state -> normal(state, loc, scale) end)
+    {draws, key, pos, has_gauss, gauss} =
+      normals_scalar(state.key, state.pos, state.has_gauss, state.gauss, count, loc, scale, [])
+
+    {Enum.reverse(draws),
+     %__MODULE__{state | key: key, pos: pos, has_gauss: has_gauss, gauss: gauss}}
+  end
+
+  # NumPy draws a normal a pair at a time and keeps the second value of the
+  # pair; thousands of draws a step here thread the generator's words through
+  # this loop, so the struct is written once at the end rather than per word.
+  defp normals_scalar(key, pos, has_gauss, gauss, 0, _loc, _scale, draws),
+    do: {draws, key, pos, has_gauss, gauss}
+
+  defp normals_scalar(key, pos, true, gauss, count, loc, scale, draws) do
+    normals_scalar(
+      key,
+      pos,
+      false,
+      0.0,
+      count - 1,
+      loc,
+      scale,
+      [loc + scale * gauss | draws]
+    )
+  end
+
+  defp normals_scalar(key, pos, false, _gauss, count, loc, scale, draws) do
+    {u1, key, pos} = random_sample_words(key, pos)
+    {u2, key, pos} = random_sample_words(key, pos)
+
+    x1 = 2.0 * u1 - 1.0
+    x2 = 2.0 * u2 - 1.0
+    r2 = x1 * x1 + x2 * x2
+
+    if r2 >= 1.0 or r2 == 0.0 do
+      normals_scalar(key, pos, false, 0.0, count, loc, scale, draws)
+    else
+      factor = :math.sqrt(-2.0 * :math.log(r2) / r2)
+      value = loc + scale * (factor * x2)
+
+      normals_scalar(key, pos, true, factor * x1, count - 1, loc, scale, [value | draws])
+    end
   end
 
   # -- the Mersenne Twister -------------------------------------------------
@@ -198,12 +237,25 @@ defmodule Monty.Random.Numpy do
     {word, word}
   end
 
-  defp next_uint32(%__MODULE__{key: key, pos: @n} = state) do
-    next_uint32(%{state | key: twist(key), pos: 0})
+  defp next_uint32(%__MODULE__{} = state) do
+    {word, key, pos} = tempered_word(state.key, state.pos)
+    {word, %{state | key: key, pos: pos}}
   end
 
-  defp next_uint32(%__MODULE__{key: key, pos: pos} = state) do
-    {temper(elem(key, pos)), %{state | pos: pos + 1}}
+  defp random_sample_words(key, pos) do
+    {high, key, pos} = tempered_word(key, pos)
+    {low, key, pos} = tempered_word(key, pos)
+
+    {((high >>> 5) * @word_to_double_high + (low >>> 6)) / @double_scale, key, pos}
+  end
+
+  defp tempered_word(key, @n) do
+    key = twist(key)
+    {temper(elem(key, 0)), key, 1}
+  end
+
+  defp tempered_word(key, pos) do
+    {temper(elem(key, pos)), key, pos + 1}
   end
 
   # The whole block at once, in one pass. NumPy twists in place, so a word is
@@ -253,11 +305,10 @@ defmodule Monty.Random.Numpy do
   end
 
   defp temper(word) do
-    word
-    |> bxor(word >>> 11)
-    |> then(&bxor(&1, &1 <<< 7 &&& 0x9D2C5680))
-    |> then(&bxor(&1, &1 <<< 15 &&& 0xEFC60000))
-    |> then(&bxor(&1, &1 >>> 18))
+    word = bxor(word, word >>> 11)
+    word = bxor(word, word <<< 7 &&& 0x9D2C5680)
+    word = bxor(word, word <<< 15 &&& 0xEFC60000)
+    bxor(word, word >>> 18)
   end
 
   # Marsaglia's polar method: a point in the unit disc, and the factor that turns

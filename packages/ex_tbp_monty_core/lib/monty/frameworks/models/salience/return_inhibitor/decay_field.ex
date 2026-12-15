@@ -55,7 +55,7 @@ defmodule Monty.Frameworks.Models.Salience.ReturnInhibitor.DecayField do
 
   @doc "How strongly the field argues against each point; zero when it is empty."
   @spec weights(t(), [[float()]]) :: [float()]
-  def weights(%__MODULE__{kernels: []}, points), do: Enum.map(points, fn _point -> 0.0 end)
+  def weights(%__MODULE__{kernels: []}, points), do: List.duplicate(0.0, length(points))
 
   def weights(%__MODULE__{} = field, points) do
     if SalienceNif.loaded?(),
@@ -79,12 +79,14 @@ defmodule Monty.Frameworks.Models.Salience.ReturnInhibitor.DecayField do
         time = DecayKernel.time_weight(kernel)
         half_life = DecayKernel.half_life(kernel.tau_s)
 
-        <<ox::float-little-64, oy::float-little-64, oz::float-little-64,
-          time::float-little-64, half_life::float-little-64>> <> cutoff(kernel)
+        <<ox::float-little-64, oy::float-little-64, oz::float-little-64, time::float-little-64,
+          half_life::float-little-64>> <> cutoff(kernel)
       end
 
     flat_points =
-      for [x, y, z] <- points, into: <<>>, do: <<x::float-little-64, y::float-little-64, z::float-little-64>>
+      for [x, y, z] <- points,
+          into: <<>>,
+          do: <<x::float-little-64, y::float-little-64, z::float-little-64>>
 
     SalienceNif.inhibition_weights(kernels, flat_points, count)
     |> then(fn raw -> for <<weight::float-little-64 <- raw>>, do: weight end)

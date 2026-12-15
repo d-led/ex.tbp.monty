@@ -370,8 +370,13 @@ defmodule Monty.Frameworks.Models.Salience.SensorModule.SalienceSM do
     # so the two halves of a step share no input but the observation: the
     # segmenter runs while the map is being computed. Both are pure — only the
     # dither draws from the episode's stream, and it stays in this process — so
-    # the step's numbers do not depend on who finishes first.
-    segmentation_task = Task.async(fn -> segment(sm, ctx, observation) end)
+    # the step's numbers do not depend on who finishes first. A module with no
+    # segmenter has nothing to run: spawning a task only to answer `nil` copies
+    # the whole observation into another process, which is the largest part of a
+    # view finder's step when it proposes goals and no region.
+    segmentation_task =
+      if sm.segmentation_strategy,
+        do: Task.async(fn -> segment(sm, ctx, observation) end)
 
     salience_map = score(sm, ctx, observation)
     view = OnObjectObservation.from(observation, salience_map)
@@ -379,8 +384,13 @@ defmodule Monty.Frameworks.Models.Salience.SensorModule.SalienceSM do
     salience = weight_salience(ctx, sm.sensor_module_id, view.salience, inhibition)
     goals = goals_for(sm, view.locations, salience)
 
+    segmentation =
+      if segmentation_task,
+        do: Task.await(segmentation_task, :infinity),
+        else: segment(sm, ctx, observation)
+
     {region, segmentation, segmentation_map} =
-      sm |> segmentation_bound(view, Task.await(segmentation_task, :infinity))
+      sm |> segmentation_bound(view, segmentation)
 
     telemetry =
       sm.telemetry
@@ -451,10 +461,19 @@ defmodule Monty.Frameworks.Models.Salience.SensorModule.SalienceSM do
   @spec weight_salience(map(), String.t(), [number()], [number()]) :: [float()]
   def weight_salience(ctx, sensor_module_id, salience, inhibition) do
     salience
-    |> Enum.zip_with(inhibition, fn score, weight -> score - @decay_factor * weight end)
+    |> subtract_inhibition(inhibition)
     |> dither(ctx, sensor_module_id)
     |> normalize_salience()
   end
+
+  # The salience map is one value per on-object pixel, thousands of them a step,
+  # and `Enum.zip_with/3` and the multi-enumerable `Enum.zip_with/2` built a
+  # list per element for that. A direct walk answers the same pairs, stopping at
+  # the shorter list as zipping does.
+  defp subtract_inhibition([score | scores], [weight | weights]),
+    do: [score - @decay_factor * weight | subtract_inhibition(scores, weights)]
+
+  defp subtract_inhibition(_scores, _inhibition), do: []
 
   defp dither([], _ctx, _id), do: []
 
@@ -464,8 +483,13 @@ defmodule Monty.Frameworks.Models.Salience.SensorModule.SalienceSM do
   defp dither(scores, ctx, _sensor_module_id) do
     noise = Stream.normals(ctx.rng, length(scores), 0.0, @randomness_factor)
 
-    Enum.zip_with([scores, noise], fn [score, amount] -> score + amount end)
+    add_noise(scores, noise)
   end
+
+  defp add_noise([score | scores], [amount | noise]),
+    do: [score + amount | add_noise(scores, noise)]
+
+  defp add_noise(_scores, _noise), do: []
 
   @doc """
   The 3D locations of the segmented region that are on the object.
@@ -514,17 +538,25 @@ defmodule Monty.Frameworks.Models.Salience.SensorModule.SalienceSM do
   # facts at the output. A view carries a goal per on-object pixel, so a call
   # and a validation per goal was most of a salience step.
   defp goals_for(%__MODULE__{} = sm, locations, salience) do
-    Enum.zip_with([locations, salience], fn [location, confidence] ->
+    sender_id = to_string(sm.sensor_module_id)
+    goals(locations, salience, sender_id)
+  end
+
+  defp goals([location | locations], [confidence | salience], sender_id) do
+    [
       %Goal{
         location: location,
         confidence: confidence,
         pass_message: false,
         process_features_in_lm: false,
-        sender_id: to_string(sm.sensor_module_id),
+        sender_id: sender_id,
         sender_type: :sm
       }
-    end)
+      | goals(locations, salience, sender_id)
+    ]
   end
+
+  defp goals(_locations, _salience, _sender_id), do: []
 
   # A segmentation is optional: without one the module says where to look and not
   # how much of the surface to attend to, which is what Monty's does without a
