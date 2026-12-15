@@ -58,6 +58,44 @@ defmodule Monty.Runtime.SensorModuleServer do
     GenServer.call(server, {:step, observation, agent_state, ctx, motor_only?}, :infinity)
   end
 
+  @doc """
+  Sends one step request and returns before the module answers.
+
+  The request goes straight from the caller's mailbox to the module's, with no
+  process in between, so a concurrent round pays one copy of the observation
+  per sensor instead of a copy into a worker and then into the module. Await it
+  with `await_step/2`.
+  """
+  @spec request_step(server(), map(), map(), Monty.Context.t(), boolean()) ::
+          :gen_server.request_id()
+  def request_step(server, observation, agent_state, ctx, motor_only? \\ false) do
+    :gen_server.send_request(server, {:step, observation, agent_state, ctx, motor_only?})
+  end
+
+  @doc """
+  Waits for the answer to `request_step/5`.
+
+  A module that is gone, shutting down, or slower than the deadline answers
+  `:timed_out`, which is how the step records it — the same answer as a
+  request that never had a process to run in. A module that crashed takes the
+  caller down with `{:request_crashed, reason}`: a bug is not a missing
+  contribution. On timeout the request is abandoned, so a late reply cannot
+  arrive in the caller's mailbox.
+  """
+  @spec await_step(:gen_server.request_id(), timeout()) :: {:ok, Message.t() | nil} | :timed_out
+  def await_step(request, timeout) do
+    case :gen_server.receive_response(request, timeout) do
+      {:reply, percept} -> {:ok, percept}
+      :timeout -> :timed_out
+      {:error, {reason, _server}} -> missing_or_crashed(reason)
+    end
+  end
+
+  defp missing_or_crashed(reason) when reason in [:noproc, :normal, :shutdown], do: :timed_out
+  defp missing_or_crashed({:shutdown, _details}), do: :timed_out
+  defp missing_or_crashed({:noproc, _details}), do: :timed_out
+  defp missing_or_crashed(reason), do: exit({:request_crashed, reason})
+
   @spec propose_goals(server()) :: [Goal.t()]
   def propose_goals(server), do: GenServer.call(server, :propose_goals, :infinity)
 

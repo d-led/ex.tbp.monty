@@ -130,16 +130,18 @@ defmodule Monty.Runtime.Step.State do
   `ex_mujoco`, 8 episodes of 32 steps, two pairs) — one of its two sensors reads
   the view finder and costs nothing, so the round bought a task and no work.
 
-  A round is never taken over a sensor that draws, whichever mode is named: the
-  draws would come out in the order the scheduler reached them, which is a
-  different episode and not a faster one. `:concurrent` therefore answers
-  `:serial` for a set of sensors in which one draws.
+  A round is never taken over more than one sensor that draws, whichever mode is
+  named: the draws would come out in the order the scheduler reached them, which
+  is a different episode and not a faster one. One drawing sensor alongside
+  sensors that draw nothing is ordered by construction — the one drawer is the
+  only stream consumer — so it may share a round with the sensors that do not
+  draw.
   """
   @spec sensors_step(t()) :: :serial | :concurrent
   def sensors_step(%__MODULE__{sensors_step: :serial}), do: :serial
 
   def sensors_step(%__MODULE__{sensors_step: :concurrent, sensor_modules: modules}) do
-    if Enum.any?(modules, &draws?/1), do: :serial, else: :concurrent
+    if Enum.count(modules, &draws?/1) > 1, do: :serial, else: :concurrent
   end
 
   def sensors_step(%__MODULE__{}), do: :serial

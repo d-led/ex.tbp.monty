@@ -301,6 +301,21 @@ defmodule Monty.Runtime.StepTest do
 
       assert Step.State.sensors_step(Step.state(Registry.via({:step, model_id}))) == :serial
     end
+
+    test "one drawing sensor alongside one that does not may share a round" do
+      sensors = [sensor_module(:patch, []), sensor_module(:view_finder, draws?: true)]
+
+      model_id =
+        start_model(
+          sensor_modules: sensors,
+          sm_to_lm: %{lm_0: @two_sensors},
+          sensors_step: :concurrent
+        )
+
+      assert {:ok, _actions, info} = step(model_id, two_sensor_observations())
+      assert Enum.sort(info.percept_ids) == [:patch, :view_finder]
+      assert Step.State.sensors_step(Step.state(Registry.via({:step, model_id}))) == :concurrent
+    end
   end
 
   describe "routing percepts" do

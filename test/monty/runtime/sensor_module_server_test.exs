@@ -77,6 +77,40 @@ defmodule Monty.Runtime.SensorModuleServerTest do
     end
   end
 
+  describe "request_step/5" do
+    test "answers with the percept step/5 would have returned", %{model_id: model_id} do
+      server = start_server(model_id, :patch)
+
+      request = SensorModuleServer.request_step(server, observation(), agent_state(), ctx())
+
+      assert {:ok, percept} = SensorModuleServer.await_step(request, 5_000)
+      assert %Monty.Cmp.Message{sender_id: "patch", pass_message: true} = percept
+      assert percept.location == [0.1, 0.2, 0.25]
+    end
+
+    test "a module that is not there is a timed-out request", %{model_id: model_id} do
+      missing = Registry.via({:sensor_module, model_id, :missing})
+
+      request = SensorModuleServer.request_step(missing, observation(), agent_state(), ctx())
+
+      assert :timed_out = SensorModuleServer.await_step(request, 100)
+    end
+
+    test "a module that crashes takes the caller down", %{model_id: model_id} do
+      server = start_server(model_id, :patch)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          request = SensorModuleServer.request_step(server, observation(), %{}, ctx())
+
+          assert {:request_crashed, {:function_clause, _stacktrace}} =
+                   catch_exit(SensorModuleServer.await_step(request, 5_000))
+        end)
+
+      assert log =~ "FunctionClauseError"
+    end
+  end
+
   describe "reset/1" do
     test "forgets what was seen, and keeps where the sensor is", %{model_id: model_id} do
       # Monty's `CameraSM.reset` empties the telemetry, the filter and the

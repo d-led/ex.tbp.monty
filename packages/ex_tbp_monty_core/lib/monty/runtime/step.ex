@@ -441,7 +441,8 @@ defmodule Monty.Runtime.Step do
   # is not reading while it is inside a `handle_call`. The seam is here so that the
   # deferred reply is a second caller of the same tail, not a second tail.
   defp finish_step(%State{} = state, pending) do
-    {round_us, {state, vote_info, goals, parts}} = timed(fn -> round_and_goals(state, pending) end)
+    {round_us, {state, vote_info, goals, parts}} =
+      timed(fn -> round_and_goals(state, pending) end)
 
     {motor_us, {actions, state}} =
       timed(fn ->
@@ -512,48 +513,75 @@ defmodule Monty.Runtime.Step do
          proprioceptive_state,
          ctx
        ) do
-    # Each request closes over its own sensor's share and nothing else. It
-    # matters: a round of several requests runs each in a process of its own, and
-    # a process is handed a copy of what its closure holds, while a round of one
-    # runs where it was called and copies nothing (`Monty.Runtime.Barrier`). So a
-    # closure over `observations` would put every sensor's payload on the heap of
-    # every sensor's process, once per sensor per step, and that is the cost the
-    # concurrent round would pay for a phase whose work is a fraction of it.
     motor_only? = state.motor_only?
 
-    requests =
+    sensor_calls =
       Enum.map(state.sensor_modules, fn sm ->
         server = Registry.via({:sensor_module, model_id, sm.id})
         observation = observation_for(observations, sm)
         proprioceptive = Map.get(proprioceptive_state, sm.agent_id, %{})
-
-        {sm.id,
-         fn -> SensorModuleServer.step(server, observation, proprioceptive, ctx, motor_only?) end}
+        {sm.id, server, observation, proprioceptive}
       end)
 
     case State.sensors_step(state) do
       :concurrent ->
         # This branch is the port's addition; Monty's loop only ever has the one
-        # below (`docs/monty-differences.md` §2.28). One round for the whole
-        # phase: every sensor starts before any is awaited, so the phase costs
-        # its slowest sensor instead of the sum of them. Nothing in it touches
-        # the episode's random stream — that is what `State.sensors_step/1`
-        # checked — so the numbers are the same as the serial round's, by
-        # construction and not by luck.
-        %{replies: percepts, timed_out: timed_out} = Barrier.run(requests, state.call_timeout)
-        {percepts, timed_out}
+        # below (`docs/monty-differences.md` §2.28). Every sensor's request goes
+        # directly to its module before any is awaited, so the phase costs its
+        # slowest sensor instead of the sum of them and no worker process copies
+        # the payload a second time. Nothing in it touches the episode's random
+        # stream — that is what `State.sensors_step/1` checked — so the numbers
+        # are the same as the serial round's, by construction and not by luck.
+        started =
+          Enum.map(sensor_calls, fn {id, server, observation, proprioceptive} ->
+            request =
+              SensorModuleServer.request_step(
+                server,
+                observation,
+                proprioceptive,
+                ctx,
+                motor_only?
+              )
+
+            {id, request}
+          end)
+
+        await_sensor_steps(started, deadline(state.call_timeout))
 
       :serial ->
         # Monty's round, one call after another, because an episode draws from
         # one random stream and a sensor that draws (a dither, a noise) makes the
         # order part of the numbers.
-        Enum.reduce(requests, {%{}, []}, fn request, {percepts, timed_out} ->
-          %{replies: reply, timed_out: late} = Barrier.run([request], state.call_timeout)
+        Enum.reduce(sensor_calls, {%{}, []}, fn {id, server, observation, proprioceptive},
+                                                {percepts, timed_out} ->
+          request = fn ->
+            SensorModuleServer.step(server, observation, proprioceptive, ctx, motor_only?)
+          end
+
+          %{replies: reply, timed_out: late} = Barrier.run([{id, request}], state.call_timeout)
 
           {Map.merge(percepts, reply), timed_out ++ late}
         end)
     end
   end
+
+  defp await_sensor_steps(started, deadline) do
+    {replies, timed_out} =
+      Enum.reduce(started, {%{}, []}, fn {id, request}, {replies, timed_out} ->
+        case SensorModuleServer.await_step(request, remaining(deadline)) do
+          {:ok, percept} -> {Map.put(replies, id, percept), timed_out}
+          :timed_out -> {replies, [id | timed_out]}
+        end
+      end)
+
+    {replies, Enum.reverse(timed_out)}
+  end
+
+  defp deadline(:infinity), do: :infinity
+  defp deadline(timeout), do: System.monotonic_time(:millisecond) + timeout
+
+  defp remaining(:infinity), do: :infinity
+  defp remaining(deadline), do: max(deadline - System.monotonic_time(:millisecond), 0)
 
   defp gather_outputs(%State{model_id: model_id} = state) do
     requests =
@@ -662,7 +690,9 @@ defmodule Monty.Runtime.Step do
   # asking one of them anything here would queue behind that work and the lag
   # would buy nothing. What a module would have been asked — its vote, its goals,
   # its region — travelled with its report for that reason.
-  defp round_and_goals(%State{scheduling: :one_step_behind, step: step} = state, %{reports: reports}) do
+  defp round_and_goals(%State{scheduling: :one_step_behind, step: step} = state, %{
+         reports: reports
+       }) do
     epoch = step - 1
 
     {deliver_epoch_us, vote_info} = timed(fn -> deliver_lagged_votes(state, epoch, reports) end)
@@ -682,8 +712,7 @@ defmodule Monty.Runtime.Step do
 
     {attention_us, {state, goals}} = timed(fn -> State.step_attention(state, goals, regions) end)
 
-    {state, vote_info, goals,
-     %{deliver: deliver_epoch_us, attention: attention_us}}
+    {state, vote_info, goals, %{deliver: deliver_epoch_us, attention: attention_us}}
   end
 
   defp round_and_goals(%State{} = state, _pending), do: vote_and_pass_goals(state)
@@ -699,6 +728,7 @@ defmodule Monty.Runtime.Step do
 
     {goals_us, goals} = timed(fn -> propose_goals(state) end)
     {regions_us, regions} = timed(fn -> propose_regions(state) end)
+
     {attention_us, {state, goals}} =
       timed(fn -> State.step_attention(state, goals, regions) end)
 
@@ -731,6 +761,7 @@ defmodule Monty.Runtime.Step do
 
     {goals_us, goals} = timed(fn -> propose_goals(state) end)
     {regions_us, regions} = timed(fn -> propose_regions(state) end)
+
     {attention_us, {state, goals}} =
       timed(fn -> State.step_attention(state, goals, regions) end)
 
