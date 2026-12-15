@@ -28,6 +28,15 @@ defmodule Monty.Simulators.ExMujoco.SimulatorDecodeTest do
 
       assert Simulator.rows(binary, 1, {:semantic, %{-1 => 0}}) == [[9]]
     end
+
+    test "a pass that ends mid-row keeps the pixels it had in a last, shorter row" do
+      binary = for value <- [1, 2, 3, 4, 5, 6, 7, 8, 9], into: <<>>, do: <<value::8>>
+
+      assert Simulator.rows(binary, 2, :rgba) == [
+               [[1, 2, 3, 255], [4, 5, 6, 255]],
+               [[7, 8, 9, 255]]
+             ]
+    end
   end
 
   describe "what a sensor asks for" do

@@ -266,19 +266,40 @@ defmodule Monty.Simulators.ExMujoco.Simulator do
   @doc "One pass's bytes, chunked into the rows a model walks."
   @spec rows(binary(), pos_integer(), :rgba | :depth | {:semantic, map()}) :: [[term()]]
   def rows(binary, width, {:semantic, mapping}) do
-    for(<<id::signed-32-little <- binary>>, do: Map.get(mapping, id, id))
-    |> Enum.chunk_every(width)
+    decode_rows(binary, width * 4, fn row ->
+      for(<<id::signed-32-little <- row>>, do: Map.get(mapping, id, id))
+    end)
   end
 
   def rows(binary, width, :rgba) do
-    for(<<red::8, green::8, blue::8 <- binary>>, do: [red, green, blue, 255])
-    |> Enum.chunk_every(width)
+    decode_rows(binary, width * 3, fn row ->
+      for(<<red::8, green::8, blue::8 <- row>>, do: [red, green, blue, 255])
+    end)
   end
 
   def rows(binary, width, :depth) do
-    for(<<value::float-32-little <- binary>>, do: value)
-    |> Enum.chunk_every(width)
+    decode_rows(binary, width * 4, fn row ->
+      for(<<value::float-32-little <- row>>, do: value)
+    end)
   end
+
+  # A row at a time, not a flat pass chunked afterwards: decoding every pixel
+  # into one list and then `Enum.chunk_every/2` over it was three passes and a
+  # reversed accumulator per image, and the decode is over half of a step's
+  # world time. The tail keeps what `chunk_every/2` did with a partial row.
+  defp decode_rows(binary, row_bytes, decode) when byte_size(binary) >= row_bytes do
+    <<row::binary-size(^row_bytes), rest::binary>> = binary
+    [decode.(row) | decode_rows(rest, row_bytes, decode)]
+  end
+
+  defp decode_rows(binary, _row_bytes, decode) when byte_size(binary) > 0 do
+    case decode.(binary) do
+      [] -> []
+      row -> [row]
+    end
+  end
+
+  defp decode_rows(<<>>, _row_bytes, _decode), do: []
 
   ## Where the agents are
 
