@@ -224,36 +224,70 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.DepthTo3DLocations do
     width = (high - low) / @histogram_bins
     edges = List.to_tuple(edges(low, width, high))
 
-    counts =
-      Enum.reduce(rows, @no_depths_counted, fn row, counts ->
-        Enum.reduce(row, counts, fn pixel, counts ->
-          index = bin(min(pixel, 1.0), low, width, edges)
-          put_elem(counts, index, elem(counts, index) + 1)
-        end)
-      end)
+    {lower, upper} =
+      count_bins(rows, low, width, edges, {{0, 0, 0, 0}, {0, 0, 0, 0}})
+
+    {c0, c1, c2, c3} = lower
+    {c4, c5, c6, c7} = upper
+    counts = {c0, c1, c2, c3, c4, c5, c6, c7}
 
     for index <- 0..(@histogram_bins - 1), elem(counts, index) == 0, do: elem(edges, index)
   end
 
+  # The counts are carried in two four-slot tuples so one pixel rewrites only
+  # the half that changed, and the walk calls `count_row/6` directly instead of
+  # going through `Enum.reduce`'s closure and `elem`/`put_elem` on an eight-slot
+  # tuple.
+  defp count_bins([], _low, _width, _edges, counts), do: counts
+
+  defp count_bins([row | rows], low, width, edges, {lower, upper}) do
+    counts = count_row(row, low, width, edges, lower, upper)
+    count_bins(rows, low, width, edges, counts)
+  end
+
+  defp count_row([], _low, _width, _edges, lower, upper), do: {lower, upper}
+
+  defp count_row([pixel | pixels], low, width, edges, {c0, c1, c2, c3}, {c4, c5, c6, c7}) do
+    case bin(min(pixel, 1.0), low, width, edges) do
+      0 -> count_row(pixels, low, width, edges, {c0 + 1, c1, c2, c3}, {c4, c5, c6, c7})
+      1 -> count_row(pixels, low, width, edges, {c0, c1 + 1, c2, c3}, {c4, c5, c6, c7})
+      2 -> count_row(pixels, low, width, edges, {c0, c1, c2 + 1, c3}, {c4, c5, c6, c7})
+      3 -> count_row(pixels, low, width, edges, {c0, c1, c2, c3 + 1}, {c4, c5, c6, c7})
+      4 -> count_row(pixels, low, width, edges, {c0, c1, c2, c3}, {c4 + 1, c5, c6, c7})
+      5 -> count_row(pixels, low, width, edges, {c0, c1, c2, c3}, {c4, c5 + 1, c6, c7})
+      6 -> count_row(pixels, low, width, edges, {c0, c1, c2, c3}, {c4, c5, c6 + 1, c7})
+      7 -> count_row(pixels, low, width, edges, {c0, c1, c2, c3}, {c4, c5, c6, c7 + 1})
+    end
+  end
+
   # The clipped image's smallest and largest value, in one walk over the image.
-  defp clipped_bounds(rows) do
-    {low, high} =
-      Enum.reduce(rows, {nil, nil}, fn row, bounds -> Enum.reduce(row, bounds, &bounds/2) end)
+  defp clipped_bounds(rows), do: bounds_rows(rows, nil, nil)
 
-    if low == nil,
-      do: raise(ArgumentError, "a depth image with no pixels has no depths to separate")
+  defp bounds_rows([], nil, nil),
+    do: raise(ArgumentError, "a depth image with no pixels has no depths to separate")
 
-    {low, high}
+  defp bounds_rows([], low, high), do: {low, high}
+
+  defp bounds_rows([row | rows], low, high) do
+    {low, high} = bounds_pixels(row, low, high)
+    bounds_rows(rows, low, high)
   end
 
-  defp bounds(pixel, {nil, nil}) do
+  defp bounds_pixels([], low, high), do: {low, high}
+
+  defp bounds_pixels([pixel | pixels], nil, nil) do
     clipped = min(pixel, 1.0)
-    {clipped, clipped}
+    bounds_pixels(pixels, clipped, clipped)
   end
 
-  defp bounds(pixel, {low, high}) do
+  defp bounds_pixels([pixel | pixels], low, high) do
     clipped = min(pixel, 1.0)
-    {if(clipped < low, do: clipped, else: low), if(clipped > high, do: clipped, else: high)}
+
+    bounds_pixels(
+      pixels,
+      if(clipped < low, do: clipped, else: low),
+      if(clipped > high, do: clipped, else: high)
+    )
   end
 
   # What a pixel's mask value is, as the rule the threshold decided: a semantic
@@ -535,9 +569,21 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.DepthTo3DLocations do
       {depths, masks} = clipped_rows(depth, clip_value, {[], []})
       {Enum.reverse(depths), Enum.reverse(masks)}
     else
-      {depth, Enum.map(depth, fn row -> Enum.map(row, &if(&1 >= 1.0, do: 0.0, else: 1.0)) end)}
+      {depth, mask_rows(depth, [])}
     end
   end
+
+  defp mask_rows([], rows), do: :lists.reverse(rows)
+
+  defp mask_rows([row | rest], rows),
+    do: mask_rows(rest, [mask_pixels(row, []) |> :lists.reverse() | rows])
+
+  defp mask_pixels([], pixels), do: pixels
+
+  defp mask_pixels([pixel | rest], pixels) when pixel >= 1.0,
+    do: mask_pixels(rest, [0.0 | pixels])
+
+  defp mask_pixels([_pixel | rest], pixels), do: mask_pixels(rest, [1.0 | pixels])
 
   defp clipped_rows([depth_row | rest], clip_value, acc) do
     {depth_row, mask_row} = clipped_row(depth_row, clip_value, {[], []})
