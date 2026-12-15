@@ -49,8 +49,8 @@ data:
   # the same task writes: re-running `mix monty.inputs --check` asks whether this
   # tree is what a checkout at that commit would give.
   #
-  # This copy is fc9654db's (0.62.0 plus the benchmark, policy-rename and
-  # rendering changes). What moved in it — the learning-module renames, the
+  # This copy is 0.62.0's plus the benchmark, policy-rename and rendering
+  # changes. What moved in it — the learning-module renames, the
   # compositional termination's fourth module, the stand-off leaving the goal
   # generators, the compositional models' release, the JumpToObserveGoal rename
   # and the disabled shadow maps and MSAA — is set out once in

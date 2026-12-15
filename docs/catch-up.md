@@ -141,7 +141,7 @@ Every `termination/any1_*` config now names `MatchCriterion` and passes
 | `pretrained_dir`               | `pretrained_ycb_v16`                   |
 | `compositional_pretrained_dir` | `pretrained_compositional_objects_v17` |
 
-The two releases moved again in `fc9654db` (PR #1353): MuJoCo shadow maps and
+The two releases moved again after 0.62.0 (PR #1353): MuJoCo shadow maps and
 MSAA were disabled to match Habitat, and both archives were exported again.
 The comments beside each directory say why each retrain happened:
 
@@ -188,6 +188,33 @@ Ported, with Monty's tests translated one case for one:
   `desired_object_distance`.
 - `get_num_processed_steps`, and the removal of `get_infos_for_graph_update`.
 - `MatchCriterion` replacing `MatchCriteria`, with `criterion` as its option.
+
+## After 0.62.0: the policy rename and the rendering change
+
+A later pull brought three changes with it:
+
+- **`JumpToGoal` is `JumpToObserveGoal`**, with `DistantPolicySelector`'s option,
+  field and state-dict key renamed with it (`jump_to_observe_goal`). This tree
+  renamed the module, file and option in step.
+- **`derive_set_agent_pose_for_jump_from_goal` normalizes the goal's surface
+  normal** before placing the agent 1.5× the desired distance out along it; a
+  scaled normal names the same direction, not a longer stand-off.
+- **MuJoCo shadow maps and MSAA are disabled** (`shadowsize` and `offsamples`
+  zero), on every compile and recompile, in the Python world and in the MJCF
+  scene this tree builds for `ex_mujoco`. With the YCB textures already carrying
+  their shadows this is a software-rendering saving; the pretrained directories
+  moved to `pretrained_ycb_v16` and `pretrained_compositional_objects_v17` for
+  the re-export.
+
+## Experiments after the pull
+
+`mix monty.readiness --all` is the check of record for the experiment set: every
+configuration Monty ships that names an experiment class either runs here or is
+the test-double fixture (`test/profile/base`). None is refused for a missing
+class or a blocked download; the `test/hierarchy/*` files without an
+`experiment._target_` are partial configs, not experiments, and are not offered.
+No experiment needed deprecating. This tree's own sets (`dogs`, `cad`, `sharing`,
+`live`) sit beside Monty's mirror and remain; each opens without a finding.
 
 ## Still open here
 

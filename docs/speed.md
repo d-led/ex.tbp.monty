@@ -44,8 +44,8 @@ measure; a wall clock is the machine's.
 ## Against Monty's own runner, measured
 
 Measured 2026-12-12 on this Mac (Apple M2, 8 cores), both arms at Monty 0.62.0
-(`0bc73d75`, what `priv/monty/inputs.json` named then — the inputs have since
-moved to `fc9654db`) — with the same
+(the revision `priv/monty/inputs.json` named then; the inputs have since moved
+on) — with the same
 config (`base_config_10distinctobj_dist_agent`), the same ten evaluation episodes
 (Monty's `n_eval_epochs=1`), the same YCB objects, and the same pretrained memory
 (`pretrained_ycb_v15`, `surf_agent_1lm_10distinctobj`). No studio run was open,

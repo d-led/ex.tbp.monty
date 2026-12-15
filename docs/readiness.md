@@ -134,9 +134,11 @@ world_image_on_scanned_model` steps a real capture in 80–150 ms a step. A
    2.6 s (§2.36). SLIC in a NIF, and the salience map's pyramids, would make a
    whole run of that family practical. The NIF is the way to that speed: the loop
    that agrees with `skimage` label for label is not the fastest one in Elixir.
-3. **Monty's own pytest fixtures.** Three `test/*` configs name test doubles from
-   Monty's `tests/` tree, which no port can have. They cannot run here and should
-   stay so unless the fixtures themselves are ported.
+3. **Monty's own pytest fixture.** `test/profile/base` names a test double from
+   Monty's `tests/` tree, which no port can have. It cannot run here and should
+   stay so unless the fixture itself is ported; the other `test/*` configs that
+   name a class run here, and the `test/hierarchy/*` files without an
+   experiment class are partial configs rather than experiments.
 4. **The refreshed code.** Monty pulls change a transform, a counter or a name.
    The configs, the map and this survey follow the pull; the Python modules are
    the reviewer's to translate.
