@@ -49,9 +49,11 @@ data:
   # the same task writes: re-running `mix monty.inputs --check` asks whether this
   # tree is what a checkout at that commit would give.
   #
-  # This copy is v0.62.0's. What moved in it — the learning-module renames, the
+  # This copy is fc9654db's (0.62.0 plus the benchmark, policy-rename and
+  # rendering changes). What moved in it — the learning-module renames, the
   # compositional termination's fourth module, the stand-off leaving the goal
-  # generators, and the compositional models' release — is set out once in
+  # generators, the compositional models' release, the JumpToObserveGoal rename
+  # and the disabled shadow maps and MSAA — is set out once in
   # `docs/catch-up.md`, which also says which of the changes this port has taken.
   - path: priv/monty/conf
     kind: copied
@@ -59,7 +61,7 @@ data:
     source: github.com/thousandbrainsproject/tbp.monty, src/tbp/monty/conf (the commit in priv/monty/inputs.json)
     licence: MIT — Copyright 2025 Thousand Brains Project, Copyright 2021-2024 Numenta Inc.
     produced_by: mix monty.inputs
-    hash: b547d18679efe0197a40033a1edb37e837946ae97d2b33fdefbac410b889fcb4
+    hash: 6ea241ca22823e90e54f2a77d0433a97964619ad6d5c2d1717dd8582317666dc
 
   - path: priv/monty/snapshots
     kind: copied
@@ -67,7 +69,7 @@ data:
     source: github.com/thousandbrainsproject/tbp.monty, tests/conf/snapshots (the commit in priv/monty/inputs.json)
     licence: MIT
     produced_by: mix monty.inputs
-    hash: 1779fe25dd2b3916445ff30ffdb847ffed44604b58901d4852e6f9eeffa9a543
+    hash: 708f38a5729f16fe01f183497eccf53185cc80f07684fd57ee1f41e2ef4efbb5
 
   - path: priv/monty/LICENSE
     kind: copied
@@ -82,7 +84,7 @@ data:
     title: which commit the Monty copy is, and how many files arrived from it
     source: the checkout in MONTY_SOURCE, else ../monty-orig
     produced_by: mix monty.inputs
-    hash: 64a801560515550e1f9dd65804b8c7bb9f14c1f1b7a4b69ceab2475dae12d79e
+    hash: ba58a2fa1afd820879a32142419e2b2a4207f56af9ab441d000f53a63706558e
 
   - path: priv/monty/port_census.json
     kind: generated
@@ -96,7 +98,7 @@ data:
     title: which of Monty's classes its own configs name
     source: priv/monty/conf, and the checkout in MONTY_SOURCE
     produced_by: mix monty.target_census --json
-    hash: 28bc502d190eecb2f1d74fa6104d5c308000a06942e44fbd32bcf223a99d70a5
+    hash: 8c68136bc2c22634b2cb6376a159a768e4e0045c5cdc7f79273db473169d9c42
 
   # This port's own experiments. They are authored here, so their provenance is
   # the commit that wrote them; the hash is here so that a change to a config
