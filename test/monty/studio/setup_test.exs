@@ -246,14 +246,39 @@ defmodule Monty.Studio.SetupTest do
     test "each sensor's camera is the one the experiment's agent declares" do
       setup = setup_for("base_10simobj_surf_agent")
 
-      assert setup.cameras["patch"] == [resolution: {64, 64}, zoom: 10.0, hfov: 90.0]
-      assert setup.cameras["view_finder"] == [resolution: {64, 64}, zoom: 1.0, hfov: 90.0]
+      assert setup.cameras["patch"] == [
+               resolution: {64, 64},
+               zoom: 10.0,
+               hfov: 90.0,
+               semantic: false
+             ]
+
+      assert setup.cameras["view_finder"] == [
+               resolution: {64, 64},
+               zoom: 1.0,
+               hfov: 90.0,
+               semantic: false
+             ]
     end
 
     test "a config that declares no agent has no cameras to render through" do
       setup = Setup.new(%{"experiment" => %{"config" => %{}}})
 
       assert setup.cameras == %{}
+    end
+
+    test "the config's semantic flag decides whether a sensor asks for ids" do
+      setup = setup_for("base_config_10distinctobj_dist_agent")
+      world = Setup.world(setup, :ex_mujoco, 0)
+
+      sensor =
+        world.spec["agents"]
+        |> hd()
+        |> Map.fetch!("sensor_configs")
+        |> Map.fetch!("patch")
+
+      assert sensor["semantic"] == false
+      assert setup_from(@base).cameras["patch"][:semantic] == true
     end
 
     # The other way a config names its cameras: one sensor at a time in an
@@ -281,8 +306,18 @@ defmodule Monty.Studio.SetupTest do
         })
 
       assert setup.cameras == %{
-               "patch" => [resolution: {64, 64}, zoom: 10.0, hfov: 90.0],
-               "view_finder" => [resolution: {128, 96}, zoom: 1.0, hfov: 90.0]
+               "patch" => [
+                 resolution: {64, 64},
+                 zoom: 10.0,
+                 hfov: 90.0,
+                 semantic: false
+               ],
+               "view_finder" => [
+                 resolution: {128, 96},
+                 zoom: 1.0,
+                 hfov: 90.0,
+                 semantic: false
+               ]
              }
     end
 

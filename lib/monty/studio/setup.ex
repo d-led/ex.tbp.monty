@@ -1438,9 +1438,10 @@ defmodule Monty.Studio.Setup do
   end
 
   # A sensor's camera is the experiment's — resolution and zoom from its config —
-  # and its pose is the agent's own sensor pose. `semantic` is asked for unless
-  # the config says otherwise: the port's `DepthTo3DLocations` builds
-  # `semantic_3d` from that image, and `on_object` is read from it.
+  # and its pose is the agent's own sensor pose. `semantic` is Monty's own
+  # `SensorConfig` flag (false unless the config asks): a sensor that does not
+  # ask for ids is answered with two renders rather than three, and the
+  # transform builds its on-object mask from depth as Monty's does.
   defp sensor_specs(%__MODULE__{} = setup) do
     for {sensor_id, pose} <- setup.scene.sensors, into: %{} do
       camera = Map.get(setup.cameras, sensor_id, [])
@@ -1453,7 +1454,7 @@ defmodule Monty.Studio.Setup do
          "zoom" => Keyword.get(camera, :zoom, 1.0),
          "position" => pose.position,
          "rotation" => quaternion(pose.rotation),
-         "semantic" => true
+         "semantic" => Keyword.get(camera, :semantic, false)
        }}
     end
   end
@@ -2606,7 +2607,8 @@ defmodule Monty.Studio.Setup do
        [
          resolution: {width, height},
          zoom: Map.get(sensor_config, "zoom", 1.0),
-         hfov: @default_hfov
+         hfov: @default_hfov,
+         semantic: Map.get(sensor_config, "semantic", false)
        ]}
     end
   end
@@ -2624,7 +2626,12 @@ defmodule Monty.Studio.Setup do
         is_list(resolution) and length(resolution) == 2,
         into: %{} do
       {sensor_id,
-       [resolution: List.to_tuple(resolution), zoom: Enum.at(zooms, index) || 1.0, hfov: hfov]}
+       [
+         resolution: List.to_tuple(resolution),
+         zoom: Enum.at(zooms, index) || 1.0,
+         hfov: hfov,
+         semantic: false
+       ]}
     end
   end
 
