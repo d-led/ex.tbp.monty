@@ -35,7 +35,8 @@ defmodule Monty.PrerequisitesTest do
     test "lists the archives a run of a current config reads, and no others" do
       ids = Enum.map(Prerequisites.all(), & &1.id)
 
-      assert "pretrained_ycb_v14" in ids
+      assert "pretrained_ycb_v16" in ids
+      assert "pretrained_compositional_objects_v17" in ids
       assert "ycb_objects_1_0" in ids
       refute Enum.any?(ids, &String.contains?(&1, "pretrained_ycb_v13"))
     end
@@ -44,7 +45,7 @@ defmodule Monty.PrerequisitesTest do
     # things a MuJoCo run reads is a page that leaves the reader blocked after
     # the download. So the list has to cover the object meshes and the release
     # Monty's current configs name, each under the root Monty reads.
-    test "covers both what a MuJoCo run reads: the meshes and the v14 memory" do
+    test "covers what a MuJoCo run reads: the meshes and the current pretrained models" do
       entries = Prerequisites.all()
 
       assert Enum.any?(entries, fn entry ->
@@ -54,7 +55,12 @@ defmodule Monty.PrerequisitesTest do
 
       assert Enum.any?(entries, fn entry ->
                entry.root == "MONTY_MODELS" and
-                 String.starts_with?(entry.target, "pretrained_ycb_v14")
+                 String.starts_with?(entry.target, "pretrained_ycb_v16")
+             end)
+
+      assert Enum.any?(entries, fn entry ->
+               entry.root == "MONTY_MODELS" and
+                 String.starts_with?(entry.target, "pretrained_compositional_objects_v17")
              end)
     end
 
