@@ -69,14 +69,46 @@ prerequisites:
 
   # The release Monty's current configs name (`constants.pretrained_dir`), which
   # is the one a run of `base_10simobj_surf_agent` and its siblings loads.
+  - id: pretrained_ycb_v16
+    title: Pretrained YCB models (v16)
+    description: >
+      The pretrained models Monty's current configs name, unpacked into
+      ~/tbp/results/monty/pretrained_models/pretrained_ycb_v16.
+    url: https://tbp-pretrained-models-public-c9c24aef2e49b897.s3.us-east-2.amazonaws.com/tbp.monty/pretrained_ycb_v16.tgz
+    # Hashed from that URL on 2026-12-15, the release Monty's getting-started
+    # guide links to. v16 is the v15 models exported again for the MuJoCo
+    # rendering change that disables shadow maps and MSAA.
+    sha256: a361e3dcac15ffb0ef62bed052bf1698e95539029936a0400271c526979e472d
+    upstream: thousandbrainsproject/tbp.monty, release pretrained_ycb_v16
+    licence: MIT, as Monty itself — the models are its training's output
+    root: MONTY_MODELS
+    target: pretrained_ycb_v16.tgz
+    extract: true
+    unpacks_to: pretrained_ycb_v16
+    # The models inside the archive, so a config that names one of them is sent
+    # here and a config that names a model no archive carries is sent to the run
+    # that trains it. Read off the snapshots the pull brought: every
+    # `model_name_or_path` that goes through `constants.pretrained_dir`.
+    provides:
+      - supervised_pre_training_base
+      - supervised_pre_training_5lms
+      - supervised_pre_training_5lms_all_objects
+      - supervised_pre_training_10distinctobj_vocus2
+      - surf_agent_1lm_10distinctobj
+      - surf_agent_1lm_10similarobj
+      - surf_agent_1lm_77obj
+      - surf_agent_1lm_numenta_lab_obj
+
+  # The release Monty's configs named before v16 (v0.62.0 and earlier). A run
+  # does not need it; a machine that already trained with it does.
   - id: pretrained_ycb_v15
     title: Pretrained YCB models (v15)
     description: >
-      The pretrained models Monty's current configs name, unpacked into
+      The pretrained models Monty's configs named before v16, unpacked into
       ~/tbp/results/monty/pretrained_models/pretrained_ycb_v15.
     url: https://tbp-pretrained-models-public-c9c24aef2e49b897.s3.us-east-2.amazonaws.com/tbp.monty/pretrained_ycb_v15.tgz
     # Hashed from that URL on 2026-11-26, the release Monty's getting-started
-    # guide links to.
+    # guide linked to.
     sha256: 2f851dc23a81c3ed1dbd18ae930fae4f0f735c66b257f10b25a8e2b3c98c4675
     upstream: thousandbrainsproject/tbp.monty, release pretrained_ycb_v15
     licence: MIT, as Monty itself — the models are its training's output
@@ -84,10 +116,6 @@ prerequisites:
     target: pretrained_ycb_v15.tgz
     extract: true
     unpacks_to: pretrained_ycb_v15
-    # The models inside the archive, so a config that names one of them is sent
-    # here and a config that names a model no archive carries is sent to the run
-    # that trains it. Read off the snapshots the pull brought: every
-    # `model_name_or_path` that goes through `constants.pretrained_dir`.
     provides:
       - supervised_pre_training_base
       - supervised_pre_training_5lms
@@ -242,15 +270,66 @@ prerequisites:
       - supervised_pre_training_cows_small_compositional
       - supervised_pre_training_cows_small_monolithic
 
+  # The release Monty's current configs name
+  # (`constants.compositional_pretrained_dir`): the same seven models exported
+  # again for the MuJoCo rendering change that disables shadow maps and MSAA.
+  - id: pretrained_compositional_objects_v17
+    title: Pretrained compositional object models (v17)
+    description: >
+      The models Monty's cows configurations name, unpacked into
+      ~/tbp/results/monty/pretrained_models/pretrained_compositional_objects_v17.
+    url: https://tbp-pretrained-models-public-c9c24aef2e49b897.s3.us-east-2.amazonaws.com/tbp.monty/pretrained_compositional_objects_v17.tgz
+    # Hashed from that URL on 2026-12-15, the release Monty's cows benchmarks
+    # name.
+    sha256: 247da884611fd9d7f59f62eef595e83869a8190a8bdc1a963e1f6407126874d2
+    upstream: thousandbrainsproject/tbp.monty, release pretrained_compositional_objects_v17
+    licence: MIT, as Monty itself — the models are its training's output
+    root: MONTY_MODELS
+    target: pretrained_compositional_objects_v17.tgz
+    extract: true
+    unpacks_to: pretrained_compositional_objects_v17
+    provides:
+      - supervised_pre_training_cows_3d_children
+      - supervised_pre_training_cows_large_2d_children
+      - supervised_pre_training_cows_large_compositional
+      - supervised_pre_training_cows_large_monolithic
+      - supervised_pre_training_cows_small_2d_children
+      - supervised_pre_training_cows_small_compositional
+      - supervised_pre_training_cows_small_monolithic
+
+  # The release v0.62.0 moved `constants.compositional_pretrained_dir` to:
+  # compositional parents retrained without exploratory steps (and after the
+  # orientation-matrix and burst-sampling fixes). A run does not need it; a
+  # machine that already trained with it does.
+  - id: pretrained_compositional_objects_v16
+    title: Pretrained compositional object models (v16)
+    description: >
+      The models Monty's cows configurations named before v17, unpacked into
+      ~/tbp/results/monty/pretrained_models/pretrained_compositional_objects_v16.
+    url: https://tbp-pretrained-models-public-c9c24aef2e49b897.s3.us-east-2.amazonaws.com/tbp.monty/pretrained_compositional_objects_v16.tgz
+    sha256: 18e100bbb9ecd06c60f90e28bfed2599e4c0adee278732648e2668224895f419
+    upstream: thousandbrainsproject/tbp.monty, release pretrained_compositional_objects_v16
+    licence: MIT, as Monty itself — the models are its training's output
+    root: MONTY_MODELS
+    target: pretrained_compositional_objects_v16.tgz
+    extract: true
+    unpacks_to: pretrained_compositional_objects_v16
+    provides:
+      - supervised_pre_training_cows_3d_children
+      - supervised_pre_training_cows_large_2d_children
+      - supervised_pre_training_cows_large_compositional
+      - supervised_pre_training_cows_large_monolithic
+      - supervised_pre_training_cows_small_2d_children
+      - supervised_pre_training_cows_small_compositional
+      - supervised_pre_training_cows_small_monolithic
+
   # The release v0.60.0 moved `constants.compositional_pretrained_dir` to, with
-  # the same seven models relearned once more. Every cows config names it now;
-  # without it a run steps the v8 or v11 graphs above and says so
-  # (`memory_from_another_release`), which is a number about those graphs rather
-  # than about the experiment.
+  # the same seven models relearned once more. A run does not need it; a machine
+  # that already trained with it does.
   - id: pretrained_compositional_objects_v13
     title: Pretrained compositional object models (v13)
     description: >
-      The models Monty's cows configurations name, unpacked into
+      The models Monty's cows configurations named before v0.62.0, unpacked into
       ~/tbp/results/monty/pretrained_models/pretrained_compositional_objects_v13.
     url: https://tbp-pretrained-models-public-c9c24aef2e49b897.s3.us-east-2.amazonaws.com/tbp.monty/pretrained_compositional_objects_v13.tgz
     sha256: a392fc3a24083e43307265a9a247febf97c71dd95ec17c8e1da95c11497dec97

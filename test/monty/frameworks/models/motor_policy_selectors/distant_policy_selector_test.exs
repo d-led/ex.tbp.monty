@@ -4,7 +4,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
   alias Monty.Cmp.Goal
   alias Monty.Frameworks.Actions.ActionSamplers.ConstantSampler
   alias Monty.Frameworks.Actions.{MoveForward, SetAgentPose, TurnLeft}
-  alias Monty.Frameworks.Models.MotorPolicies.{BasePolicy, JumpToGoal, MotorPolicyResult}
+  alias Monty.Frameworks.Models.MotorPolicies.{BasePolicy, JumpToObserveGoal, MotorPolicyResult}
   alias Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
   alias Monty.Frameworks.Models.Salience.MotorPolicy.LookAtGoal
@@ -78,8 +78,8 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
 
   defp selector do
     DistantPolicySelector.new(
-      jump_to_goal:
-        JumpToGoal.new(agent_id: @agent, sensor_id: @sensor, desired_object_distance: 0.03),
+      jump_to_observe_goal:
+        JumpToObserveGoal.new(agent_id: @agent, sensor_id: @sensor, desired_object_distance: 0.03),
       look_at_goal: LookAtGoal.new(agent_id: @agent, sensor_id: @sensor),
       default: default_policy()
     )
@@ -105,7 +105,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
 
       assert status == :in_progress
       assert selector.is_jumping
-      assert selector.selected_policies == [JumpToGoal]
+      assert selector.selected_policies == [JumpToObserveGoal]
     end
 
     test "a sensor module's goal makes the agent look" do
@@ -128,7 +128,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
     test "a learning module's goal wins over a sensor module's" do
       {_result, selector} = step(selector(), goals: [goal(:sm), goal(:gsg)])
 
-      assert selector.selected_policies == [JumpToGoal]
+      assert selector.selected_policies == [JumpToObserveGoal]
     end
 
     test "of each kind, the most confident goal is the one pursued" do
@@ -150,7 +150,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
 
       # Off the object, so the jump is undone — not a look, not a wander.
       assert [%SetAgentPose{}, _sensor_rotation] = actions
-      assert selector.selected_policies == [JumpToGoal, JumpToGoal]
+      assert selector.selected_policies == [JumpToObserveGoal, JumpToObserveGoal]
       refute selector.is_jumping
     end
 
@@ -160,7 +160,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
       {%MotorPolicyResult{actions: [%MoveForward{}]}, selector} =
         step(jumped, percept: percept(true), goals: [])
 
-      assert selector.selected_policies == [JumpToGoal, BasePolicy]
+      assert selector.selected_policies == [JumpToObserveGoal, BasePolicy]
       refute selector.is_jumping
     end
 
@@ -171,7 +171,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
 
       assert status == :in_progress
       assert selector.is_jumping
-      assert selector.selected_policies == [JumpToGoal, JumpToGoal]
+      assert selector.selected_policies == [JumpToObserveGoal, JumpToObserveGoal]
     end
   end
 
@@ -189,7 +189,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
     test "each policy's own record, not a summary of it" do
       {_result, selector} = step(selector(), goals: [goal(:gsg)])
 
-      assert %{jump_to_goal: %{is_jumping: true}, look_at_goal: %{}, default: %{}} =
+      assert %{jump_to_observe_goal: %{is_jumping: true}, look_at_goal: %{}, default: %{}} =
                DistantPolicySelector.state_dict(selector)
     end
 
@@ -201,7 +201,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelectorTest
       refute reset.is_jumping
       assert reset.selected_policies == []
       assert reset.selected_goals == []
-      refute DistantPolicySelector.state_dict(reset).jump_to_goal.is_jumping
+      refute DistantPolicySelector.state_dict(reset).jump_to_observe_goal.is_jumping
     end
   end
 end

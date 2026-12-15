@@ -278,41 +278,6 @@
     ],
     "snapshots": 36
   },
-  "${monty.class:tbp.monty.frameworks.models.motor_policies.JumpToGoal}": {
-    "status": "unknown",
-    "elixir": null,
-    "target": "${monty.class:tbp.monty.frameworks.models.motor_policies.JumpToGoal}",
-    "class": "JumpToGoal}",
-    "experiments": [
-      "base_77obj_dist_agent",
-      "base_config_10distinctobj_dist_agent",
-      "base_infer_cows_large_compositional",
-      "base_infer_cows_large_compositional_random_locs",
-      "base_infer_cows_large_monolithic",
-      "base_infer_cows_large_monolithic_random_locs",
-      "base_infer_cows_small_compositional",
-      "base_infer_cows_small_monolithic",
-      "randrot_noise_10distinctobj_5lms_dist_agent",
-      "randrot_noise_10distinctobj_dist_agent",
-      "randrot_noise_10distinctobj_dist_on_distm",
-      "randrot_noise_10distinctobj_vocus_on_vocusm",
-      "randrot_noise_10simobj_dist_agent",
-      "randrot_noise_77obj_5lms_dist_agent",
-      "randrot_noise_77obj_dist_agent",
-      "randrot_noise_infer_cows_large_compositional",
-      "randrot_noise_infer_cows_large_monolithic",
-      "randrot_noise_infer_cows_small_compositional",
-      "randrot_noise_infer_cows_small_monolithic",
-      "supervised_pre_training_10distinctobj_vocus2",
-      "supervised_pre_training_cows_large_compositional",
-      "supervised_pre_training_cows_large_monolithic",
-      "supervised_pre_training_cows_small_compositional",
-      "supervised_pre_training_cows_small_monolithic",
-      "tutorial/dist_agent_5lm_2obj_eval",
-      "unsupervised_inference_distinctobj_dist_agent"
-    ],
-    "snapshots": 26
-  },
   "tbp.monty.experiment.sensor_module.ExperimentSensorModule": {
     "status": "implemented",
     "elixir": "Monty.Experiment.SensorModule.ExperimentSensorModule",
@@ -1276,6 +1241,17 @@
     ],
     "snapshots": 15
   },
+  "tbp.monty.experiment.recognition_strategy.MatchCriterion": {
+    "status": "implemented",
+    "elixir": "Monty.Experiment.RecognitionStrategy.MatchCriterion",
+    "target": "tbp.monty.experiment.recognition_strategy.MatchCriterion",
+    "class": "MatchCriterion",
+    "experiments": [
+      "randrot_noise_10distinctobj_dist_agent",
+      "randrot_noise_10distinctobj_surf_agent"
+    ],
+    "snapshots": 2
+  },
   "tbp.monty.frameworks.utils.edge_detection.EdgeDetector": {
     "status": "implemented",
     "elixir": "Monty.Frameworks.Utils.EdgeDetection.EdgeDetector",
@@ -1677,17 +1653,6 @@
     ],
     "snapshots": 38
   },
-  "tbp.monty.experiment.recognition_strategy.MatchCriteria": {
-    "status": "implemented",
-    "elixir": "Monty.Experiment.RecognitionStrategy.MatchCriteria",
-    "target": "tbp.monty.experiment.recognition_strategy.MatchCriteria",
-    "class": "MatchCriteria",
-    "experiments": [
-      "randrot_noise_10distinctobj_dist_agent",
-      "randrot_noise_10distinctobj_surf_agent"
-    ],
-    "snapshots": 2
-  },
   "tbp.monty.frameworks.models.displacement_matching.DisplacementGraphLM": {
     "status": "implemented",
     "elixir": "Monty.Frameworks.Models.DisplacementMatching.DisplacementGraphLM",
@@ -1973,6 +1938,41 @@
       "tutorial/surf_agent_2obj_train"
     ],
     "snapshots": 14
+  },
+  "${monty.class:tbp.monty.frameworks.models.motor_policies.JumpToObserveGoal}": {
+    "status": "unknown",
+    "elixir": null,
+    "target": "${monty.class:tbp.monty.frameworks.models.motor_policies.JumpToObserveGoal}",
+    "class": "JumpToObserveGoal}",
+    "experiments": [
+      "base_77obj_dist_agent",
+      "base_config_10distinctobj_dist_agent",
+      "base_infer_cows_large_compositional",
+      "base_infer_cows_large_compositional_random_locs",
+      "base_infer_cows_large_monolithic",
+      "base_infer_cows_large_monolithic_random_locs",
+      "base_infer_cows_small_compositional",
+      "base_infer_cows_small_monolithic",
+      "randrot_noise_10distinctobj_5lms_dist_agent",
+      "randrot_noise_10distinctobj_dist_agent",
+      "randrot_noise_10distinctobj_dist_on_distm",
+      "randrot_noise_10distinctobj_vocus_on_vocusm",
+      "randrot_noise_10simobj_dist_agent",
+      "randrot_noise_77obj_5lms_dist_agent",
+      "randrot_noise_77obj_dist_agent",
+      "randrot_noise_infer_cows_large_compositional",
+      "randrot_noise_infer_cows_large_monolithic",
+      "randrot_noise_infer_cows_small_compositional",
+      "randrot_noise_infer_cows_small_monolithic",
+      "supervised_pre_training_10distinctobj_vocus2",
+      "supervised_pre_training_cows_large_compositional",
+      "supervised_pre_training_cows_large_monolithic",
+      "supervised_pre_training_cows_small_compositional",
+      "supervised_pre_training_cows_small_monolithic",
+      "tutorial/dist_agent_5lm_2obj_eval",
+      "unsupervised_inference_distinctobj_dist_agent"
+    ],
+    "snapshots": 26
   },
   "tbp.monty.frameworks.loggers.monty_handlers.DetailedJSONHandler": {
     "status": "implemented",

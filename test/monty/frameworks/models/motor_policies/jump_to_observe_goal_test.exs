@@ -1,9 +1,9 @@
-defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
+defmodule Monty.Frameworks.Models.MotorPolicies.JumpToObserveGoalTest do
   use ExUnit.Case, async: true
 
   alias Monty.Cmp.{Goal, Message}
   alias Monty.Frameworks.Actions.{SetAgentPose, SetSensorRotation}
-  alias Monty.Frameworks.Models.MotorPolicies.{JumpToGoal, MotorPolicyResult}
+  alias Monty.Frameworks.Models.MotorPolicies.{JumpToObserveGoal, MotorPolicyResult}
   alias Monty.Frameworks.Models.MotorPolicies.NoGoalProvided
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
   alias Monty.Geometry.{Rotation, SurfaceNormal, SurfacePoseVectors}
@@ -67,14 +67,14 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
 
   defp policy,
     do:
-      JumpToGoal.new(
+      JumpToObserveGoal.new(
         agent_id: @agent,
         sensor_id: "view_finder",
         desired_object_distance: 0.02
       )
 
   defp step(policy, options \\ []) do
-    JumpToGoal.call(
+    JumpToObserveGoal.call(
       policy,
       Keyword.get(options, :context, Monty.EpisodeStream.context(0)),
       nil,
@@ -190,27 +190,27 @@ defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoalTest do
       {_result, jumped} = step(policy())
 
       assert %{is_jumping: true, pre_jump_state: %AgentState{}, undo_jump_actions: [_, _]} =
-               JumpToGoal.state_dict(jumped)
+               JumpToObserveGoal.state_dict(jumped)
     end
 
     test "and nothing, once the jump has been judged" do
       {_result, jumped} = step(policy())
       {_result, landed} = step(jumped, percept: percept(true), goal: nil)
 
-      assert JumpToGoal.state_dict(landed).is_jumping == false
-      assert JumpToGoal.state_dict(landed).undo_jump_actions == []
+      assert JumpToObserveGoal.state_dict(landed).is_jumping == false
+      assert JumpToObserveGoal.state_dict(landed).undo_jump_actions == []
     end
 
     test "resetting forgets the jump" do
       {_result, jumped} = step(policy())
 
-      refute JumpToGoal.reset(jumped).is_jumping
+      refute JumpToObserveGoal.reset(jumped).is_jumping
     end
   end
 
   # -- Monty's own cases ---------------------------------------------------
 
-  # Monty's `JumpToGoalTest`, driven through the same `call/6` every other case
+  # Monty's `JumpToObserveGoalTest`, driven through the same `call/6` every other case
   # here uses. Since v0.62 a goal states the surface point and its normal (the
   # forward axis Monty compares is `rotation.as_matrix()[:, 2]`, which lines up
   # with the normal), and the policy places the agent 1.5× its distance out

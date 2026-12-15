@@ -7,7 +7,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicyRandomWalk do
   on the object, and step back while it is not. This policy is that rule without
   the rest of `InformedPolicy`, which is what the distant agent's motor-system
   configs ask for as their selector's default (`distant_2`, `distant_5`): the
-  selector routes goals to `JumpToGoal` and `LookAtGoal`, and between goals the
+  selector routes goals to `JumpToObserveGoal` and `LookAtGoal`, and between goals the
   body wanders.
 
   There is no momentum here, whatever the word "random walk" suggests: every

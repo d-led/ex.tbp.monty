@@ -28,7 +28,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies do
       their selector;
     * `...MotorPolicies.PredefinedPolicy` — **ported**: replay the actions written
       in a JSON file, cycled for ever;
-    * `...MotorPolicies.JumpToGoal` — **ported**: teleport to a goal, and undo
+    * `...MotorPolicies.JumpToObserveGoal` — **ported**: teleport to a goal, and undo
       the teleport when it lands somewhere useless;
     * `undo_last_action/1` — **ported**: the module-level function — Monty calls
       it `fixme_undo_last_action` — that turns an action into its opposite.

@@ -17,7 +17,7 @@ commands see; it does not replace them.
 A goal used to be a place to stand, and the learning module that generated it
 worked out where that place was by carrying a `desired_object_distance` of its
 own. In 0.62 a goal is a place on the object plus the surface normal there, and
-the stand-off belongs to the motor policy that jumps: `JumpToGoal` multiplies its
+the stand-off belongs to the motor policy that jumps: `JumpToObserveGoal` multiplies its
 own `desired_object_distance` by 1.5 and lands behind the normal. The direction a
 sensor should look is no longer a matrix of one row and two NaNs (`GazeDirection`)
 but a vector (`SurfaceNormal`), and where a surface normal was never a thing that
@@ -36,7 +36,7 @@ Grouped as upstream grouped it: 0.61.0 and 0.62.0.
   `SurfacePoseVectors`, `SurfaceNormal` or `OrientationMatrix`; `transform_*` and
   rotation refuse a `SurfaceNormal`, and a buffer refuses to store one.
 - **The jump stand-off moved to the policy.** `derive_set_agent_pose_for_jump_from_goal`
-  is one function in `motor_policies`, shared by `JumpToGoal` and
+  is one function in `motor_policies`, shared by `JumpToObserveGoal` and
   `InformedPolicy`, and its `desired_object_distance` is now required.
 - **A grid averages pose vectors by kind.** `GridObjectModel` takes a
   `pose_vector_type`, records it on the graph, and averages either with
@@ -138,22 +138,25 @@ Every `termination/any1_*` config now names `MatchCriterion` and passes
 
 | Config key                     | Directory                              |
 | ------------------------------ | -------------------------------------- |
-| `pretrained_dir`               | `pretrained_ycb_v15`                   |
-| `compositional_pretrained_dir` | `pretrained_compositional_objects_v16` |
+| `pretrained_dir`               | `pretrained_ycb_v16`                   |
+| `compositional_pretrained_dir` | `pretrained_compositional_objects_v17` |
 
-The YCB directory is unchanged by this move. The compositional one moved from
-v13 to v16, and the comments beside it say why each retrain happened:
+The two releases moved again in `fc9654db` (PR #1353): MuJoCo shadow maps and
+MSAA were disabled to match Habitat, and both archives were exported again.
+The comments beside each directory say why each retrain happened:
 
-- **v14** — retrained with a rotation mean for `OrientationMatrix` pose vectors.
-- **v15** — retrained with burst sampling fixed for `OrientationMatrix` inputs.
-- **v16** — compositional parents retrained without exploratory steps.
+- **ycb v14** — retrained with a rotation mean for `OrientationMatrix` pose vectors.
+- **ycb v15** — retrained with burst sampling fixed for `OrientationMatrix` inputs.
+- **ycb v16** — exported for the MuJoCo shadow-map/MSAA rendering change.
+- **compositional v16** — compositional parents retrained without exploratory steps.
+- **compositional v17** — exported for the MuJoCo shadow-map/MSAA rendering change.
 
-The v16 archive is published beside the earlier ones, in the pretrained-models
-bucket Monty's docs use, as
-`pretrained_compositional_objects_v16.tgz` and
-`pretrained_compositional_objects_v16.zip`. Download instructions and the
-experiments that need it are in Monty's own
-`docs/overview/benchmark-experiments.md`; this port does not copy archives.
+The archives are published beside the earlier ones, in the pretrained-models
+bucket Monty's docs use, as `pretrained_ycb_v16.tgz` and
+`pretrained_compositional_objects_v17.tgz` (and their `.zip` siblings).
+`priv/prerequisites.yaml` lists both as downloads; download instructions and the
+experiments that need them are in Monty's own `docs/how-to-use-monty/getting-started.md`
+and `docs/overview/benchmark-experiments.md`.
 
 ## Numbers that moved
 
@@ -180,7 +183,7 @@ Ported, with Monty's tests translated one case for one:
   `GridObjectModel`, with the two means in `ObjectModelUtils`.
 - The goal generator returning the surface point and a `SurfaceNormal`, and
   `MotorPolicies.derive_set_agent_pose_for_jump_from_goal/3` doing the 1.5× stand-off
-  for `JumpToGoal` and `InformedPolicy`.
+  for `JumpToObserveGoal` and `InformedPolicy`.
 - `SurfacePolicy` and `SurfacePolicyCurvatureInformed` requiring
   `desired_object_distance`.
 - `get_num_processed_steps`, and the removal of `get_infos_for_graph_update`.

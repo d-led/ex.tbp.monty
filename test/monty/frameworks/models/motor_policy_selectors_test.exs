@@ -125,10 +125,10 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectorsTest do
       assert selector.default.goals == [nil]
     end
 
-    # test_returns_jump_to_goal_result_when_gsg_goal_is_present
+    # test_returns_jump_to_observe_goal_result_when_gsg_goal_is_present
     test "jumps when a learning module states a goal" do
       gsg = goal(:gsg, 0.5, "gsg")
-      selector = distant(jump_to_goal: AnsweringPolicy.new([@in_progress]))
+      selector = distant(jump_to_observe_goal: AnsweringPolicy.new([@in_progress]))
 
       {result, selector} =
         DistantPolicySelector.call(selector, context(), :observations, :state, :percept, [
@@ -138,13 +138,13 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectorsTest do
         ])
 
       assert result == @in_progress
-      assert selector.jump_to_goal.goals == [gsg]
+      assert selector.jump_to_observe_goal.goals == [gsg]
     end
 
-    # test_invokes_jump_to_goal_with_highest_confidence_gsg_goal
+    # test_invokes_jump_to_observe_goal_with_highest_confidence_gsg_goal
     test "jumps toward the most confident learning module goal" do
       best = goal(:gsg, 0.9, "best")
-      selector = distant(jump_to_goal: AnsweringPolicy.new([@in_progress]))
+      selector = distant(jump_to_observe_goal: AnsweringPolicy.new([@in_progress]))
 
       {_result, selector} =
         DistantPolicySelector.call(selector, context(), :observations, :state, :percept, [
@@ -154,7 +154,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectorsTest do
           goal(:sm, 0.6, "sm")
         ])
 
-      assert selector.jump_to_goal.goals == [best]
+      assert selector.jump_to_observe_goal.goals == [best]
       assert selector.selected_goals == [best]
     end
 
@@ -187,12 +187,12 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectorsTest do
         # {jump's answer now, a learning module goal, a sensor module goal, which policy answers}
         {[@no_actions], false, false, :default},
         {[@no_actions], false, true, :look_at_goal},
-        {[@in_progress], true, false, :jump_to_goal},
-        {[@in_progress], true, true, :jump_to_goal},
-        {[jump_done], false, false, :jump_to_goal},
-        {[jump_done], false, true, :jump_to_goal},
-        {[jump_done], true, false, :jump_to_goal},
-        {[jump_done], true, true, :jump_to_goal}
+        {[@in_progress], true, false, :jump_to_observe_goal},
+        {[@in_progress], true, true, :jump_to_observe_goal},
+        {[jump_done], false, false, :jump_to_observe_goal},
+        {[jump_done], false, true, :jump_to_observe_goal},
+        {[jump_done], true, false, :jump_to_observe_goal},
+        {[jump_done], true, true, :jump_to_observe_goal}
       ]
 
       for {answers, learning_module_goal?, sensor_module_goal?, expected} <- rows do
@@ -201,7 +201,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectorsTest do
 
         selector =
           distant(
-            jump_to_goal: AnsweringPolicy.new([@in_progress | answers]),
+            jump_to_observe_goal: AnsweringPolicy.new([@in_progress | answers]),
             look_at_goal: AnsweringPolicy.new([look_result]),
             default: AnsweringPolicy.new([default_result])
           )
@@ -229,7 +229,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectorsTest do
           case expected do
             :default -> default_result
             :look_at_goal -> look_result
-            :jump_to_goal -> List.last(answers)
+            :jump_to_observe_goal -> List.last(answers)
           end
 
         assert result == expected_result
@@ -241,9 +241,9 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectorsTest do
           :look_at_goal ->
             assert List.last(selector.look_at_goal.goals) == goal(:sm, 1.0, "sensor module")
 
-          :jump_to_goal ->
+          :jump_to_observe_goal ->
             # Asked once to start the jump, once now.
-            assert length(selector.jump_to_goal.goals) == 2
+            assert length(selector.jump_to_observe_goal.goals) == 2
         end
       end
     end
@@ -251,7 +251,8 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectorsTest do
 
   defp distant(options) do
     DistantPolicySelector.new(
-      jump_to_goal: Keyword.get(options, :jump_to_goal, AnsweringPolicy.new([@no_actions])),
+      jump_to_observe_goal:
+        Keyword.get(options, :jump_to_observe_goal, AnsweringPolicy.new([@no_actions])),
       look_at_goal: Keyword.get(options, :look_at_goal, AnsweringPolicy.new([@no_actions])),
       default: Keyword.get(options, :default, AnsweringPolicy.new([@no_actions]))
     )

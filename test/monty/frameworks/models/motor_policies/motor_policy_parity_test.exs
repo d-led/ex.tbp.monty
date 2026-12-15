@@ -24,7 +24,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.MotorPolicyParityTest do
     BasePolicy,
     InformedPolicy,
     InformedPolicyRandomWalk,
-    JumpToGoal,
+    JumpToObserveGoal,
     MotorPolicyResult
   }
 
@@ -355,8 +355,8 @@ defmodule Monty.Frameworks.Models.MotorPolicies.MotorPolicyParityTest do
 
   defp distant do
     DistantPolicySelector.new(
-      jump_to_goal:
-        JumpToGoal.new(agent_id: @agent, sensor_id: @sensor, desired_object_distance: 0.03),
+      jump_to_observe_goal:
+        JumpToObserveGoal.new(agent_id: @agent, sensor_id: @sensor, desired_object_distance: 0.03),
       look_at_goal: LookAtGoal.new(agent_id: @agent, sensor_id: @sensor),
       default:
         BasePolicy.new(

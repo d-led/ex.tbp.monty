@@ -1,9 +1,9 @@
-defmodule Monty.Frameworks.Models.MotorPolicies.JumpToGoal do
+defmodule Monty.Frameworks.Models.MotorPolicies.JumpToObserveGoal do
   @moduledoc """
   A policy that teleports the agent to a goal, and takes it back if that lands
   somewhere useless.
 
-  Mirrors `tbp/monty/frameworks/models/motor_policies.py::JumpToGoal`, the
+  Mirrors `tbp/monty/frameworks/models/motor_policies.py::JumpToObserveGoal`, the
   policy a distant agent's selector reaches for when a learning module has a
   hypothesis worth testing. A jump is two actions — `SetAgentPose` at the goal's
   location facing along the goal's direction, and an identity

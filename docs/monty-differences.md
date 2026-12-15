@@ -282,10 +282,10 @@ an `UnboundLocalError` several lines later rather than the message the code
 intends.
 
 **The code.**
-[`motor_policies.py:905-911`](https://github.com/thousandbrainsproject/tbp.monty/blob/91303642784ce176e2b8196c7bb990fef57688b6/src/tbp/monty/frameworks/models/motor_policies.py#L905-L911)
+[`motor_policies.py:929-935`](https://github.com/thousandbrainsproject/tbp.monty/blob/fc9654db2396f7abb277ba2b8710bdf943169271/src/tbp/monty/frameworks/models/motor_policies.py#L929-L935)
 — the same pattern again at
-[`633-639`](https://github.com/thousandbrainsproject/tbp.monty/blob/91303642784ce176e2b8196c7bb990fef57688b6/src/tbp/monty/frameworks/models/motor_policies.py#L633-L639),
-in `JumpToGoal`:
+[`678-684`](https://github.com/thousandbrainsproject/tbp.monty/blob/fc9654db2396f7abb277ba2b8710bdf943169271/src/tbp/monty/frameworks/models/motor_policies.py#L678-L684),
+in `JumpToObserveGoal`:
 
 ```python
 for ii, current_sensor in enumerate(self._pre_jump_state.sensors):
@@ -309,18 +309,18 @@ more time than spelling out the empty case would have.
 asks for the shared rotation with the empty case spelled out — the identity when
 there are none — so the failure mode is a value rather than an unbound name.
 
-## 1.6 `JumpToGoal` saves one name and restores another
+## 1.6 `JumpToObserveGoal` saves one name and restores another
 
 **In one line:** a policy resumed mid-jump comes back with no undo actions and no
 memory that it was jumping.
 
 **What's wrong.** The jump state is saved from `_undo_actions` and restored into
-`_undo_jump_actions`, which nothing in `JumpToGoal` reads or writes. `is_jumping`
+`_undo_jump_actions`, which nothing in `JumpToObserveGoal` reads or writes. `is_jumping`
 is saved and never restored. So a policy restored from a checkpoint has no undo
 actions and does not know it was mid-jump.
 
 **The code.**
-[`motor_policies.py:463-478`](https://github.com/thousandbrainsproject/tbp.monty/blob/91303642784ce176e2b8196c7bb990fef57688b6/src/tbp/monty/frameworks/models/motor_policies.py#L463-L478),
+[`motor_policies.py:533-547`](https://github.com/thousandbrainsproject/tbp.monty/blob/fc9654db2396f7abb277ba2b8710bdf943169271/src/tbp/monty/frameworks/models/motor_policies.py#L533-L547),
 where the two names meet:
 
 ```python

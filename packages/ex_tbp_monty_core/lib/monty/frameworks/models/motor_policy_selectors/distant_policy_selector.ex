@@ -8,7 +8,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
   which:
 
     * a **learning module** proposed it (`:gsg`): the module wants a hypothesis
-      tested, so the agent teleports — `JumpToGoal` — and spends the following
+      tested, so the agent teleports — `JumpToObserveGoal` — and spends the following
       step judging where it landed;
     * a **sensor module** proposed it (`:sm`): the sensor wants to look at
       something, so the agent turns — `LookAtGoal`;
@@ -16,7 +16,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
 
   A jump in flight takes priority over everything else, including a new
   learning-module goal, because the agent is half-way through an experiment it
-  has to finish: `JumpToGoal` is asked first, and only if it has nothing to say
+  has to finish: `JumpToObserveGoal` is asked first, and only if it has nothing to say
   does the step fall through to the other two. Of each kind, the most confident
   goal is the one pursued.
 
@@ -32,12 +32,12 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
   @behaviour Monty.Frameworks.Models.MotorPolicySelectors.MotorPolicySelector
 
   alias Monty.Cmp.Goal
-  alias Monty.Frameworks.Models.MotorPolicies.{JumpToGoal, MotorPolicyResult}
+  alias Monty.Frameworks.Models.MotorPolicies.{JumpToObserveGoal, MotorPolicyResult}
   alias Monty.Frameworks.Models.MotorPolicySelectors
   alias Monty.Frameworks.Models.Salience.MotorPolicy.LookAtGoal
 
-  @enforce_keys [:jump_to_goal, :look_at_goal, :default]
-  defstruct jump_to_goal: nil,
+  @enforce_keys [:jump_to_observe_goal, :look_at_goal, :default]
+  defstruct jump_to_observe_goal: nil,
             look_at_goal: nil,
             default: nil,
             is_jumping: false,
@@ -45,7 +45,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
             selected_goals: []
 
   @type t :: %__MODULE__{
-          jump_to_goal: JumpToGoal.t(),
+          jump_to_observe_goal: JumpToObserveGoal.t(),
           look_at_goal: LookAtGoal.t(),
           default: Monty.Frameworks.Models.MotorPolicies.MotorPolicy.t(),
           is_jumping: boolean(),
@@ -54,7 +54,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
         }
 
   @doc """
-  A selector over `:jump_to_goal`, `:look_at_goal` and `:default`.
+  A selector over `:jump_to_observe_goal`, `:look_at_goal` and `:default`.
 
   All three are required: a selector with a missing policy would have to invent
   a step, and inventing one is what the default policy is for.
@@ -62,7 +62,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
   @spec new(keyword()) :: t()
   def new(options) do
     %__MODULE__{
-      jump_to_goal: Keyword.fetch!(options, :jump_to_goal),
+      jump_to_observe_goal: Keyword.fetch!(options, :jump_to_observe_goal),
       look_at_goal: Keyword.fetch!(options, :look_at_goal),
       default: Keyword.fetch!(options, :default)
     }
@@ -111,19 +111,19 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
   defp settle_jump(selector, ctx, observations, state, percept, learning_module_goals) do
     goal = most_confident(learning_module_goals)
 
-    {%MotorPolicyResult{actions: actions, status: status} = result, jump_to_goal} =
-      step(selector.jump_to_goal, ctx, observations, state, percept, goal)
+    {%MotorPolicyResult{actions: actions, status: status} = result, jump_to_observe_goal} =
+      step(selector.jump_to_observe_goal, ctx, observations, state, percept, goal)
 
     selector = %{
       selector
-      | jump_to_goal: jump_to_goal,
+      | jump_to_observe_goal: jump_to_observe_goal,
         is_jumping: status == :in_progress
     }
 
     if actions == [] do
       {:continue, selector}
     else
-      {:done, result, record(selector, JumpToGoal, goal)}
+      {:done, result, record(selector, JumpToObserveGoal, goal)}
     end
   end
 
@@ -145,16 +145,16 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
   end
 
   defp jump(selector, ctx, observations, state, percept, goal) do
-    {result, jump_to_goal} =
-      step(selector.jump_to_goal, ctx, observations, state, percept, goal)
+    {result, jump_to_observe_goal} =
+      step(selector.jump_to_observe_goal, ctx, observations, state, percept, goal)
 
     selector = %{
       selector
-      | jump_to_goal: jump_to_goal,
+      | jump_to_observe_goal: jump_to_observe_goal,
         is_jumping: result.status == :in_progress
     }
 
-    {result, record(selector, JumpToGoal, goal)}
+    {result, record(selector, JumpToObserveGoal, goal)}
   end
 
   defp look(selector, ctx, observations, state, percept, goal) do
@@ -200,7 +200,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
   def reset(%__MODULE__{} = selector) do
     %{
       selector
-      | jump_to_goal: JumpToGoal.reset(selector.jump_to_goal),
+      | jump_to_observe_goal: JumpToObserveGoal.reset(selector.jump_to_observe_goal),
         look_at_goal: LookAtGoal.reset(selector.look_at_goal),
         default: selector.default.__struct__.reset(selector.default),
         is_jumping: false,
@@ -219,7 +219,7 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors.DistantPolicySelector do
   @spec state_dict(t()) :: map()
   def state_dict(%__MODULE__{} = selector) do
     %{
-      jump_to_goal: JumpToGoal.state_dict(selector.jump_to_goal),
+      jump_to_observe_goal: JumpToObserveGoal.state_dict(selector.jump_to_observe_goal),
       look_at_goal: LookAtGoal.state_dict(selector.look_at_goal),
       default: selector.default.__struct__.state_dict(selector.default)
     }

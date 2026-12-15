@@ -39,8 +39,8 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors do
 
       policy_selector:
         _target_: tbp.monty.frameworks.models.motor_policy_selectors.DistantPolicySelector
-        jump_to_goal:
-          _target_: ...JumpToGoal
+        jump_to_observe_goal:
+          _target_: ...JumpToObserveGoal
         look_at_goal:
           _target_: ...LookAtGoal
         default:
@@ -64,8 +64,8 @@ defmodule Monty.Frameworks.Models.MotorPolicySelectors do
   defp selector_option({"policy", policy_config}),
     do: {:policy, MotorPolicies.from_config(policy_config)}
 
-  defp selector_option({"jump_to_goal", policy_config}),
-    do: {:jump_to_goal, MotorPolicies.from_config(policy_config)}
+  defp selector_option({"jump_to_observe_goal", policy_config}),
+    do: {:jump_to_observe_goal, MotorPolicies.from_config(policy_config)}
 
   defp selector_option({"look_at_goal", policy_config}),
     do: {:look_at_goal, MotorPolicies.from_config(policy_config)}

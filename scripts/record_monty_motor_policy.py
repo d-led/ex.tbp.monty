@@ -48,7 +48,7 @@ try:
     from tbp.monty.cmp import Goal, Message  # noqa: E402
     from tbp.monty.context import RuntimeContext  # noqa: E402
     from tbp.monty.frameworks.models.motor_policies import (  # noqa: E402
-        JumpToGoal,
+        JumpToObserveGoal,
         MotorPolicy,
         MotorPolicyResult,
         fixme_undo_last_action,
@@ -419,7 +419,7 @@ def main():
     # -- the distant agent's routing ---------------------------------------
     default = RecordingDefault()
     distant = DistantPolicySelector(
-        jump_to_goal=JumpToGoal(agent_id=AGENT, sensor_id=SENSOR),
+        jump_to_observe_goal=JumpToObserveGoal(agent_id=AGENT, sensor_id=SENSOR),
         look_at_goal=LookAtGoal(agent_id=AGENT, sensor_id=SENSOR),
         default=default,
     )

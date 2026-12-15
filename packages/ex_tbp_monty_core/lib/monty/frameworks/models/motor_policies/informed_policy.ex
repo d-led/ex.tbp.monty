@@ -290,7 +290,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.InformedPolicy do
   Every sensor an action moves is moved at once, so they all keep the
   orientation the jump was planned in. Monty asserts it rather than assuming it,
   and so does this — with the empty case spelled out, which Monty's loop does not
-  (`docs/monty-differences.md` §1.5). Public because `JumpToGoal` needs the same check
+  (`docs/monty-differences.md` §1.5). Public because `JumpToObserveGoal` needs the same check
   and Monty writes it out twice (§2.9).
   """
   @spec shared_sensor_rotation(%{required(:sensors) => map()}) :: Rotation.t()

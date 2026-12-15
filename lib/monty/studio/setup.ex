@@ -2865,7 +2865,7 @@ defmodule Monty.Studio.Setup do
   defp optional_describe_target(target), do: describe_target(target)
 
   # Monty writes the interpolated form when the class must be resolved at run
-  # time: `${monty.class:tbp.monty.frameworks.models.motor_policies.JumpToGoal}`.
+  # time: `${monty.class:tbp.monty.frameworks.models.motor_policies.JumpToObserveGoal}`.
   defp unwrap("${monty.class:" <> rest), do: rest |> String.trim_trailing("}")
   defp unwrap(target), do: target
 
