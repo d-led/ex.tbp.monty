@@ -28,6 +28,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceSlopeTracker do
 
   alias ExTbpMonty.Core.MatcherNif
   alias Monty.Frameworks.Models.EvidenceMatching.EvidenceSlopeTracker.HypothesesSelection
+  alias Monty.Frameworks.Models.EvidenceMatching.Hypotheses
 
   @default_window_size 10
   @default_min_age 5
@@ -139,7 +140,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceSlopeTracker do
             write_slot(tracker.evidence, values, tracker.cursor * 8, tracker.window_size * 8),
           # one whose evidence the update just overwrote.
           channels: tl(tracker.channels) ++ [channels],
-          ages: Enum.map(tracker.ages, &(&1 + 1)),
+          ages: increment_ages(tracker.ages),
           cursor: rem(tracker.cursor + 1, tracker.window_size)
       }
       |> then(&{:ok, &1})
@@ -172,12 +173,24 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceSlopeTracker do
 
   @doc "Removes the hypotheses at the given indices, keeping the rest in order."
   @spec remove_hyp(t(), [non_neg_integer()]) :: t()
+  def remove_hyp(%__MODULE__{} = tracker, []), do: tracker
+
   def remove_hyp(%__MODULE__{} = tracker, indices) do
     remove = MapSet.new(indices)
+    row_size = tracker.window_size * 8
 
-    tracker
-    |> keep_where(fn index, _hypothesis -> not MapSet.member?(remove, index) end)
+    {rows, ages} =
+      keep_rows(tracker.evidence, tracker.ages, 0, row_size, remove, [], [])
+
+    %{
+      tracker
+      | evidence: rows |> :lists.reverse() |> IO.iodata_to_binary(),
+        ages: :lists.reverse(ages)
+    }
   end
+
+  defp increment_ages([age | ages]), do: [age + 1 | increment_ages(ages)]
+  defp increment_ages([]), do: []
 
   @doc """
   The largest finite slope any hypothesis has, or `nil`.
@@ -262,8 +275,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceSlopeTracker do
     end)
   end
 
-  defp ages_bytes(ages),
-    do: for(age <- ages, into: <<>>, do: <<age::unsigned-32-little>>)
+  defp ages_bytes(ages), do: Hypotheses.index_bytes(ages)
 
   # The kernel's answer in Elixir, over the same numbers: every window's slope,
   # and the largest of the ones that are numbers at all.
@@ -277,21 +289,15 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceSlopeTracker do
     end
   end
 
-  defp keep_where(%__MODULE__{} = tracker, predicate) do
-    row_size = tracker.window_size * 8
+  defp keep_rows(_evidence, [], _index, _row_size, _remove, rows, ages), do: {rows, ages}
 
-    {parts, ages} =
-      tracker.ages
-      |> Enum.with_index()
-      |> Enum.reduce({[], []}, fn {age, index}, {parts, ages} ->
-        row = binary_part(tracker.evidence, index * row_size, row_size)
-
-        if predicate.(index, row),
-          do: {[parts, row], [age | ages]},
-          else: {parts, ages}
-      end)
-
-    %{tracker | evidence: IO.iodata_to_binary(parts), ages: Enum.reverse(ages)}
+  defp keep_rows(evidence, [age | ages], index, row_size, remove, rows, kept_ages) do
+    if MapSet.member?(remove, index) do
+      keep_rows(evidence, ages, index + 1, row_size, remove, rows, kept_ages)
+    else
+      row = binary_part(evidence, index * row_size, row_size)
+      keep_rows(evidence, ages, index + 1, row_size, remove, [row | rows], [age | kept_ages])
+    end
   end
 
   # One value per row, all at the same slot: the rows stay hypothesis-major and

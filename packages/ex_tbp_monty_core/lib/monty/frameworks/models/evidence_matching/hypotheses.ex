@@ -367,7 +367,19 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.Hypotheses do
 
   @doc "Indices as the u32 bytes a kernel reads them from."
   @spec index_bytes([non_neg_integer()]) :: binary()
-  def index_bytes(indices), do: for(index <- indices, into: <<>>, do: <<index::32-little>>)
+  def index_bytes(indices), do: pack_indices(indices)
+
+  # Four indices a segment: a binary comprehension over a few hundred values
+  # built a binary one value at a time, and this packs four per segment with the
+  # same bytes.
+  defp pack_indices([a, b, c, d | rest]) do
+    <<a::32-little, b::32-little, c::32-little, d::32-little, pack_indices(rest)::binary>>
+  end
+
+  defp pack_indices([a, b, c]), do: <<a::32-little, b::32-little, c::32-little>>
+  defp pack_indices([a, b]), do: <<a::32-little, b::32-little>>
+  defp pack_indices([a]), do: <<a::32-little>>
+  defp pack_indices([]), do: <<>>
 
   @doc """
   The rows of the hypotheses at `indices`, as the bytes a kernel reads.

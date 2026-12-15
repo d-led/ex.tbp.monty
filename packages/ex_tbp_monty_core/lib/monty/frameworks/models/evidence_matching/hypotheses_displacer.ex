@@ -321,7 +321,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.HypothesesDisplacer do
   # skipped must not earn evidence, and must not be punished either.
   defp spread(totals, to_test, earned) do
     if MatcherNif.loaded?() do
-      MatcherNif.spread_add(totals, indices_bytes(to_test), earned)
+      MatcherNif.spread_add(totals, Hypotheses.index_bytes(to_test), earned)
     else
       reference_spread(totals, to_test, earned)
     end
@@ -343,10 +343,6 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.HypothesesDisplacer do
       end
     end)
     |> encode_floats()
-  end
-
-  defp indices_bytes(indices) do
-    for index <- indices, into: <<>>, do: <<index::unsigned-32-little>>
   end
 
   defp encode_floats(values) do
