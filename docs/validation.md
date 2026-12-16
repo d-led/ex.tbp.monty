@@ -571,8 +571,10 @@ conclusion, not the itinerary.
 The gates behind this are commands, not counts: `mix monty.module_map.verify`,
 `mix monty.config.snapshots`, `scripts/quality.sh`, and the acceptance ladder
 (`mix monty.run base_config_10distinctobj_dist_agent --episodes 1 --steps 8
---no-record`), which still prints `0.908, 2.55, 4.086, 5.675, 7.032, 8.639, 10.15,
-11.712` with `goals 15 328`.
+--no-record --pretrained-dir <models>/pretrained_ycb_v10`), whose step lines and
+summary are held digit for digit to
+[`test/fixtures/acceptance_ladder.json`](../test/fixtures/acceptance_ladder.json)
+with native and reference kernels.
 
 To reproduce the comparison: run Monty's own
 `WANDB_MODE=disabled MPLBACKEND=Agg .venv/bin/python run.py experiment=base_config_10distinctobj_dist_agent`

@@ -280,6 +280,7 @@ defmodule Mix.Tasks.Monty.RunTest do
 
       assert RunHistory.list() == []
       assert output =~ "not recorded"
+      assert output =~ "step 0 ·"
     end
 
     test "--quiet prints the summary without the per-step lines" do

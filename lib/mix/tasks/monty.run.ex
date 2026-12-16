@@ -698,14 +698,13 @@ defmodule Mix.Tasks.Monty.Run do
   end
 
   # A line that belongs in the run's log as much as on the console: an episode's
-  # header, what it concluded, the memory a training episode built. `--quiet`
-  # silences the console and keeps the log, because a run read afterwards is the
-  # reason the log exists.
-  defp note(nil, _line, _opts), do: :ok
-
+  # header, what it concluded, the memory a training episode built, a step.
+  # `--quiet` silences the console and keeps the log, because a run read
+  # afterwards is the reason the log exists; `--no-record` has no log to keep
+  # and still prints the line to the console.
   defp note(history, line, opts) do
     unless opts[:quiet], do: Mix.shell().info(line)
-    Monty.Studio.Jobs.Run.log_line(history.id, line)
+    if history, do: Monty.Studio.Jobs.Run.log_line(history.id, line)
   end
 
   # The record this task writes, claimed the way a worker claims one: this task
