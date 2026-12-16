@@ -200,8 +200,9 @@ Saying this plainly matters more than the table above:
   (§2.1 of `monty-differences.md`), and the first action of an episode is Monty's to the
   last digit. From some later step the two runs part, though, and two of ten
   episodes of the comparison above agree on their step count. Two draw sites are
-  still on their own stream (`DepthTo3DLocations` noise and a camera's message noise), and
-  neither is in the config compared here, so that is not yet the explanation.
+  still on their own stream (`AddNoiseToRawDepthImage` and the sensor transform
+  pipeline), and neither is in the config compared here, so that is not yet the
+  explanation.
 - **The simulator peer in CI.** Habitat and MuJoCo need Monty's pinned conda
   environment, so the peer that drives Monty's own environments runs here as a
   probe and not as a test: no CI job has that interpreter.
@@ -279,6 +280,14 @@ bowl=0.822 mustard_bottle=0.806` on both sides; step 4 differs in the third
   the nine that agree — through the config's own composition with the recorded
   release's memory, and takes 27 steps to the bowl. It fails if a run is not
   given the experiment's `min_eval_steps` (21 steps instead of 27).
+
+  To find the first step where a replay leaves Monty — rather than comparing
+  conclusions — [`scripts/probe_step_diff.exs`](../scripts/probe_step_diff.exs)
+  compares the port's learning-module state with the recorded `state` after each
+  step and names the first field that differs. `Monty.Validation.StepDiff`
+  writes the snapshot in the recorder's field names and compares it, and
+  `Monty.Validation.StepSnapshot` saves the episode state at a step so a
+  divergence can be replayed from there (`--save-at` / `--resume`).
 
   An episode costs tens of seconds, not milliseconds: a step is 0.8–1.9 s at this
   memory size, and that is the learning module's own matching, not the runtime —

@@ -56,20 +56,26 @@ defmodule Monty.Test.MontyRecording do
     module_id = Keyword.get(options, :learning_module, @default_learning_module)
 
     path
-    |> File.stream!()
-    |> Enum.map(&decode!/1)
-    |> Enum.chunk_while(
-      [],
-      fn record, steps ->
-        if steps != [] and record["episode_step"] <= hd(steps)["episode_step"] do
-          {:cont, Enum.reverse(steps), [record]}
-        else
-          {:cont, [record | steps]}
-        end
-      end,
-      fn steps -> {:cont, Enum.reverse(steps), []} end
-    )
+    |> episodes_of_lines!()
     |> Enum.map(fn episode -> Enum.map(episode, &steps_percepts(&1, module_id)) end)
+  end
+
+  @doc """
+  What Monty's module concluded after every step of every episode.
+
+  This is the `state` map of each recorded line, in the order it was written:
+  one list of maps per episode. It is the counterpart of `snapshot/2` in
+  `Monty.Validation.StepDiff`.
+  """
+  @spec episode_states!(Path.t(), keyword()) :: [[map()]]
+  def episode_states!(path, options \\ []) do
+    module_id = Keyword.get(options, :learning_module, @default_learning_module)
+
+    path
+    |> episodes_of_lines!()
+    |> Enum.map(fn episode ->
+      Enum.map(episode, &get_in(&1, ["learning_modules", module_id, "state"]))
+    end)
   end
 
   @doc """
@@ -81,19 +87,7 @@ defmodule Monty.Test.MontyRecording do
     module_id = Keyword.get(options, :learning_module, @default_learning_module)
 
     path
-    |> File.stream!()
-    |> Enum.map(&decode!/1)
-    |> Enum.chunk_while(
-      [],
-      fn record, steps ->
-        if steps != [] and record["episode_step"] <= hd(steps)["episode_step"] do
-          {:cont, Enum.reverse(steps), [record]}
-        else
-          {:cont, [record | steps]}
-        end
-      end,
-      fn steps -> {:cont, Enum.reverse(steps), []} end
-    )
+    |> episodes_of_lines!()
     |> Enum.map(fn episode ->
       episode |> List.last() |> get_in(["learning_modules", module_id, "state"])
     end)
@@ -332,6 +326,23 @@ defmodule Monty.Test.MontyRecording do
         |> Enum.zip_with(&Enum.concat/1),
       feature_mapping: Map.new(mapping)
     }
+  end
+
+  defp episodes_of_lines!(path) do
+    path
+    |> File.stream!()
+    |> Enum.map(&decode!/1)
+    |> Enum.chunk_while(
+      [],
+      fn record, steps ->
+        if steps != [] and record["episode_step"] <= hd(steps)["episode_step"] do
+          {:cont, Enum.reverse(steps), [record]}
+        else
+          {:cont, [record | steps]}
+        end
+      end,
+      fn steps -> {:cont, Enum.reverse(steps), []} end
+    )
   end
 
   defp decode!(line) do
