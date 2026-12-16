@@ -5,10 +5,11 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.TransformContext do
   Mirrors `tbp/monty/frameworks/environment_utils/transforms.py::TransformContext`:
   the random stream, and where the agents and their sensors were.
 
-  Monty passes its one runtime `rng` here. The port passes the stream the *step*
-  allows, derived from the run's context and the transform's place in the chain
+  Monty passes its one runtime `rng` here. The port passes an Erlang stream
+  derived from the run's context and the transform's place in the chain
   (`Monty.Context.rng_for/2`), so a transform that adds noise is reproducible
-  from the episode seed alone (`docs/monty-differences.md` §2.1).
+  from the episode seed alone but does not draw from the episode's NumPy stream
+  (`docs/monty-differences.md` §2.1).
   """
 
   @type rng :: :rand.state()

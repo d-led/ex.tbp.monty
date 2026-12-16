@@ -71,10 +71,10 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms do
     end)
   end
 
-  # Each transform draws from its own stream for the step — from the run's
-  # context, so the same episode seed sees the same noise, and two noise
-  # transforms in one chain do not draw the same numbers
-  # (`docs/monty-differences.md` §2.1).
+  # Each transform draws from its own Erlang stream for the step — from the
+  # run's context, so the same episode seed sees the same noise, and two noise
+  # transforms in one chain do not draw the same numbers; this is not Monty's
+  # episode NumPy stream (`docs/monty-differences.md` §2.1).
   defp context(nil, state, _index), do: %TransformContext{rng: nil, state: state}
 
   defp context(ctx, state, index) do

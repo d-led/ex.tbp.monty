@@ -465,8 +465,13 @@ one.
 Episodes 1 and 3 then agree with Monty step for step, and the rest do not, so the
 stream was necessary and is not sufficient. Both sides now log where the stream
 stands after each step (`get_state()[2]` on Monty's side,
-`Monty.Random.Stream.state/1` on ours), and for the first episode the two rows
-are:
+`Monty.Random.Stream.state/1` on ours). `test/fixtures/monty_random_numpy.json`
+records NumPy's draws and generator state after each operation Monty's consumers
+make — position in the key, and the spare normal an odd count leaves — and
+`Monty.Random.NumpyTest` replays it one operation at a time. Two sites still draw
+from a per-module `Monty.Context.rng_for/2` Erlang stream rather than the
+episode's NumPy stream (`docs/monty-differences.md` §2.1); neither is in these
+configs. For the first episode the two rows are:
 
 | step               | 1   | 2   | 3   | 4   | 5   | 6   | 7   | 8   |
 | ------------------ | --- | --- | --- | --- | --- | --- | --- | --- |

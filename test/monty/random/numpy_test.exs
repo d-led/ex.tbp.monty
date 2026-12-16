@@ -200,6 +200,70 @@ defmodule Monty.Random.NumpyTest do
     end
   end
 
+  describe "the recorded draw ledger" do
+    @ledger Path.expand("../../fixtures/monty_random_numpy.json", __DIR__)
+
+    # `record_monty_random.py` records NumPy's generator after each operation
+    # Monty's consumers make: the draws, the position in the key and the spare
+    # normal an odd number of normals leaves for the next call. One operation at
+    # a time is what catches a draw that has NumPy's value but spends the stream
+    # differently — which would move everything drawn after it.
+    test "gives NumPy's draws and leaves the generator as NumPy leaves it" do
+      %{"seed" => seed, "operations" => operations} =
+        @ledger |> File.read!() |> Jason.decode!()
+
+      Enum.reduce(operations, Numpy.new(seed), fn operation, state ->
+        {draws, state} = perform(operation, state)
+        expected = operation["state"]
+
+        # The words NumPy draws and how many it spends are the same in every
+        # build. `uniform`'s and `normal`'s last bit is its own libm's (NumPy
+        # 1.23.5's and 2.4.1's differ by a ULP), so those are compared to a
+        # tolerance; the state after them is compared exactly.
+        if operation["op"] in ["random", "choice", "randint"] do
+          assert draws == operation["draws"]
+        else
+          assert_close(draws, operation["draws"])
+        end
+
+        assert state.pos == expected["pos"]
+        assert state.has_gauss == (expected["has_gauss"] == 1)
+
+        if state.has_gauss do
+          assert_in_delta state.gauss, expected["gauss"], 1.0e-12
+        else
+          assert state.gauss == 0.0
+        end
+
+        state
+      end)
+    end
+  end
+
+  defp assert_close(observed, expected) do
+    Enum.zip(observed, expected)
+    |> Enum.each(fn {ours, numpy} -> assert_in_delta ours, numpy, 1.0e-12 end)
+  end
+
+  defp perform(%{"op" => "random", "args" => [count]}, state),
+    do: repeat(count, state, &Numpy.random_sample/1)
+
+  defp perform(%{"op" => "uniform", "args" => [low, high, count]}, state),
+    do: repeat(count, state, &Numpy.uniform(&1, low, high))
+
+  defp perform(%{"op" => "choice", "args" => [between, count]}, state),
+    do: repeat(count, state, &Numpy.choice(&1, between))
+
+  defp perform(%{"op" => "randint", "args" => [low, high, count]}, state),
+    do: repeat(count, state, &Numpy.randint(&1, low, high))
+
+  defp perform(%{"op" => "normal", "args" => [loc, scale, count]}, state),
+    do: repeat(count, state, &Numpy.normal(&1, loc, scale))
+
+  defp repeat(count, state, draw) do
+    Enum.map_reduce(1..count, state, fn _draw, state -> draw.(state) end)
+  end
+
   defp draw(count, draw) do
     Enum.map_reduce(1..count, Numpy.new(@episode_seed), fn _draw, state -> draw.(state) end)
   end

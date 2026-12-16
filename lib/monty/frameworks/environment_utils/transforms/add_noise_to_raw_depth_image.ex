@@ -8,10 +8,12 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.AddNoiseToRawDepthImage d
   never exact, and an agent that only ever saw exact depths would be a different
   claim about what a surface agent can do.
 
-  The noise is drawn per pixel, from this transform's own stream for the step —
-  so two runs of the same episode seed see the same noisy depth, and a run
-  without `sigma` sees none at all. A sensor with no depth is an error rather
-  than a no-op: the experiment asked for noise on something that is not there
+  The noise is drawn per pixel, from this transform's own Erlang stream for the
+  step (`Monty.Context.rng_for/2`) — not from the episode's NumPy stream, which
+  is a known difference (`docs/monty-differences.md` §2.1). Two runs of the same
+  episode seed see the same noisy depth, and a run without `sigma` sees none at
+  all. A sensor with no depth is an error rather than a no-op: the experiment
+  asked for noise on something that is not there
   (`Transforms.NoDepthSensorPresent`).
   """
 

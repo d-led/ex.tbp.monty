@@ -825,9 +825,14 @@ draws to different features and — because `rk_gauss` keeps one spare value —
 changes which `random_sample` calls interleave with it. Carrying the YAML's key
 order into the composed config is the work that would close it.
 
-Draw sites still on a per-module stream: `DepthTo3DLocations` noise and
-`Monty.SensorModules.SensorModule`'s transform pipeline. The action samplers
-were the third, and they draw from the episode's stream now (§2.5).
+Two sites still derive a per-module stream with `Monty.Context.rng_for/2`: the
+environment transform chain, where `AddNoiseToRawDepthImage` draws each pixel with
+`:rand.normal_s/3` from an `:exsss` stream rather than NumPy's `rk_gauss` from the
+episode's stream; and the sensor transform pipeline, which passes a per-module
+stream to its transforms although no sensor transform draws today. Neither runs
+in the validation configs — their noise is the camera's `noise_params`, which is
+on the episode's stream above. The action samplers were the third site, and they
+draw from the episode's stream now (§2.5).
 
 ## 2.2 `motor_only_step` travels in the result
 
