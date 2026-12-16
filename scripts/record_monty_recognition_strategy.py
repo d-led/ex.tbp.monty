@@ -5,9 +5,7 @@ into "this episode is over". It is pure decision logic, so it can be compared
 exactly: every policy is asked the same questions of the same states, and the
 port must answer the same three booleans.
 
-    MONTY=/path/to/monty-orig
-    PYTHONPATH="$MONTY/src" "$CONDA_PREFIX/bin/python" \\
-        scripts/record_monty_recognition_strategy.py --out test/fixtures/...json
+    python3 scripts/record_monty_recognition_strategy.py --out test/fixtures/...json
 
 Nothing here needs a simulator or a trained model: a stub model carries the four
 things the policies read.
@@ -24,7 +22,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
+
+MONTY_SRC = Path(__file__).resolve().parents[2] / "monty-orig" / "src"
+sys.path.insert(0, str(MONTY_SRC))
+
+from monty_provenance import record  # noqa: E402
 
 from tbp.monty.experiment.match_criteria import AnyLMsMatch, NamedLMsMatch
 from tbp.monty.experiment.recognition_strategy import (
@@ -408,6 +412,7 @@ def main() -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(output, indent=1) + "\n")
     print(f"{len(decisions)} decisions over {len(policies)} policies -> {path}")
+    record(__file__, path)
 
 
 if __name__ == "__main__":

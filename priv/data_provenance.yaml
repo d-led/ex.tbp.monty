@@ -252,7 +252,7 @@ data:
   - path: test/fixtures
     kind: recorded
     title: Monty's own answers, recorded for the parity tests
-    source: a Python environment with Monty in it (MONTY_PYTHON), driving the scenarios in scripts/record_monty_*.py
+    source: a Python environment with Monty in it (scripts/setup_monty_oracle.sh builds the recorder environment), driving the scenarios in scripts/record_monty_*.py
     licence: MIT — the values are Monty's output
     produced_by: scripts/record_monty_*.py
-    hash: ea4d80fd8d1a71494aa099351fb354474727dff4b1369fee26b2afd0adbc7c21
+    hash: c1a4da66b7aa4d5df19b3da55b25ac40c6a1f65af30c44400ed6818a3c29126a

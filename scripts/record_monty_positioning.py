@@ -36,6 +36,8 @@ from pathlib import Path
 MONTY_SRC = Path(__file__).resolve().parents[2] / "monty-orig" / "src"
 sys.path.insert(0, str(MONTY_SRC))
 
+from monty_provenance import record  # noqa: E402
+
 import numpy as np  # noqa: E402
 import quaternion as qt  # noqa: E402
 
@@ -357,6 +359,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(fixture, indent=1) + "\n")
     print(f"wrote {OUT}")
+    record(__file__, OUT)
 
 
 if __name__ == "__main__":

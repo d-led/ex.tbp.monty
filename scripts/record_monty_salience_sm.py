@@ -46,6 +46,8 @@ from pathlib import Path
 MONTY_SRC = Path(__file__).resolve().parents[2] / "monty-orig" / "src"
 sys.path.insert(0, str(MONTY_SRC))
 
+from monty_provenance import record  # noqa: E402
+
 import numpy as np  # noqa: E402
 import quaternion  # noqa: E402
 
@@ -215,6 +217,7 @@ def main():
         f"wrote {OUT} ({len(steps)} steps, "
         f"goals {[step['on_object_count'] for step in steps]})"
     )
+    record(__file__, OUT)
 
 
 if __name__ == "__main__":

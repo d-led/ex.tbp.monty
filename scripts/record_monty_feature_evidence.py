@@ -24,6 +24,8 @@ import numpy as np
 MONTY_SRC = Path(__file__).resolve().parents[2] / "monty-orig" / "src"
 sys.path.insert(0, str(MONTY_SRC))
 
+from monty_provenance import record  # noqa: E402
+
 from tbp.monty.frameworks.models.evidence_matching.feature_evidence.calculator import (  # noqa: E402
     DefaultFeatureEvidenceCalculator,
 )
@@ -93,6 +95,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"cases": cases}, indent=2, allow_nan=False) + "\n")
     print(f"wrote {OUT} ({len(cases)} cases)")
+    record(__file__, OUT)
 
 
 if __name__ == "__main__":

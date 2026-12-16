@@ -1,0 +1,217 @@
+{
+  "fixtures": {
+    "test/fixtures/monty_10distinctobj_episode.jsonl": {
+      "environment": {
+        "habitat_sim": "0.2.2",
+        "numpy": "1.23.5",
+        "python": "3.8.20",
+        "torch": "1.13.1",
+        "torch_geometric": "2.1.0"
+      },
+      "monty_revision": "91303642784ce176e2b8196c7bb990fef57688b6",
+      "recorder": "scripts/record_monty_episode.py"
+    },
+    "test/fixtures/monty_base_10simobj_episode.jsonl": {
+      "environment": {
+        "habitat_sim": "0.2.2",
+        "numpy": "1.23.5",
+        "python": "3.8.20",
+        "torch": "1.13.1",
+        "torch_geometric": "2.1.0"
+      },
+      "monty_revision": "91303642784ce176e2b8196c7bb990fef57688b6",
+      "recorder": "scripts/record_monty_episode.py"
+    },
+    "test/fixtures/monty_dist_agent_10episodes.jsonl": {
+      "environment": {
+        "habitat_sim": "0.2.2",
+        "numpy": "1.23.5",
+        "python": "3.8.20",
+        "torch": "1.13.1",
+        "torch_geometric": "2.1.0"
+      },
+      "monty_revision": "91303642784ce176e2b8196c7bb990fef57688b6",
+      "recorder": "scripts/record_monty_episode.py"
+    },
+    "test/fixtures/monty_evidence_slope_tracker.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_evidence_matching.py"
+    },
+    "test/fixtures/monty_feature_evidence.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_feature_evidence.py"
+    },
+    "test/fixtures/monty_interface.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_interface.py"
+    },
+    "test/fixtures/monty_interface_objects.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_interface_objects.py"
+    },
+    "test/fixtures/monty_motor_policy.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_motor_policy.py"
+    },
+    "test/fixtures/monty_on_object_observation.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_salience.py"
+    },
+    "test/fixtures/monty_positioning.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_positioning.py"
+    },
+    "test/fixtures/monty_pretrained_episode.jsonl": {
+      "environment": {
+        "habitat_sim": "0.2.2",
+        "numpy": "1.23.5",
+        "python": "3.8.20",
+        "torch": "1.13.1",
+        "torch_geometric": "2.1.0"
+      },
+      "monty_revision": "91303642784ce176e2b8196c7bb990fef57688b6",
+      "recorder": "scripts/record_monty_episode.py"
+    },
+    "test/fixtures/monty_pyramids.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_pyramids.py"
+    },
+    "test/fixtures/monty_recognition_strategy.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_recognition_strategy.py"
+    },
+    "test/fixtures/monty_salience_inhibitor.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_salience.py"
+    },
+    "test/fixtures/monty_salience_sm.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_salience_sm.py"
+    },
+    "test/fixtures/monty_vocus2.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_vocus2.py"
+    },
+    "test/fixtures/monty_vocus2_images.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_vocus2_images.py"
+    }
+  }
+}

@@ -26,6 +26,8 @@ import numpy as np
 MONTY_SRC = Path(__file__).resolve().parents[2] / "monty-orig" / "src"
 sys.path.insert(0, str(MONTY_SRC))
 
+from monty_provenance import record  # noqa: E402
+
 from tbp.monty.frameworks.models.evidence_matching.evidence_slope_tracker import (  # noqa: E402
     EvidenceSlopeTracker,
 )
@@ -138,6 +140,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"histories": histories}, indent=2) + "\n")
     print(f"wrote {OUT} ({len(histories)} histories)")
+    record(__file__, OUT)
 
 
 if __name__ == "__main__":

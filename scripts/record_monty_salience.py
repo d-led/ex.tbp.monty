@@ -25,6 +25,8 @@ import numpy as np
 MONTY_SRC = Path(__file__).resolve().parents[2] / "monty-orig" / "src"
 sys.path.insert(0, str(MONTY_SRC))
 
+from monty_provenance import record  # noqa: E402
+
 from tbp.monty.frameworks.models.salience.on_object_observation import (  # noqa: E402
     on_object_observation,
 )
@@ -163,6 +165,7 @@ def main():
 
     OBSERVATIONS_OUT.write_text(json.dumps({"views": views}, indent=2) + "\n")
     print(f"wrote {OBSERVATIONS_OUT} ({len(views)} views)")
+    record(__file__, OUT, OBSERVATIONS_OUT)
 
 
 if __name__ == "__main__":

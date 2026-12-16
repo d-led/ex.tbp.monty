@@ -58,6 +58,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from monty_provenance import record  # noqa: E402
+
 
 def _plain(value):
     """Turns the arrays and enums Monty uses into JSON."""
@@ -331,6 +333,13 @@ def main() -> None:
     experiment = instantiate_experiment(cfg.experiment)
     with experiment:
         experiment.run()
+
+    monty = os.environ.get("MONTY")
+    record(
+        __file__,
+        Path(arguments.out),
+        monty_src=None if monty is None else Path(monty).expanduser() / "src",
+    )
 
 
 if __name__ == "__main__":
