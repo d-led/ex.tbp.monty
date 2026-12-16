@@ -14,6 +14,7 @@
 #   --steps N            compare at most N steps (default: the whole episode)
 #   --full               include every hypothesis' evidence, location and pose
 #                        (the shape a recording made with MONTY_RECORD_EVIDENCE)
+#   --reference          run the reference kernels instead of the native ones
 #   --show-graph GRAPH --at STEP
 #                        print that graph's two summaries at STEP
 #   --save-at K          save the port's learning-module state after step K
@@ -44,6 +45,7 @@ Code.require_file("probe_support.exs", __DIR__)
     strict: [
       steps: :integer,
       full: :boolean,
+      reference: :boolean,
       show_graph: :string,
       at: :integer,
       save_at: :integer,
@@ -67,6 +69,8 @@ episode =
     [number | _rest] -> String.to_integer(number)
     [] -> if(resume, do: resume.episode, else: 1)
   end
+
+if options[:reference], do: Application.put_env(:ex_tbp_monty, :native_kernels?, false)
 
 opened = ProbeSupport.setup(experiment)
 setup = opened.setup
