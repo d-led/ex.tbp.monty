@@ -122,10 +122,11 @@ arithmetic amplifying float32 from the export.
 
 ## Counted: the same experiment, described the same way
 
-| What                                                         | Command                       | Result                                                                              |
-| ------------------------------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------- |
-| Monty's Hydra YAML composes to the same tree                 | `mix monty.config.snapshots`  | every committed snapshot matches, and the task prints how many it compared          |
-| Every Monty file has an Elixir module by the one naming rule | `mix monty.module_map.verify` | every file has an entry, and the task prints the implemented/planned/excluded split |
+| What                                                         | Command                                                | Result                                                                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Monty's Hydra YAML composes to the same tree                 | `mix monty.config.snapshots`                           | every committed snapshot matches, and the task prints how many it compared                                          |
+| Monty's composed setup resolves as the port's setup does     | `mix test test/monty/validation/setup_parity_test.exs` | the recorded representative experiments' classes, configs, policies, objects and logging match `Monty.Studio.Setup` |
+| Every Monty file has an Elixir module by the one naming rule | `mix monty.module_map.verify`                          | every file has an entry, and the task prints the implemented/planned/excluded split                                 |
 
 ## Run: the prologue a studio run now has
 
