@@ -76,7 +76,10 @@ defmodule Monty.Validation.AcceptanceLadderTest do
     }
   end
 
-  defp pretrained_dir, do: Path.join(Monty.Paths.models(), @pretrained)
+  # The fetch task unpacks models under `MONTY_MODELS` (`~/tbp/results/monty/pretrained_models`
+  # when the environment does not set it), not under this application's own
+  # data folder. CI fetches the release there, so the test must name that root.
+  defp pretrained_dir, do: Path.join(Monty.Prerequisites.root_path("MONTY_MODELS"), @pretrained)
 
   defp run_and_capture(args) do
     Mix.Tasks.Monty.Run.run(args)
