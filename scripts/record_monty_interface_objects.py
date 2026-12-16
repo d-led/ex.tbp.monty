@@ -41,6 +41,7 @@ try:
         OneObjectPerEpisodeInterface,
     )
     from tbp.monty.frameworks.experiments.mode import ExperimentMode  # noqa: E402
+    from tbp.monty.geometry import Rotation  # noqa: E402
 except ModuleNotFoundError as error:  # pragma: no cover - the wrong interpreter
     raise SystemExit(
         f"{error.name} is missing from {sys.executable}; run this with an "
@@ -94,7 +95,14 @@ class StubEnvironment:
 
 def _object_params(seed, mode, epoch, episode):  # noqa: ARG001 - Monty's signature
     """The sampler: a fixed pose, so a recording is about the interface alone."""
-    return {"position": [0.1, 0.2, 0.3], "rotation": [0.0, 45.0, 0.0], "scale": [1.0, 1.0, 1.0]}
+    euler_rotation = [0.0, 45.0, 0.0]
+    rotation = Rotation.from_euler("xyz", euler_rotation, degrees=True)
+    return {
+        "position": [0.1, 0.2, 0.3],
+        "rotation": list(rotation.as_quat()),
+        "euler_rotation": euler_rotation,
+        "scale": [1.0, 1.0, 1.0],
+    }
 
 
 def _interface(object_names, num_object_seed=0, environment=None):
@@ -130,6 +138,34 @@ def _calls(environment, since):
     return environment.calls[since:]
 
 
+def _jsonable(value):
+    if isinstance(value, np.ndarray):
+        return [float(item) for item in value]
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    return value
+
+
+def _target(target):
+    """A `PrimaryTarget` as the map the port compares against.
+
+    Monty's dataclass carries every field, with `quat_rotation` optional; the
+    port's map is the sampler's parameters plus the interface's two answers, so
+    an optional field the sampler did not return is absent rather than null.
+    """
+    serialized = {
+        "object_name": target.object_name,
+        "semantic_id": int(target.semantic_id),
+        "position": _jsonable(target.position),
+        "rotation": _jsonable(target.rotation),
+        "euler_rotation": _jsonable(target.euler_rotation),
+        "scale": _jsonable(target.scale),
+    }
+    if target.quat_rotation is not None:
+        serialized["quat_rotation"] = _jsonable(target.quat_rotation)
+    return serialized
+
+
 def main():
     shapes = {}
 
@@ -159,7 +195,7 @@ def main():
     interface.change_object_by_idx(1)
     second_object = {
         "calls": _calls(environment, since),
-        "primary_target": interface.primary_target,
+        "primary_target": _target(interface.primary_target),
         "current_object": int(interface.current_object),
     }
 
@@ -167,7 +203,7 @@ def main():
     interface.cycle_object()
     cycled = {
         "calls": _calls(environment, since),
-        "primary_target": interface.primary_target,
+        "primary_target": _target(interface.primary_target),
         "current_object": int(interface.current_object),
     }
 
@@ -201,7 +237,7 @@ def main():
     interface.change_object_by_idx(0)
     with_distractors = {
         "calls": _calls(environment, since),
-        "primary_target": interface.primary_target,
+        "primary_target": _target(interface.primary_target),
     }
 
     fixture = {

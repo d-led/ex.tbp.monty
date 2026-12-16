@@ -1032,7 +1032,9 @@ defmodule Monty.ModuleMap.Data do
       python: "frameworks/environments/positioning_procedures.py",
       classes: [
         %{
-          status: :planned,
+          status: :implemented,
+          file:
+            "packages/ex_tbp_monty_core/lib/monty/frameworks/positioning_procedures/object_not_visible.ex",
           elixir: "Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisible",
           python: "ObjectNotVisible"
         },

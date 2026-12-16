@@ -2520,7 +2520,7 @@
    "actions": []
   },
   "no object at all": {
-   "raises": "ObjectNotVisibleError"
+   "raises": "ObjectNotVisible"
   }
  },
  "episodes": {

@@ -48,19 +48,17 @@ defmodule Monty.Frameworks.Models.MotorPolicies.MotorPolicyParityTest do
   end
 
   test "a hypothesis jump poses the agent and its undo puts it back", %{fixture: fixture} do
-    %{"pre_jump" => pre_jump, "goal" => recorded_goal, "steps" => steps} = fixture["jump"]
+    %{
+      "pre_jump" => pre_jump,
+      "goal" => %{
+        "location" => location,
+        "normal" => normal,
+        "desired_object_distance" => distance
+      },
+      "steps" => steps
+    } = fixture["jump"]
 
     state = jump_state(pre_jump)
-
-    # The recording was taken before v0.62, when a goal was already the pose to
-    # jump to and stated the gaze; v0.62 makes the goal the surface point and
-    # moves the 1.5x stand-off into the policy. Restating the recorded goal in
-    # the new form has to reproduce the recorded action exactly, which is what
-    # this case checks about the split.
-    distance = 0.025
-    gaze = recorded_goal["direction"]
-    normal = Enum.map(gaze, &(-1.0 * &1))
-    surface_point = Enum.zip_with(recorded_goal["location"], gaze, &(&1 + 1.5 * distance * &2))
 
     policy =
       InformedPolicy.new(
@@ -71,7 +69,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.MotorPolicyParityTest do
       )
 
     goal =
-      goal(surface_point, 1.0, :gsg)
+      goal(location, 1.0, :gsg)
       |> Map.put(:morphological_features, %{"pose_vectors" => %SurfaceNormal{value: normal}})
 
     # The goal is only needed for the first step; the second judges where the

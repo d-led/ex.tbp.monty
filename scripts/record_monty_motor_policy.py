@@ -419,7 +419,9 @@ def main():
     # -- the distant agent's routing ---------------------------------------
     default = RecordingDefault()
     distant = DistantPolicySelector(
-        jump_to_observe_goal=JumpToObserveGoal(agent_id=AGENT, sensor_id=SENSOR),
+        jump_to_observe_goal=JumpToObserveGoal(
+            agent_id=AGENT, sensor_id=SENSOR, desired_object_distance=0.03
+        ),
         look_at_goal=LookAtGoal(agent_id=AGENT, sensor_id=SENSOR),
         default=default,
     )
@@ -437,7 +439,7 @@ def main():
 
     # -- a hypothesis jump, its undo, and the step after it -----------------
     from tbp.monty.frameworks.models.motor_policies import InformedPolicy  # noqa: PLC0415
-    from tbp.monty.geometry import GazeDirection  # noqa: PLC0415
+    from tbp.monty.geometry import SurfaceNormal  # noqa: PLC0415
 
     from tbp.monty.frameworks.actions.actions import (  # noqa: PLC0415
         SetAgentPose,
@@ -449,13 +451,12 @@ def main():
 
     direction = np.array([-0.6, 0.2, -0.77])
     direction = direction / np.linalg.norm(direction)
+    desired_object_distance = 0.025
+    surface_point = np.array([0.4, 0.5, -0.6])
+    normal = -direction
     jump_goal = Goal(
-        location=np.array([0.4, 0.5, -0.6]),
-        morphological_features={
-            "pose_vectors": GazeDirection(
-                value=np.array([direction, [np.nan, np.nan, np.nan], [np.nan, np.nan, np.nan]])
-            )
-        },
+        location=surface_point,
+        morphological_features={"pose_vectors": SurfaceNormal(value=normal)},
         non_morphological_features=None,
         confidence=1.0,
         pass_message=True,
@@ -470,7 +471,21 @@ def main():
     def view(depth):
         return {AGENT: {"view_finder": {"depth": np.full((4, 4), depth)}}}
 
-    jump_policy = InformedPolicy(
+    class JumpRecordingPolicy(InformedPolicy):
+        """`InformedPolicy` as Monty's jumping subclasses configure it.
+
+        `InformedPolicy._jump` reads `desired_object_distance`, which the
+        jumping subclass (`SurfacePolicy`) sets in its constructor; the base
+        constructor does not take it. Supplying the one stand-off here keeps
+        Monty's own jump code path without imitating a surface agent.
+        """
+
+        def __init__(self, *, desired_object_distance, **kwargs):
+            super().__init__(**kwargs)
+            self.desired_object_distance = desired_object_distance
+
+    jump_policy = JumpRecordingPolicy(
+        desired_object_distance=desired_object_distance,
         agent_id=AGENT,
         action_sampler=ConstantSampler(actions=[MoveForward], translation_distance=0.05),
         use_goal_driven_actions=True,
@@ -519,8 +534,9 @@ def main():
         "jump": {
             "pre_jump": poses[0],
             "goal": {
-                "location": [0.4, 0.5, -0.6],
-                "direction": [float(coordinate) for coordinate in direction],
+                "location": [float(coordinate) for coordinate in surface_point],
+                "normal": [float(coordinate) for coordinate in normal],
+                "desired_object_distance": desired_object_distance,
             },
             "steps": jump_steps,
         },

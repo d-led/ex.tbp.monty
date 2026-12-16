@@ -111,15 +111,6 @@ defmodule Monty.Experiment.RecognitionStrategyParityTest do
         num_exploratory_steps: 100
       )
 
-  defp graph_matching_policy(min_eval_steps: min_eval) do
-    MontyForGraphMatchingSetStepTypeAndCheckIfDone.new(
-      match_criterion: criterion("AnyLMsMatch(1)"),
-      min_train_steps: 20,
-      min_eval_steps: min_eval,
-      num_exploratory_steps: 100
-    )
-  end
-
   defp policy("MaximumSteps(1000, 500)"),
     do:
       Monty.Experiment.RecognitionStrategy.MaximumSteps.new(
@@ -189,16 +180,15 @@ defmodule Monty.Experiment.RecognitionStrategyParityTest do
         ]
       )
 
-  # The recording labels the strategy with the name it had when recorded
-  # (`MatchCriteria`, before v0.61's rename); it carries the criterion itself,
-  # so the two recordings differ in the policy.
-  defp policy("MatchCriteria"),
+  # `MatchCriterion` carries the criterion itself, so the two recordings differ
+  # in the policy.
+  defp policy("MatchCriterion"),
     do:
       Monty.Experiment.RecognitionStrategy.MatchCriterion.new(
         criterion: criterion("AnyLMsMatch(1)")
       )
 
-  defp policy("MatchCriteria(NamedLMsMatch[lm_2])"),
+  defp policy("MatchCriterion(NamedLMsMatch[lm_2])"),
     do:
       Monty.Experiment.RecognitionStrategy.MatchCriterion.new(
         criterion: criterion("NamedLMsMatch([lm_2])")
@@ -212,6 +202,15 @@ defmodule Monty.Experiment.RecognitionStrategyParityTest do
       max_train_steps: 1000,
       max_eval_steps: 500,
       max_total_steps: 6000
+    )
+  end
+
+  defp graph_matching_policy(min_eval_steps: min_eval) do
+    MontyForGraphMatchingSetStepTypeAndCheckIfDone.new(
+      match_criterion: criterion("AnyLMsMatch(1)"),
+      min_train_steps: 20,
+      min_eval_steps: min_eval,
+      num_exploratory_steps: 100
     )
   end
 

@@ -1,9 +1,9 @@
-defmodule Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisibleError do
+defmodule Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisible do
   @moduledoc """
   Raised when a single-object scene shows no object to position against.
 
   Mirrors
-  `tbp/monty/frameworks/environments/positioning_procedures.py::ObjectNotVisibleError`.
+  `tbp/monty/frameworks/environments/positioning_procedures.py::ObjectNotVisible`.
   A multi-object scene treats "the target is not in view" as an answer — the
   procedure declines to move and the episode starts from where it is — but a
   single-object scene has nothing else to look at, so it is a fault in how the

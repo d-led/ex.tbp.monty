@@ -44,7 +44,7 @@ defmodule Monty.Frameworks.Environments.PositioningProcedures.GetGoodView do
 
   alias Monty.Frameworks.Actions.{LookDown, MoveForward, TurnLeft}
   alias Monty.Frameworks.Environments.PositioningProcedures
-  alias Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisibleError
+  alias Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisible
   alias Monty.Frameworks.Environments.PositioningProcedures.PositioningProcedureResult
   alias Monty.Frameworks.Utils.SpatialArithmetics
   alias Monty.Geometry.Rotation
@@ -189,7 +189,7 @@ defmodule Monty.Frameworks.Environments.PositioningProcedures.GetGoodView do
         nil
 
       count == 0 ->
-        raise ObjectNotVisibleError
+        raise ObjectNotVisible
 
       true ->
         move_or_stay(procedure, semantic, depth, target_pixels)

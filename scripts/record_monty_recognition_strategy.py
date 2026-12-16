@@ -29,7 +29,6 @@ from pathlib import Path
 from tbp.monty.experiment.match_criteria import AnyLMsMatch, NamedLMsMatch
 from tbp.monty.experiment.recognition_strategy import (
     Any,
-    MatchCriteria,
     MaxTotalSteps,
     MaximumSteps,
     MinEvalMaxTotalSteps,
@@ -40,6 +39,10 @@ from tbp.monty.experiment.recognition_strategy import (
     ObjectRecognition,
     RecognitionContext,
     StepLimit,
+    StepType,
+)
+from tbp.monty.experiment.recognition_strategy import (
+    MatchCriterion as MatchCriterionStrategy,
 )
 from tbp.monty.experiment.recognition_status import (
     RecognitionConclusion,
@@ -278,11 +281,15 @@ def _policies():
         name: (strategy, default_criterion, "AnyLMsMatch(1)")
         for name, strategy in strategies.items()
     }
-    # `MatchCriteria` carries the criterion itself now (it used to read the
+    # `MatchCriterion` carries the criterion itself (it used to read the
     # model's), so the two rows differ in the strategy, not only in the model.
-    entries["MatchCriteria"] = (MatchCriteria(default_criterion), default_criterion, "AnyLMsMatch(1)")
-    entries["MatchCriteria(NamedLMsMatch[lm_2])"] = (
-        MatchCriteria(named_criterion),
+    entries["MatchCriterion"] = (
+        MatchCriterionStrategy(default_criterion),
+        default_criterion,
+        "AnyLMsMatch(1)",
+    )
+    entries["MatchCriterion(NamedLMsMatch[lm_2])"] = (
+        MatchCriterionStrategy(named_criterion),
         named_criterion,
         "NamedLMsMatch([lm_2])",
     )
@@ -363,12 +370,19 @@ def main() -> None:
                 exploring_steps=counter_state["exploring_steps"],
                 mode=ExperimentMode[counter_state["mode"]],
             )
+            step_type = (
+                StepType.EXPLORING
+                if model_state["is_exploring"]
+                else StepType.MATCHING
+            )
             decisions.append(
                 {
                     "policy": name,
                     "model": {**model_state, "criterion": criterion_name},
                     "counter": counter_state,
-                    "result": _result(strategy(ctx, model)),
+                    "result": _result(
+                        strategy(ctx, model.learning_modules, step_type)
+                    ),
                 }
             )
 

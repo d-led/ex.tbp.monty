@@ -231,5 +231,4 @@ is worse than one you can.
   cannot start answers `{:error, reason}` here, and the episode is recorded as
   crashed with the object's name attached; Monty skips it from the pretraining
   experiment instead.
-- **`ObjectNotVisibleError` keeps its old name.** The behaviour is Monty's; only
-  the name lags.
+

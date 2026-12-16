@@ -29,7 +29,7 @@ defmodule Monty.Frameworks.Environments.PositioningProcedures.GetGoodViewParityT
   alias Monty.Frameworks.Environments.PositioningProcedures
   alias Monty.Frameworks.Environments.PositioningProcedures.GetGoodView
   alias Monty.Frameworks.Environments.PositioningProcedures.GetGoodViewFactory
-  alias Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisibleError
+  alias Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisible
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
   alias Monty.Geometry.Rotation
 
@@ -111,9 +111,9 @@ defmodule Monty.Frameworks.Environments.PositioningProcedures.GetGoodViewParityT
   end
 
   test "a single-object scene with nothing in it is a fault", %{fixture: fixture} do
-    %{"no object at all" => %{"raises" => "ObjectNotVisibleError"}} = fixture["moving_closer"]
+    %{"no object at all" => %{"raises" => "ObjectNotVisible"}} = fixture["moving_closer"]
 
-    assert_raise ObjectNotVisibleError, fn ->
+    assert_raise ObjectNotVisible, fn ->
       move(procedure(fixture), fixture, "empty", 2.0)
     end
   end

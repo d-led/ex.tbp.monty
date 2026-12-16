@@ -301,7 +301,7 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
   Monty's `pre_episode`: the episode is told what it is about.
 
   Answers `{:error, reason}` for a world that would not start the episode — the
-  place Monty raises `ObjectNotVisibleError` — because a run that cannot begin is
+  place Monty raises `ObjectNotVisible` — because a run that cannot begin is
   a result, not a crash.
   """
   @spec pre_episode(state, non_neg_integer(), String.t() | nil, callbacks(state, info)) ::

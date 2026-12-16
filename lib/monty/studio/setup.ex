@@ -2556,7 +2556,7 @@ defmodule Monty.Studio.Setup do
           # MuJoCo places a custom object at `pos=position` and defaults that to
           # `ZERO_VECTOR`, and a MuJoCo config names its objects without a place
           # at all. Dropping them left the scene with nothing in it — and a world
-          # with no object raises `ObjectNotVisibleError` on the first step, so
+          # with no object raises `ObjectNotVisible` on the first step, so
           # the missing place was being reported as a camera fault.
           _no_position ->
             [%{name: Map.get(object, "name"), position: [0.0, 0.0, 0.0]}]
