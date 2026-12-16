@@ -93,7 +93,7 @@ spec =
   ])
   |> Map.drop([:motor])
 
-{:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.ModelSupervisor, {Model, spec})
+{:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.Core.ModelSupervisor, {Model, spec})
 
 # The callback runs before each step, in the episode's own process, so what it
 # reads is the state the previous step left behind: the list ends up as "after 0

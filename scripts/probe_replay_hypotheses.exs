@@ -55,7 +55,7 @@ spec =
   ])
   |> Map.drop([:motor])
 
-{:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.ModelSupervisor, {Model, spec})
+{:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.Core.ModelSupervisor, {Model, spec})
 lm = Registry.via({:learning_module, id, module_id})
 
 dump = fn step ->

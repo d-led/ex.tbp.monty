@@ -131,7 +131,7 @@ run_episode = fn episode ->
   spec = Setup.model_spec(setup, model_id)
   module_id = hd(spec.learning_modules).id
 
-  {:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.ModelSupervisor, {Model, spec})
+  {:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.Core.ModelSupervisor, {Model, spec})
 
   # The world is the environment: the episode loop asks for observations for the
   # actions the model chose, and this is where they come from. What the model

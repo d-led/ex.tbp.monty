@@ -46,7 +46,7 @@ spec =
     lm_to_lm_vote: %{module_id => []}
   })
 
-{:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.ModelSupervisor, {Model, spec})
+{:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.Core.ModelSupervisor, {Model, spec})
 
 # The environment is asked once per step, so timing it times the loop's steps.
 started = System.monotonic_time(:millisecond)

@@ -60,7 +60,7 @@ spec =
   })
   |> Map.drop([:motor])
 
-{:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.ModelSupervisor, {Model, spec})
+{:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.Core.ModelSupervisor, {Model, spec})
 :ok = Model.set_experiment_mode(id, :eval)
 server = Registry.via({:learning_module, id, module_id})
 

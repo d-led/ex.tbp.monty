@@ -70,7 +70,7 @@ replay = fn percepts ->
     # the percepts.
     |> Map.drop([:motor])
 
-  {:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.ModelSupervisor, {Model, spec})
+  {:ok, _pid} = DynamicSupervisor.start_child(ExTbpMonty.Core.ModelSupervisor, {Model, spec})
 
   # The experiment's policy, bounded by the recording's length: a port that does
   # not conclude stops where Monty did, and says so, rather than spinning to the
