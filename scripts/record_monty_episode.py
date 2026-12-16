@@ -33,8 +33,11 @@ Each line of the output is one step:
 
 `inputs` are the messages the module was given on that step, in order, in the
 shape the cortical messaging protocol defines. `state` is what it concluded
-afterwards: the terminal state, the possible matches, and the most likely
-hypothesis. A new episode starts wherever `episode_step` goes backwards.
+afterwards: the terminal state, the possible matches, the most likely
+hypothesis, each graph's evidence space, the pose-uniqueness numbers and the
+goals the module proposed. `policy` is the motor system's chosen branch and
+policy telemetry, and `actions` are the actions it produced. A new episode
+starts wherever `episode_step` goes backwards.
 
 Two environment variables widen it, and both are off by default because the
 usual recording is already the whole of what a replay needs:
@@ -89,13 +92,17 @@ def _action(action):
     return _plain(ActionJSONEncoder().default(action))
 
 
-def _message(percept):
-    """One CMP message, in the fields the receiving module reads."""
+def _features(morphological_features):
     features = {}
 
-    for name, value in (percept.morphological_features or {}).items():
+    for name, value in (morphological_features or {}).items():
         features[name] = _plain(getattr(value, "value", value))
 
+    return features
+
+
+def _message(percept):
+    """One CMP message, in the fields the receiving module reads."""
     return {
         "sender_id": percept.sender_id,
         "sender_type": percept.sender_type,
@@ -103,8 +110,42 @@ def _message(percept):
         "confidence": _plain(percept.confidence),
         "pass_message": percept.pass_message,
         "process_features_in_lm": percept.process_features_in_lm,
-        "morphological_features": features,
+        "morphological_features": _features(percept.morphological_features),
         "non_morphological_features": _plain(percept.non_morphological_features or {}),
+    }
+
+
+def _goal(goal):
+    """A goal a learning module proposed, in the shape `_message` uses."""
+    return {
+        **_message(goal),
+        "goal_tolerances": _plain(getattr(goal, "goal_tolerances", None)),
+        "info": _plain(getattr(goal, "info", None) or {}),
+    }
+
+
+def _last(values):
+    return values[-1] if values else None
+
+
+def _policy(monty):
+    """The motor system's chosen branch and telemetry after this step."""
+    system = getattr(monty, "motor_system", None)
+    if system is None:
+        return None
+
+    details = getattr(system, "_telemetry_surface_action_details", None)
+    selector = getattr(system, "_policy_selector", None)
+    selected_goals = getattr(selector, "_selected_goals", None)
+    selected_goal = _last(selected_goals) if selected_goals is not None else None
+
+    return {
+        "motor_only_step": bool(getattr(system, "motor_only_step", False)),
+        "pc_heading": _plain(_last(getattr(details, "pc_heading", None))),
+        "avoidance_heading": _plain(_last(getattr(details, "avoidance_heading", None))),
+        "is_jumping": _plain(getattr(selector, "_is_jumping", None)),
+        "selected_goal": None if selected_goal is None else _goal(selected_goal),
+        "selected_goals_count": None if selected_goals is None else len(selected_goals),
     }
 
 
@@ -147,10 +188,14 @@ def _state(module):
                     np.asarray(hypotheses.poses, dtype=float)
                 )
 
+    gsg = getattr(module, "gsg", None)
+    goals = [] if gsg is None else [_goal(goal) for goal in gsg.output_goals()]
+
     return {
         "terminal_state": module.terminal_state,
         "possible_matches": _plain(list(module.get_possible_matches())),
         "detected_object": module.detected_object,
+        "goals": goals,
         "mlh": {
             "graph_id": mlh.get("graph_id"),
             "mlh_id": _plain(mlh.get("mlh_id")),
@@ -284,6 +329,7 @@ class Recorder:
         # things and choose different actions disagree in the model, and two
         # that agree here and diverge later disagree in the world.
         record["actions"] = [_action(action) for action in actions]
+        record["policy"] = _policy(monty)
 
         # Where the episode's one random stream stands after this step, so a port
         # that draws its own numbers can be told the step it stopped drawing the
