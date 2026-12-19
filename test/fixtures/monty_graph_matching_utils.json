@@ -1,0 +1,559 @@
+{
+ "cases": [
+  {
+   "operation": "correct_k_n",
+   "args": [
+    1,
+    2
+   ],
+   "expected": null
+  },
+  {
+   "operation": "correct_k_n",
+   "args": [
+    2,
+    10
+   ],
+   "expected": 3
+  },
+  {
+   "operation": "correct_k_n",
+   "args": [
+    5,
+    5
+   ],
+   "expected": 4
+  },
+  {
+   "operation": "unique_paths",
+   "args": [
+    [
+     [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       1.0001,
+       0.0,
+       0.0
+      ]
+     ],
+     [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ]
+     ]
+    ],
+    0.01
+   ],
+   "expected": [
+    [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ]
+    ]
+   ]
+  },
+  {
+   "operation": "unique_paths",
+   "args": [
+    [
+     [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       1.0001,
+       0.0,
+       0.0
+      ]
+     ],
+     [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ]
+     ]
+    ],
+    0.5
+   ],
+   "expected": [
+    [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ]
+    ]
+   ]
+  },
+  {
+   "operation": "in_ranges",
+   "args": [
+    [
+     0.5,
+     355.0,
+     -2.0
+    ],
+    [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      350.0,
+      10.0
+     ],
+     [
+      0.0,
+      5.0
+     ]
+    ]
+   ],
+   "expected": false
+  },
+  {
+   "operation": "in_ranges",
+   "args": [
+    [
+     0.5,
+     180.0
+    ],
+    [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      350.0,
+      10.0
+     ]
+    ]
+   ],
+   "expected": false
+  },
+  {
+   "operation": "relevant_curvature",
+   "args": [
+    {
+     "principal_curvatures": [
+      -0.3,
+      0.7
+     ]
+    }
+   ],
+   "expected": 0.7
+  },
+  {
+   "operation": "relevant_curvature",
+   "args": [
+    {
+     "principal_curvatures_log": [
+      -1.2,
+      0.4
+     ]
+    }
+   ],
+   "expected": 1.2
+  },
+  {
+   "operation": "relevant_curvature",
+   "args": [
+    {
+     "mean_curvature": 0.25
+    }
+   ],
+   "expected": 0.25
+  },
+  {
+   "operation": "relevant_curvature",
+   "args": [
+    {}
+   ],
+   "expected": 10
+  },
+  {
+   "operation": "scaled_evidences",
+   "args": [
+    {
+     "mug": [
+      -0.5,
+      0.25,
+      2.0
+     ],
+     "bowl": [
+      -1.0,
+      0.0,
+      1.0
+     ]
+    },
+    false
+   ],
+   "expected": {
+    "mug": [
+     -0.6666666666666667,
+     -0.16666666666666663,
+     1.0
+    ],
+    "bowl": [
+     -1.0,
+     -0.33333333333333337,
+     0.33333333333333326
+    ]
+   }
+  },
+  {
+   "operation": "scaled_evidences",
+   "args": [
+    {
+     "mug": [
+      -0.5,
+      0.0,
+      0.5
+     ],
+     "bowl": [
+      0.0,
+      1.0
+     ]
+    },
+    true
+   ],
+   "expected": {
+    "mug": [
+     -1.0,
+     0.0,
+     1.0
+    ],
+    "bowl": [
+     -1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "operation": "euclidean_distances",
+   "args": [
+    [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      0.5,
+      -0.5
+     ]
+    ],
+    [
+     [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ]
+     ],
+     [
+      [
+       1.0,
+       0.5,
+       0.5
+      ],
+      [
+       2.0,
+       0.5,
+       -0.5
+      ]
+     ]
+    ]
+   ],
+   "expected": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "operation": "custom_distances",
+   "args": [
+    [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      0.5,
+      -0.5
+     ]
+    ],
+    [
+     [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0
+      ]
+     ],
+     [
+      [
+       1.0,
+       0.5,
+       0.5
+      ],
+      [
+       2.0,
+       0.5,
+       -0.5
+      ]
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ]
+    ],
+    0.25
+   ],
+   "expected": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "operation": "exponential_kernel",
+   "args": [
+    4,
+    3.0
+   ],
+   "expected": [
+    0.00012340980408667956,
+    0.0024787521766663585,
+    0.049787068367863944,
+    1.0
+   ]
+  },
+  {
+   "operation": "detect_new_object_exponential",
+   "args": [
+    [
+     0.0,
+     1.0,
+     0.8,
+     0.5,
+     0.1
+    ],
+    -1.0,
+    3
+   ],
+   "expected": false
+  },
+  {
+   "operation": "detect_new_object_exponential",
+   "args": [
+    [
+     0.0,
+     -1.0,
+     -1.5,
+     0.2,
+     -0.1,
+     -0.4
+    ],
+    -0.5,
+    2
+   ],
+   "expected": false
+  },
+  {
+   "operation": "detect_new_object_k_steps",
+   "args": [
+    [
+     0.0,
+     -1.0,
+     -1.5,
+     0.2,
+     -0.1,
+     -0.4
+    ],
+    -0.5,
+    2,
+    true
+   ],
+   "expected": true
+  },
+  {
+   "operation": "detect_new_object_k_steps",
+   "args": [
+    [
+     0.0,
+     1.0,
+     0.8,
+     0.5,
+     0.1
+    ],
+    -0.5,
+    2,
+    false
+   ],
+   "expected": true
+  },
+  {
+   "operation": "delta_evidence_values",
+   "args": [
+    [
+     0.0,
+     -1.0,
+     -1.5,
+     0.2,
+     -0.1,
+     -0.4
+    ]
+   ],
+   "expected": [
+    [
+     -1.0,
+     -0.5,
+     0.0,
+     -0.30000000000000004,
+     -0.30000000000000004
+    ],
+    2
+   ]
+  },
+  {
+   "operation": "find_step_on_new_object",
+   "args": [
+    [
+     "mug",
+     "mug",
+     "bowl",
+     "bowl",
+     "bowl",
+     "mug"
+    ],
+    "mug",
+    3
+   ],
+   "expected": 4
+  },
+  {
+   "operation": "find_step_on_new_object",
+   "args": [
+    [
+     "mug",
+     "bowl",
+     "mug"
+    ],
+    "mug",
+    2
+   ],
+   "expected": null
+  }
+ ]
+}
