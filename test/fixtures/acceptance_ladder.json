@@ -1,52 +1,53 @@
 {
   "experiment": "base_config_10distinctobj_dist_agent",
   "pretrained": "pretrained_ycb_v10",
+  "world": "synthetic",
   "steps": [
     {
       "step": 0,
-      "goals": 2502,
-      "module": "bowl ev 0.857 (1178 hyps, 8 possible)"
+      "goals": 3252,
+      "module": "dice ev 0.737 (264 hyps, 5 possible)"
     },
     {
       "step": 1,
-      "goals": 2004,
-      "module": "mug ev 2.571 (1776 hyps, 3 possible)"
+      "goals": 1736,
+      "module": "spoon ev 1.664 (1536 hyps, 6 possible)"
     },
     {
       "step": 2,
-      "goals": 1870,
-      "module": "mug ev 4.158 (2664 hyps, 1 possible)"
+      "goals": 1634,
+      "module": "spoon ev 2.405 (2304 hyps, 4 possible)"
     },
     {
       "step": 3,
-      "goals": 1613,
-      "module": "mug ev 5.165 (3552 hyps, 1 possible)"
+      "goals": 1618,
+      "module": "spoon ev 3.311 (3072 hyps, 1 possible)"
     },
     {
       "step": 4,
-      "goals": 1369,
-      "module": "mug ev 6.052 (4440 hyps, 2 possible)"
+      "goals": 1714,
+      "module": "spoon ev 3.931 (3840 hyps, 3 possible)"
     },
     {
       "step": 5,
-      "goals": 1799,
-      "module": "mug ev 7.633 (3800 hyps, 1 possible)"
+      "goals": 1629,
+      "module": "spoon ev 3.824 (3100 hyps, 4 possible)"
     },
     {
       "step": 6,
-      "goals": 2110,
-      "module": "mug ev 9.133 (3098 hyps, 1 possible)"
+      "goals": 1627,
+      "module": "spoon ev 4.712 (2311 hyps, 3 possible)"
     },
     {
       "step": 7,
-      "goals": 1756,
-      "module": "mug ev 9.995 (2433 hyps, 1 possible)"
+      "goals": 1855,
+      "module": "spoon ev 5.557 (2309 hyps, 3 possible)"
     }
   ],
   "summary": {
     "steps": 8,
     "votes": "0/0",
-    "goals": 15023,
+    "goals": 15065,
     "deadline_hits": 0
   }
 }

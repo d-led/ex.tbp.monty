@@ -587,10 +587,13 @@ conclusion, not the itinerary.
 The gates behind this are commands, not counts: `mix monty.module_map.verify`,
 `mix monty.config.snapshots`, `scripts/quality.sh`, and the acceptance ladder
 (`mix monty.run base_config_10distinctobj_dist_agent --episodes 1 --steps 8
---no-record --pretrained-dir <models>/pretrained_ycb_v10`), whose step lines and
-summary are held digit for digit to
+--no-record --world synthetic --pretrained-dir <models>/pretrained_ycb_v10`),
+whose step lines and summary are held digit for digit to
 [`test/fixtures/acceptance_ladder.json`](../test/fixtures/acceptance_ladder.json)
-with native and reference kernels.
+with native and reference kernels. The stand-in world is the golden ladder's
+world because a MuJoCo image depends on the machine's GL driver; the same
+ladder over `ex_mujoco` is required to answer identically between the native and
+reference kernels.
 
 To reproduce the comparison: run Monty's own
 `WANDB_MODE=disabled MPLBACKEND=Agg .venv/bin/python run.py experiment=base_config_10distinctobj_dist_agent`

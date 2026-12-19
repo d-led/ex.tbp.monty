@@ -3,17 +3,19 @@ defmodule Monty.Validation.AcceptanceLadderTest do
   The acceptance ladder, held digit for digit.
 
   `mix monty.run base_config_10distinctobj_dist_agent --episodes 1 --steps 8
-  --no-record --pretrained-dir <models>/pretrained_ycb_v10` steps the hot path
-  end to end. The test below runs the same command twice — once with the native
-  kernels and once with the Elixir reference — and compares each step's goals,
-  evidence, hypothesis count and possible count, and the run's summary, with
-  `test/fixtures/acceptance_ladder.json`.
+  --no-record --world synthetic --pretrained-dir <models>/pretrained_ycb_v10`
+  steps the hot path end to end. The test below runs the same command twice —
+  once with the native kernels and once with the Elixir reference — and compares
+  each step's goals, evidence, hypothesis count and possible count, and the
+  run's summary, with `test/fixtures/acceptance_ladder.json`.
 
   The library is the exported `pretrained_ycb_v10` memory, which CI fetches from
   the same archive, so the digits are a property of the code and not of the
-  machine. The suite substitutes the synthetic world (`config/test.exs`), so the
-  test names `--world ex_mujoco`, the binding a run uses by default. Timings are
-  left out: the step line's clock is not a decision.
+  machine. The synthetic stand-in is the deterministic world for the golden
+  fixture: a MuJoCo image is rasterised by the machine's GL driver, so its last
+  digits differ between platforms. A separate case runs the same ladder over
+  `ex_mujoco` with both kernels and holds those two answers equal to each other.
+  Timings are left out: the step line's clock is not a decision.
   """
 
   use ExTbpMonty.DataCase, async: false
@@ -23,6 +25,8 @@ defmodule Monty.Validation.AcceptanceLadderTest do
   @fixture Path.expand("../../fixtures/acceptance_ladder.json", __DIR__)
   @experiment "base_config_10distinctobj_dist_agent"
   @pretrained "pretrained_ycb_v10"
+  @golden_world "synthetic"
+  @mujoco_world "ex_mujoco"
 
   @moduletag timeout: 120_000
 
@@ -41,7 +45,7 @@ defmodule Monty.Validation.AcceptanceLadderTest do
   end
 
   test "the native kernels answer the golden ladder", %{expected: expected, pretrained_dir: dir} do
-    assert ladder(dir) == expected
+    assert ladder(dir, @golden_world) == expected
   end
 
   test "the reference kernels answer the same golden ladder", %{
@@ -50,10 +54,22 @@ defmodule Monty.Validation.AcceptanceLadderTest do
   } do
     Application.put_env(:ex_tbp_monty, :native_kernels?, false)
 
-    assert ladder(dir) == expected
+    assert ladder(dir, @golden_world) == expected
   end
 
-  defp ladder(pretrained_dir) do
+  test "the native and reference kernels step the same MuJoCo world identically", %{
+    pretrained_dir: dir
+  } do
+    Application.put_env(:ex_tbp_monty, :native_kernels?, true)
+    native = ladder(dir, @mujoco_world)
+
+    Application.put_env(:ex_tbp_monty, :native_kernels?, false)
+    reference = ladder(dir, @mujoco_world)
+
+    assert reference == native
+  end
+
+  defp ladder(pretrained_dir, world) do
     output =
       run_and_capture([
         @experiment,
@@ -63,7 +79,7 @@ defmodule Monty.Validation.AcceptanceLadderTest do
         "8",
         "--no-record",
         "--world",
-        "ex_mujoco",
+        world,
         "--pretrained-dir",
         pretrained_dir
       ])
@@ -71,6 +87,7 @@ defmodule Monty.Validation.AcceptanceLadderTest do
     %{
       "experiment" => @experiment,
       "pretrained" => @pretrained,
+      "world" => world,
       "steps" => step_lines(output),
       "summary" => summary_line(output)
     }
