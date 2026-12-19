@@ -1,0 +1,244 @@
+{
+  "cases": [
+    {
+      "action": "look_down",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "rotation_degrees": 30.0,
+        "constraint_degrees": 45.0
+      },
+      "expected": {
+        "action": "look_down",
+        "agent_id": "agent_id_0",
+        "constraint_degrees": 45.0,
+        "rotation_degrees": 30.0
+      }
+    },
+    {
+      "action": "look_up",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "rotation_degrees": 15.5,
+        "constraint_degrees": 60.0
+      },
+      "expected": {
+        "action": "look_up",
+        "agent_id": "agent_id_0",
+        "constraint_degrees": 60.0,
+        "rotation_degrees": 15.5
+      }
+    },
+    {
+      "action": "move_forward",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "distance": 0.05
+      },
+      "expected": {
+        "action": "move_forward",
+        "agent_id": "agent_id_0",
+        "distance": 0.05
+      }
+    },
+    {
+      "action": "move_tangentially",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "distance": 0.025,
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "expected": {
+        "action": "move_tangentially",
+        "agent_id": "agent_id_0",
+        "distance": 0.025,
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "action": "orient_horizontal",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "rotation_degrees": -20.0,
+        "left_distance": 0.01,
+        "forward_distance": 0.04
+      },
+      "expected": {
+        "action": "orient_horizontal",
+        "agent_id": "agent_id_0",
+        "rotation_degrees": -20.0,
+        "left_distance": 0.01,
+        "forward_distance": 0.04
+      }
+    },
+    {
+      "action": "orient_vertical",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "rotation_degrees": 10.0,
+        "down_distance": -0.02,
+        "forward_distance": 0.03
+      },
+      "expected": {
+        "action": "orient_vertical",
+        "agent_id": "agent_id_0",
+        "rotation_degrees": 10.0,
+        "down_distance": -0.02,
+        "forward_distance": 0.03
+      }
+    },
+    {
+      "action": "set_agent_pitch",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "pitch_degrees": -5.0
+      },
+      "expected": {
+        "action": "set_agent_pitch",
+        "agent_id": "agent_id_0",
+        "pitch_degrees": -5.0
+      }
+    },
+    {
+      "action": "set_agent_pose",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "location": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "rotation_quat": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "expected": {
+        "action": "set_agent_pose",
+        "agent_id": "agent_id_0",
+        "location": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "rotation_quat": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "action": "set_sensor_pitch",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "pitch_degrees": 12.5
+      },
+      "expected": {
+        "action": "set_sensor_pitch",
+        "agent_id": "agent_id_0",
+        "pitch_degrees": 12.5
+      }
+    },
+    {
+      "action": "set_sensor_pose",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "location": [
+          4.0,
+          5.0,
+          6.0
+        ],
+        "rotation_quat": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "expected": {
+        "action": "set_sensor_pose",
+        "agent_id": "agent_id_0",
+        "location": [
+          4.0,
+          5.0,
+          6.0
+        ],
+        "rotation_quat": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "action": "set_sensor_rotation",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "rotation_quat": [
+          0.7071067811865476,
+          0.0,
+          0.0,
+          0.7071067811865476
+        ]
+      },
+      "expected": {
+        "action": "set_sensor_rotation",
+        "agent_id": "agent_id_0",
+        "rotation_quat": [
+          0.7071067811865476,
+          0.0,
+          0.0,
+          0.7071067811865476
+        ]
+      }
+    },
+    {
+      "action": "set_yaw",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "rotation_degrees": 90.0
+      },
+      "expected": {
+        "action": "set_yaw",
+        "agent_id": "agent_id_0",
+        "rotation_degrees": 90.0
+      }
+    },
+    {
+      "action": "turn_left",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "rotation_degrees": 7.5
+      },
+      "expected": {
+        "action": "turn_left",
+        "agent_id": "agent_id_0",
+        "rotation_degrees": 7.5
+      }
+    },
+    {
+      "action": "turn_right",
+      "fields": {
+        "agent_id": "agent_id_0",
+        "rotation_degrees": -7.5
+      },
+      "expected": {
+        "action": "turn_right",
+        "agent_id": "agent_id_0",
+        "rotation_degrees": -7.5
+      }
+    }
+  ]
+}

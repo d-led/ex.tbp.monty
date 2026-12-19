@@ -255,4 +255,4 @@ data:
     source: a Python environment with Monty in it (scripts/setup_monty_oracle.sh builds the recorder environment), driving the scenarios in scripts/record_monty_*.py
     licence: MIT — the values are Monty's output
     produced_by: scripts/record_monty_*.py
-    hash: a72bbce75f07bbff10a26ca95d032d8259f4f224dc96e5ddda3ce92e5bf9893e
+    hash: dc4c7ef5e2c4edcbd304bab6438078b67d66348d9e14a4fd3d13b6adef83ce94
