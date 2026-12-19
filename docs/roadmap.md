@@ -62,13 +62,8 @@ the buffers, the hypotheses and their updater, the graph memory, the learning
 module, the sensors, the goal generator and motor system, the model and the
 experiment loop — and `Mix.Tasks.Monty.Readiness` and `Setup.ported/1` print
 which as they are asked rather than this file remembering it. Two things from
-that work are still open, both about the burst sampler:
+that work is still open, and it is about the burst sampler:
 
-- **The threshold refusal** —
-  `test_init_fails_when_passed_invalid_evidence_threshold_config` — is
-  translated, but not where Monty asserts it: Monty validates in the updater's
-  constructor and this port parses the setting once when the module is built, so
-  the case lives against `LearningModule.parse_config/2`.
 - A burst is where "which hypotheses get proposed" is decided, and that is the
   one measured difference left on `test/evidence_lm/evidence_mujoco`: our best
   hypothesis climbs monotonically where Monty's highest leaves the graph every

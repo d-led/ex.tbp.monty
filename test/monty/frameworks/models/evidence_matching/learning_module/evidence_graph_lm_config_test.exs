@@ -93,17 +93,21 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
     end
 
     test "a threshold it cannot read is refused, not guessed at" do
-      # Translated from Monty's
-      # `test_init_fails_when_passed_invalid_evidence_threshold_config`. Monty
-      # validates it in the updater's constructor; this port parses the setting
-      # once, when the module is built, so the same refusal is asserted at that
-      # entry point: a threshold that is neither a rule this port knows, nor a
-      # percentage, nor a number.
-      alias Monty.Frameworks.Models.EvidenceMatching.LearningModule
       alias Monty.Frameworks.Models.EvidenceMatching.LearningModule.InvalidEvidenceThresholdConfig
 
       assert {:error, %InvalidEvidenceThresholdConfig{config: "invalid"}} =
-               LearningModule.parse_config("invalid", 0.9)
+               EvidenceGraphLM.from_config(config(%{"evidence_threshold_config" => "invalid"}))
+    end
+
+    test "a burst sampler refuses any threshold but all, as Monty's constructor does" do
+      # Monty hands the setting to the updater's constructor, where the burst
+      # sampler accepts only "all" — the module accepts more for the default
+      # updater, so the refusal belongs to the one that cannot honour it.
+      alias Monty.Frameworks.Models.EvidenceMatching.LearningModule.InvalidEvidenceThresholdConfig
+
+      assert_raise InvalidEvidenceThresholdConfig, ~r/must be 'all'/, fn ->
+        EvidenceGraphLM.from_config(config(%{"evidence_threshold_config" => "mean"}))
+      end
     end
 
     test "decides the comparison strategy and how many neighbours it reads" do

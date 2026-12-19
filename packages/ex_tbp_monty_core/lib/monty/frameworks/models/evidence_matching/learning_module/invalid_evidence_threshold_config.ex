@@ -12,11 +12,13 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.InvalidEvidenc
   names the value, instead of producing a threshold that is quietly wrong.
   """
 
-  defexception [:config]
+  defexception [:config, :message]
 
-  @type t :: %__MODULE__{config: term()}
+  @type t :: %__MODULE__{config: term(), message: String.t() | nil}
 
   @impl true
+  def message(%{message: message}) when is_binary(message), do: message
+
   def message(%{config: config}) do
     "evidence_threshold_config #{inspect(config)} is not one of " <>
       "[number, '[number]%', \"mean\", \"median\", \"all\", \"x_percent_threshold\"]"

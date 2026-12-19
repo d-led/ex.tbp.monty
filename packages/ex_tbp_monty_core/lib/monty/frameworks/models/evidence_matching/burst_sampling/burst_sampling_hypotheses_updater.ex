@@ -37,6 +37,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.BurstSampling.BurstSamplingHy
   alias Monty.Frameworks.Models.EvidenceMatching.Hypotheses
   alias Monty.Frameworks.Models.EvidenceMatching.HypothesesDisplacer
   alias Monty.Frameworks.Models.EvidenceMatching.HypothesesUpdater
+  alias Monty.Frameworks.Models.EvidenceMatching.LearningModule.InvalidEvidenceThresholdConfig
   alias Monty.Frameworks.Models.EvidenceMatching.PoseKind
   alias Monty.Frameworks.Models.GraphMatching.GraphMemory
   alias Monty.Frameworks.Utils.GraphMatchingUtils
@@ -78,6 +79,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.BurstSampling.BurstSamplingHy
   """
   @spec new(GraphMemory.t(), keyword()) :: t()
   def new(%GraphMemory{} = memory, options) do
+    threshold_config = Keyword.get(options, :evidence_threshold_config, "all")
+    ensure_accepts_threshold!(threshold_config)
+
     multiplier = Keyword.get(options, :sampling_multiplier, 0.4)
 
     # Monty's constructor refuses this rather than carrying it: a negative
@@ -99,6 +103,19 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.BurstSampling.BurstSamplingHy
       deletion_trigger_slope: Keyword.get(options, :deletion_trigger_slope, 0.5),
       include_telemetry: Keyword.get(options, :include_telemetry, false)
     }
+  end
+
+  # Monty's burst sampler accepts only "all": hypotheses with decreasing
+  # evidence are deleted rather than excluded from updating, so another rule
+  # would describe a search this updater does not run.
+  defp ensure_accepts_threshold!("all"), do: :ok
+
+  defp ensure_accepts_threshold!(config) do
+    raise InvalidEvidenceThresholdConfig,
+      config: config,
+      message:
+        "evidence_threshold_config must be 'all' for BurstSamplingHypothesesUpdater, " <>
+          "got #{inspect(config)}"
   end
 
   @doc "Forget what an episode learned, keeping the configuration."

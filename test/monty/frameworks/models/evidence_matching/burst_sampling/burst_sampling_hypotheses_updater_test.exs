@@ -680,6 +680,15 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.BurstSampling.BurstSamplingHy
   end
 
   describe "what it refuses" do
+    test "a threshold config other than all, as Monty's constructor does" do
+      # Translated from `test_init_fails_when_passed_invalid_evidence_threshold_config`.
+      alias Monty.Frameworks.Models.EvidenceMatching.LearningModule.InvalidEvidenceThresholdConfig
+
+      assert_raise InvalidEvidenceThresholdConfig, ~r/must be 'all'/, fn ->
+        updater(evidence_threshold_config: "invalid")
+      end
+    end
+
     test "a negative sampling multiplier, as Monty's constructor does" do
       # Monty's `test_init_fails_when_sampling_multiplier_is_negative`. A
       # negative multiplier asks a burst for a negative number of hypotheses,

@@ -234,6 +234,8 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   """
   @spec new(GraphMemory.t(), keyword()) :: {:ok, t()} | {:error, term()}
   def new(%GraphMemory{} = memory, options) do
+    evidence_threshold_config = Keyword.get(options, :evidence_threshold_config, "all")
+
     with {:ok, threshold_config} <- threshold_config(options) do
       tolerances =
         options
@@ -268,7 +270,10 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
         has_detailed_logger: Keyword.get(options, :has_detailed_logger, false),
         hypotheses_updater_module:
           Keyword.get(options, :hypotheses_updater, DefaultHypothesesUpdater),
-        hypotheses_updater_options: Keyword.get(options, :hypotheses_updater_options, []),
+        hypotheses_updater_options:
+          options
+          |> Keyword.get(:hypotheses_updater_options, [])
+          |> Keyword.put(:evidence_threshold_config, evidence_threshold_config),
         gsg: Keyword.get(options, :gsg)
       }
 
