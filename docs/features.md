@@ -153,7 +153,7 @@ what CI runs.
   ([loggers](../lib/monty/frameworks/loggers))
 - **wandb: offline and online, one code path.** Runs call the real `wandb` client from
   an embedded CPython the app owns (`pythonx`, `requires-python ==3.13.*`,
-  `wandb==0.31.0` — [`config/pythonx.exs`](../config/pythonx.exs)). `WANDB_MODE` and
+  `wandb==0.32.0` — [`config/pythonx.exs`](../config/pythonx.exs)). `WANDB_MODE` and
   `WANDB_DIR` are forwarded from the BEAM environment on every `init`, so a run is
   offline to a local `run-*.wandb` or online to the service without this code knowing
   which. Offline is asserted in

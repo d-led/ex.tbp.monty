@@ -9,6 +9,8 @@ import Config
 # with go1.22 — sixty known vulnerabilities in the Go standard library and its
 # dependencies, in a binary the image scan sees. The calls below (`wandb.init`,
 # `run.log`, `run.finish`) have been the same for years; the toolchain has not.
+# 0.32.0 ships a wheel rebuilt with go1.27.5 and golang.org/x/net v0.65.0,
+# clearing the previous release's Go findings without any exception in the scan.
 config :pythonx, :uv_init,
   pyproject_toml: """
   [project]
@@ -16,7 +18,7 @@ config :pythonx, :uv_init,
   version = "0.0.0"
   requires-python = "==3.13.*"
   dependencies = [
-    "wandb==0.31.0",
+    "wandb==0.32.0",
     # MuJoCo is the physics engine a MuJoCo experiment's world steps, and this is
     # the interpreter this application owns: without it here, "is MuJoCo
     # available?" is a question about whatever `python3` happens to be on the
@@ -45,7 +47,7 @@ config :pythonx, :uv_init,
     "numpy",
     "numpy-quaternion",
     # Floors, not pins: these arrive as wandb's own dependencies, and the version
-    # that lands is the one a scanner reads. `wandb==0.31.0` pulls urllib3 2.7.0
+    # that lands is the one a scanner reads. `wandb==0.32.0` pulls urllib3 2.7.0
     # and msgpack 1.1.2, each with a fix above it — a TLS-interception and a
     # denial-of-service in a client this application does start, so raising them
     # is a real fix and not a quieter report. The pins we mean stay pinned; these

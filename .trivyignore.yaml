@@ -1,38 +1,4 @@
 # Findings the image scan is told about in advance, each with a reason and a date
 # to look again. Everything else has to be clean — a vulnerability that nobody
 # upstream can fix yet is not the same kind of thing as one nobody has looked at.
-vulnerabilities:
-  - id: CVE-2026-111943
-    expired_at: 2027-01-31
-    statement: >-
-      `wandb-core` is a Go program vendored inside the `wandb` Python wheel.
-      The release that carries it (0.31.0) was built with go1.27.2 and this
-      crypto/x509 finding is fixed in go1.27.3, so it goes away when wandb
-      publishes a rebuilt wheel — nothing here compiles that binary. It is also
-      unreachable as this image runs: `WANDB_MODE=disabled` means the client
-      never opens a connection. Raise the pin when wandb rebuilds; the date
-      above is when this exception has to be argued again if it has not.
-
-  - id: CVE-2026-78661
-    expired_at: 2027-02-05
-    statement: >-
-      The same binary, a different library: `wandb-core` carries
-      golang.org/x/net v0.61.0, and this HTML-parsing denial of service is fixed
-      in v0.62.0. `wandb` 0.31.0 is the newest release on PyPI (2026-10-16) and
-      is what ships it, so there is nothing to raise the pin to yet, and nothing
-      here compiles that Go program. Unreachable as the image runs, for the
-      reason above: with `WANDB_MODE=disabled` the client opens no connection
-      and nothing parses a document. Expires earlier than the entry above
-      because this one has a fix upstream that only needs a rebuild.
-
-  - id: CVE-2026-97054
-    expired_at: 2027-02-05
-    statement: >-
-      The same binary once more, and this time its Go runtime: `wandb-core` was
-      built with go1.27.2, and this `MaxBytesReader` finding in net/http is
-      fixed in go1.27.4 and go1.26.11. So it is the same fact as the two above —
-      a rebuilt wheel is the whole fix, and there is no wheel to raise the pin
-      to (0.31.0 is still the newest on PyPI, and this repository compiles none
-      of that program). It needs a listening HTTP/1 server to matter, and with
-      `WANDB_MODE=disabled` the client starts none and opens no connection.
-      Same expiry as the entry above: one rebuild answers both.
+vulnerabilities: []
