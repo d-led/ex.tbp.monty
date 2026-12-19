@@ -1733,7 +1733,7 @@ fn mask_value(rule: (u32, f64, bool), pixel: f64, on_object: f64) -> f64 {
             let on_surface = if flip { pixel > threshold } else { pixel < threshold };
 
             if on_surface && on_object > 0.0 {
-                1.0
+                on_object
             } else {
                 0.0
             }

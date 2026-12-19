@@ -114,6 +114,18 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.DepthTo3DLocationsTest do
 
       assert surface_mask(observations, "patch") == [0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]
     end
+
+    test "and keeps the semantic label of every pixel it leaves on the surface" do
+      observations =
+        observe(
+          %{"patch" => %{"depth" => image(0.5), "semantic" => two_surfaces(25.0, 0.0)}},
+          world_coord: false,
+          use_semantic_sensor: true
+        )
+
+      assert surface_mask(observations, "patch") ==
+               [0.0, 0.0, 0.0, 25.0, 25.0, 25.0, 0.0, 0.0, 0.0]
+    end
   end
 
   describe "which pixels are on the surface in the middle of the view" do

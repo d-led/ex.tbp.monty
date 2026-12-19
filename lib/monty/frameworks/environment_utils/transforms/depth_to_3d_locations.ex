@@ -304,8 +304,11 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.DepthTo3DLocations do
   defp mask_value(:semantic, _pixel, on_object), do: on_object
   defp mask_value(:nothing_nearer_than_a_metre, _pixel, _on_object), do: 0.0
 
+  # An on-surface pixel keeps its object value: a semantic sensor's label is an
+  # object id, and Monty multiplies the surface mask by that image rather than
+  # replacing it with one. A depth-only mask's object value is already 1.0.
   defp mask_value({threshold, flip?}, pixel, on_object) do
-    if on_surface?(pixel, threshold, flip?) and on_object > 0.0, do: 1.0, else: 0.0
+    if on_surface?(pixel, threshold, flip?) and on_object > 0.0, do: on_object, else: 0.0
   end
 
   # On the surface *and* on the object: a pixel of the surface in front of the
@@ -313,7 +316,7 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.DepthTo3DLocations do
   defp keep(depth, semantic, threshold, flip?) do
     zip_map(depth, semantic, fn depth_row, semantic_row ->
       zip_map(depth_row, semantic_row, fn pixel, on_object ->
-        if on_surface?(pixel, threshold, flip?) and on_object > 0.0, do: 1.0, else: 0.0
+        if on_surface?(pixel, threshold, flip?) and on_object > 0.0, do: on_object, else: 0.0
       end)
     end)
   end
