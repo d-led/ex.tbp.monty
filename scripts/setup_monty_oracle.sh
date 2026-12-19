@@ -40,7 +40,8 @@ echo "setup_monty_oracle: building $VENV from $PYTHON"
 #   scipy             `GetGoodView` smooths with `scipy.ndimage`
 #   omegaconf         `experiment/environment.py` imports Hydra's config types
 #   scikit-learn      Monty's object model builds a k-nearest-neighbour graph
-"$VENV/bin/pip" install --quiet numpy-quaternion scipy omegaconf scikit-learn
+#   pandas            Monty's attention `VoxelGrid` backs itself with a DataFrame
+"$VENV/bin/pip" install --quiet numpy-quaternion scipy omegaconf scikit-learn pandas
 
 if [ "$WITH_TORCH" = "1" ]; then
   echo "setup_monty_oracle: installing torch and torch_geometric (this is the big one)"
@@ -51,7 +52,7 @@ fi
 import importlib
 import sys
 
-wanted = ["numpy", "cv2", "quaternion", "scipy", "omegaconf", "sklearn"]
+wanted = ["numpy", "cv2", "quaternion", "scipy", "omegaconf", "sklearn", "pandas"]
 if sys.argv[1] == "1":
     wanted += ["torch", "torch_geometric"]
 

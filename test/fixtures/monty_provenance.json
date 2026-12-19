@@ -11,6 +11,20 @@
       "monty_revision": "91303642784ce176e2b8196c7bb990fef57688b6",
       "recorder": "scripts/record_monty_episode.py"
     },
+    "test/fixtures/monty_attention.json": {
+      "environment": {
+        "numpy": "2.5.5",
+        "omegaconf": "2.3.1",
+        "opencv": "5.1.0",
+        "pandas": "3.1.2",
+        "python": "3.13.5",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_attention.py"
+    },
     "test/fixtures/monty_base_10simobj_episode.jsonl": {
       "environment": {
         "habitat_sim": "0.2.2",

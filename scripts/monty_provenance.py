@@ -33,6 +33,7 @@ LIBRARIES = (
     ("quaternion", "quaternion"),
     ("omegaconf", "omegaconf"),
     ("sklearn", "scikit-learn"),
+    ("pandas", "pandas"),
 )
 
 
