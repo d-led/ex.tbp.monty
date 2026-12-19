@@ -167,6 +167,17 @@ defmodule Monty.Runtime.Step do
   @spec reset_episode(server()) :: :ok
   def reset_episode(server), do: GenServer.call(server, :reset_episode, :infinity)
 
+  @doc """
+  Seeds the episode's stream and records its seed before the episode's first step.
+
+  A run's world transforms observations before the model's first step, and those
+  transforms draw from the same episode stream. Seeding here keeps what
+  positioning spent on the stream, and the first step recognises that this
+  episode has already begun.
+  """
+  @spec begin_episode(server(), non_neg_integer()) :: :ok
+  def begin_episode(server, seed), do: GenServer.call(server, {:begin_episode, seed}, :infinity)
+
   @doc "Tells the model and its modules whether this episode trains or evaluates."
   @spec set_experiment_mode(
           server(),
@@ -311,6 +322,11 @@ defmodule Monty.Runtime.Step do
   # modules believe (`NoResetEvidenceGraphMatching.reset_episode_state/1`).
   def handle_call(:reset_episode, _from, %State{model_class: class} = state),
     do: {:reply, :ok, class.reset_episode_state(state)}
+
+  def handle_call({:begin_episode, seed}, _from, %State{model_id: model_id} = state) do
+    :ok = Monty.Random.Stream.reseed(Monty.Random.Stream.via(model_id), seed)
+    {:reply, :ok, %{state | episode_seed: seed}}
+  end
 
   def handle_call(:update_ltm, _from, state), do: {:reply, :ok, update_ltm_state(state)}
 

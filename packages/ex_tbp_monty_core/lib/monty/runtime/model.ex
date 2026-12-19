@@ -93,6 +93,11 @@ defmodule Monty.Runtime.Model do
   @spec reset_episode(atom() | String.t()) :: :ok
   def reset_episode(model_id), do: Step.reset_episode(Registry.via({:step, model_id}))
 
+  @doc "Seeds the episode's stream before the world transforms its first observations."
+  @spec begin_episode(atom() | String.t(), non_neg_integer()) :: :ok
+  def begin_episode(model_id, seed),
+    do: Step.begin_episode(Registry.via({:step, model_id}), seed)
+
   @doc "Tells the model and its modules whether this episode trains or evaluates."
   @spec set_experiment_mode(
           atom() | String.t(),
@@ -178,7 +183,10 @@ defmodule Monty.Runtime.Model do
           {Monty.Runtime.LearningModuleServer,
            spec
            |> Map.put(:model_id, model_id)
-           |> Map.put(:report_votes, Map.get(options, :scheduling, :wait_for_all) == :one_step_behind)}
+           |> Map.put(
+             :report_votes,
+             Map.get(options, :scheduling, :wait_for_all) == :one_step_behind
+           )}
         end) ++
         [{Step, Map.put(options, :model_id, model_id)}]
 

@@ -20,10 +20,8 @@ defmodule Monty.Frameworks.Models.SensorModules.CameraSM do
   Monty's `step` draws from `ctx.rng`, one stream per runtime that every module
   and every step shares. The noise layer draws from that same stream here, so a
   noised percept consumes the draws Monty's does and the run stays comparable.
-  The sensor's transforms and the environment still derive a stream of their own
-  from the context and the module's id (`Monty.Context.rng_for/2`) — a deviation
-  from Monty's single object that `docs/monty-differences.md` §2.1 lists. A
-  sensor with no `noise_params` draws nothing and is unaffected.
+  The sensor's transforms draw from it too. A sensor with no `noise_params` draws
+  nothing and is unaffected.
 
   ## When there is no percept
 

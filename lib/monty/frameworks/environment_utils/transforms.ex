@@ -9,7 +9,7 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms do
       a transform is given;
     * `...Transforms.Transform` — the interface, `call/3`;
     * `...Transforms.AddNoiseToRawDepthImage` — a noisy camera, drawn from the
-      step's stream;
+      episode's stream;
     * `...Transforms.GaussianSmoothing` — the depth image, smoothed;
     * `...Transforms.GaussianBlurRGB` — the colour image, blurred;
     * `...Transforms.DepthTo3DLocations` — a depth image becomes points in the
@@ -71,13 +71,9 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms do
     end)
   end
 
-  # Each transform draws from its own Erlang stream for the step — from the
-  # run's context, so the same episode seed sees the same noise, and two noise
-  # transforms in one chain do not draw the same numbers; this is not Monty's
-  # episode NumPy stream (`docs/monty-differences.md` §2.1).
+  # Every transform in the chain draws from the episode's one stream, in the
+  # order Monty takes the draws (`docs/monty-differences.md` §2.1).
   defp context(nil, state, _index), do: %TransformContext{rng: nil, state: state}
 
-  defp context(ctx, state, index) do
-    %TransformContext{rng: Monty.Context.rng_for(ctx, "transform:#{index}"), state: state}
-  end
+  defp context(ctx, state, _index), do: %TransformContext{rng: ctx.rng, state: state}
 end

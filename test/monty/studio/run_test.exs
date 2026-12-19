@@ -45,6 +45,15 @@ defmodule Monty.Studio.RunTest do
     assert run.counter.mode == :train
   end
 
+  test "the world's transforms draw from the episode's one stream" do
+    run = start([])
+    stream = Monty.Random.Stream.via(run.model_id)
+
+    assert run.interface.ctx.rng == stream
+    assert Model.state(run.model_id).episode_seed == run.episode_seed
+    assert Monty.Random.Stream.state(stream) == Monty.Random.Numpy.new(run.episode_seed)
+  end
+
   describe "a model that outlives an episode" do
     test "is reset for the next one rather than built again" do
       # `Monty.Runtime.Episode.run/3` is a model given an id and reset per episode,

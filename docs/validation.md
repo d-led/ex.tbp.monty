@@ -490,10 +490,9 @@ stands after each step (`get_state()[2]` on Monty's side,
 `Monty.Random.Stream.state/1` on ours). `test/fixtures/monty_random_numpy.json`
 records NumPy's draws and generator state after each operation Monty's consumers
 make — position in the key, and the spare normal an odd count leaves — and
-`Monty.Random.NumpyTest` replays it one operation at a time. Two sites still draw
-from a per-module `Monty.Context.rng_for/2` Erlang stream rather than the
-episode's NumPy stream (`docs/monty-differences.md` §2.1); neither is in these
-configs. For the first episode the two rows are:
+`Monty.Random.NumpyTest` replays it one operation at a time. Every draw site now
+uses the episode's NumPy stream (`docs/monty-differences.md` §2.1). For the first
+episode the two rows are:
 
 | step               | 1   | 2   | 3   | 4   | 5   | 6   | 7   | 8   |
 | ------------------ | --- | --- | --- | --- | --- | --- | --- | --- |

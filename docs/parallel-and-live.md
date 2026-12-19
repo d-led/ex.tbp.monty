@@ -58,13 +58,13 @@ library is immutable data handed in (see the decision at the end of
 | Log dir per worker, concatenated at the end           | Rows written as episodes finish; the aggregate is a query             | The studio already stores run history                                           |
 | Progress is a print, or nothing                       | `Phoenix.PubSub` per step, frames included                            | Watching a run is the same code as watching a live one                          |
 | Single machine                                        | `:erpc`/`Node.spawn` when the day comes                               | Episodes share no state, so distribution needs no redesign                      |
-| One object per episode, asserted                      | Same, but as a _consequence_                                          | Per-module derived streams mean an episode cannot see another's draws           |
+| One object per episode, asserted                      | Same, but as a _consequence_                                          | Each episode has its own model and stream, so it cannot see another's draws    |
 
 The last row is the one worth arguing. Monty's restriction exists because mutable
-state leaks between episodes. Here determinism is per episode by construction:
-`Context.rng_for/2` derives every module's stream from the episode seed, the
-module and the step ([`monty-differences.md`](monty-differences.md) §2.1). Two
-episodes therefore cannot influence each other, even in the same process.
+state leaks between episodes. Here each episode's model owns its own
+`Monty.Random.Stream`, seeded from the episode seed
+([`monty-differences.md`](monty-differences.md) §2.1), so parallel episodes
+cannot influence each other's draws.
 **`num_parallel` is a performance knob and can never be a correctness one**,
 which is a statement Monty cannot make about its own pool without auditing every
 global. A divided run is held to it: `test/monty/studio/jobs/run_test.exs` walks

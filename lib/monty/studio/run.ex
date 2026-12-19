@@ -108,6 +108,7 @@ defmodule Monty.Studio.Run do
 
     episode = Keyword.get(opts, :episode, 0)
     mode = Keyword.get(opts, :mode, :eval)
+    episode_seed = Seed.episode_seed(seed(setup), mode, episode)
 
     # A model can outlive an episode. Monty's experiment is one model per run whose
     # short-term state is cleared per episode — `Monty.Runtime.Episode.run/3` is
@@ -129,73 +130,87 @@ defmodule Monty.Studio.Run do
         {spec, Setup.model_class(setup), factories, policy}
       end)
 
-    with {:ok, interface, positioning, placed_in} <-
-           position(setup, factories, episode,
-             epoch: Keyword.get(opts, :epoch, 0),
-             phase: mode
-           ) do
-      {started_in, started} =
-        :timer.tc(fn ->
-          if held? do
-            :ok = Monty.Runtime.Model.reset_episode(model_id)
-            {:ok, :held}
-          else
-            # `:temporary`: the run creates its model and the run stops it, so a
-            # model that dies is not started again behind the run's back — the
-            # run's next call fails with the reason the model died of, which is
-            # what a record needs. It also means a burst of failing episodes
-            # cannot be counted against the supervisor's restart budget: six
-            # models dying at once is how one node stopped taking requests.
-            DynamicSupervisor.start_child(
-              ExTbpMonty.Core.ModelSupervisor,
-              Supervisor.child_spec({model, spec}, restart: :temporary)
+    {started_in, started} =
+      :timer.tc(fn ->
+        if held? do
+          :ok = Monty.Runtime.Model.reset_episode(model_id)
+          {:ok, :held}
+        else
+          # `:temporary`: the run creates its model and the run stops it, so a
+          # model that dies is not started again behind the run's back — the
+          # run's next call fails with the reason the model died of, which is
+          # what a record needs. It also means a burst of failing episodes
+          # cannot be counted against the supervisor's restart budget: six
+          # models dying at once is how one node stopped taking requests.
+          DynamicSupervisor.start_child(
+            ExTbpMonty.Core.ModelSupervisor,
+            Supervisor.child_spec({model, spec}, restart: :temporary)
+          )
+        end
+      end)
+
+    case started do
+      {:ok, _pid} ->
+        # The mode is told to the model, not assumed by it. Monty's experiment
+        # sets it on the model before an epoch steps, and the coordinator's own
+        # ending rule has no branch for a model that was told nothing: an
+        # episode that recognises its object neither stops nor switches to
+        # exploring, and only the page's step budget ends it.
+        :ok = model.set_experiment_mode(model_id, mode)
+        :ok = model.begin_episode(model_id, episode_seed)
+
+        positioned =
+          try do
+            position(setup, factories, episode, model_id, episode_seed,
+              epoch: Keyword.get(opts, :epoch, 0),
+              phase: mode
             )
+          rescue
+            error ->
+              unless held?, do: model.stop(model_id)
+              reraise error, __STACKTRACE__
           end
-        end)
 
-      case started do
-        {:ok, _pid} ->
-          # The mode is told to the model, not assumed by it. Monty's experiment
-          # sets it on the model before an epoch steps, and the coordinator's own
-          # ending rule has no branch for a model that was told nothing: an
-          # episode that recognises its object neither stops nor switches to
-          # exploring, and only the page's step budget ends it.
-          :ok = model.set_experiment_mode(model_id, mode)
+        case positioned do
+          {:ok, interface, positioning, placed_in} ->
+            {:ok,
+             %__MODULE__{
+               model: model,
+               model_id: model_id,
+               setup: setup,
+               # What starting the episode cost, part by part: the memory and the
+               # config it resolved, the model's own process, the scene, and the
+               # positioning steps the world took to put the agent in front of the
+               # object. A run's boundaries are half its wall clock and this is the
+               # half nobody can see.
+               started_in: [{"prepared", prepared}, {"model", started_in}] ++ placed_in,
+               episode_seed: episode_seed,
+               # The world starts where an episode starts, not where the last one
+               # left it: a run is an episode — and where that is, the positioning
+               # procedures have just decided.
+               interface: interface,
+               positioning: positioning,
+               policy: policy,
+               counter: RecognitionContext.new(mode),
+               steps: Keyword.get(opts, :steps, @default_steps),
+               # Where each object stood the first time the experiment showed it.
+               # A later epoch may place it somewhere else, and a graph has to
+               # stay where it was learned.
+               first_seen: Keyword.get(opts, :first_seen, %{}),
+               # The episode's place in the run, which is what its statistics are
+               # filed under: see `logger_args/1`.
+               mode: mode,
+               epoch: Keyword.get(opts, :epoch, 0),
+               episodes: Keyword.get(opts, :episodes, %{train: 0, eval: 0})
+             }}
 
-          {:ok,
-           %__MODULE__{
-             model: model,
-             model_id: model_id,
-             setup: setup,
-             # What starting the episode cost, part by part: the memory and the
-             # config it resolved, the scene, the positioning steps the world
-             # took to put the agent in front of the object, and the model's own
-             # process. A run's boundaries are half its wall clock and this is
-             # the half nobody can see.
-             started_in: [{"prepared", prepared}] ++ placed_in ++ [{"model", started_in}],
-             episode_seed: Seed.episode_seed(seed(setup), mode, episode),
-             # The world starts where an episode starts, not where the last one
-             # left it: a run is an episode — and where that is, the positioning
-             # procedures have just decided.
-             interface: interface,
-             positioning: positioning,
-             policy: policy,
-             counter: RecognitionContext.new(mode),
-             steps: Keyword.get(opts, :steps, @default_steps),
-             # Where each object stood the first time the experiment showed it.
-             # A later epoch may place it somewhere else, and a graph has to
-             # stay where it was learned.
-             first_seen: Keyword.get(opts, :first_seen, %{}),
-             # The episode's place in the run, which is what its statistics are
-             # filed under: see `logger_args/1`.
-             mode: mode,
-             epoch: Keyword.get(opts, :epoch, 0),
-             episodes: Keyword.get(opts, :episodes, %{train: 0, eval: 0})
-           }}
+          {:error, reason} ->
+            unless held?, do: model.stop(model_id)
+            {:error, reason}
+        end
 
-        {:error, reason} ->
-          {:error, reason}
-      end
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 
@@ -301,7 +316,7 @@ defmodule Monty.Studio.Run do
   # done the positioning inside that reset, with Monty's random stream; stepping
   # the procedures again would move an agent Monty had placed and make the episode
   # a different one.
-  defp position(%Setup{} = setup, factories, episode, opts) do
+  defp position(%Setup{} = setup, factories, episode, model_id, episode_seed, opts) do
     # The episode's own object: Monty's interface shows one object per episode and
     # walks the list, so the world a run builds is about *this* episode's target —
     # in the pose its phase's sampler gives this episode of this epoch.
@@ -317,7 +332,11 @@ defmodule Monty.Studio.Run do
             # — never a second peer.
             reset: fn -> world.__struct__.reset(world) end,
             transforms: Setup.built_transforms(setup),
-            seed: seed(setup)
+            seed: seed(setup),
+            # The world's transforms draw from the episode's one stream, before
+            # the model's first step, as Monty's interface and model share its
+            # runtime `rng`.
+            ctx: %{Monty.Context.new(episode_seed) | rng: Monty.Random.Stream.via(model_id)}
           )
 
         {_observations, _proprioceptive_state, interface} = Interface.pre_episode(interface)

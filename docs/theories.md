@@ -77,9 +77,10 @@ where nothing in the process draws from the episode's stream:
 - `State.sensors_step/1` is the existing example of asking the question before
   choosing a shape; `Monty.Random.Stream` and `Step.step_sensor_modules/4` are
   what a sensor that draws looks like.
-- A learning module's step draws from the _derived_ per-module stream
-  (`Context.rng_for/2`, [monty-differences.md](monty-differences.md) §2.1), so
-  modules are order-independent already — that is what makes the hand-off legal.
+- A learning module's step may draw from the episode's one stream
+  (`Monty.Random.Stream`), so independent theory processes that draw would have
+  to be handed their draws in Monty's order rather than read the stream out of
+  turn.
 - Anything that would mix the two (a shared draw inside a concurrent round) is a
   defect, not a tuning choice.
 

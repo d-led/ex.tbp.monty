@@ -30,7 +30,6 @@ defmodule Monty.SensorModules.SensorModule do
   use Monty.Frameworks.Models.AbstractMontyClasses.SensorModule
 
   alias Monty.Cmp.{AttentionRegion, Goal}
-  alias Monty.Context
   alias Monty.Frameworks.Models.MotorSystemState.AgentState
   alias Monty.SensorModules.SensorModule.{Payload, TransformContext}
 
@@ -84,7 +83,7 @@ defmodule Monty.SensorModules.SensorModule do
   @impl true
   def step(observation, motor_only?, ctx, %__MODULE__{} = sm) do
     transform_ctx = %TransformContext{
-      rng: Context.rng_for(ctx, sm.sensor_module_id),
+      rng: ctx.rng,
       agent_state: sm.agent_state,
       sensor_state: sm.sensor_state,
       motor_only_step: motor_only?,

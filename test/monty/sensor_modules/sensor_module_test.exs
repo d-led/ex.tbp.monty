@@ -156,19 +156,19 @@ defmodule Monty.SensorModules.SensorModuleTest do
       assert sensor.agent_state == agent
     end
 
-    test "carries the flags and this sensor's stream for the step" do
+    test "carries the flags and the episode's stream for the step" do
       sensor =
         SensorModule.new("patch", "patch", [{SendsPercept, SendsPercept.new([0.0, 0.0, 0.0])}])
 
-      SensorModule.step(observation(), true, %{ctx() | suppress_runtime_errors: true}, sensor)
+      context = %{ctx() | suppress_runtime_errors: true, rng: Monty.EpisodeStream.start(0)}
+      SensorModule.step(observation(), true, context, sensor)
 
       assert_receive {:transform, :sends_percept, %TransformContext{} = ctx, _payload}
       assert ctx.motor_only_step
       assert ctx.suppress_runtime_errors
 
-      # The same seed and step give the same stream, which is what makes a
-      # transform that samples reproducible.
-      assert ctx.rng == Context.rng_for(ctx(), "patch")
+      # A transform that samples spends the episode's one stream.
+      assert ctx.rng == context.rng
     end
   end
 
@@ -272,7 +272,8 @@ defmodule Monty.SensorModules.SensorModuleTest do
       agent = agent_at([0.0, 0.0, 0.0], Rotation.identity(), [0.0, 0.0, 0.0])
       sensor = SensorModule.update_state(agent, sensor)
 
-      {_percept, _sensor} = SensorModule.step(observation(), false, ctx(), sensor)
+      context = %{ctx() | rng: Monty.EpisodeStream.start(0)}
+      {_percept, _sensor} = SensorModule.step(observation(), false, context, sensor)
 
       assert_receive {:passed, :first, first_ctx, first_payload}
       assert_receive {:passed, :second, second_ctx, second_payload}
@@ -290,8 +291,8 @@ defmodule Monty.SensorModules.SensorModuleTest do
         assert given.agent_state == agent
         assert given.sensor_state == sensor.sensor_state
         assert given.motor_only_step == false
-        assert given.suppress_runtime_errors == ctx().suppress_runtime_errors
-        assert given.rng == Context.rng_for(ctx(), "test")
+        assert given.suppress_runtime_errors == context.suppress_runtime_errors
+        assert given.rng == context.rng
       end
     end
 

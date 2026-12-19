@@ -89,13 +89,10 @@ state, reseeded when the episode's seed changes. A module draws through
 `Monty.Context.rng` in the order it is stepped — Monty's order — so a seeded
 episode produces NumPy's numbers, in the same sequence.
 
-`Monty.Context.rng_for/2` is the older arrangement, still used where a site has
-not moved onto the stream: the environment's noise transforms and a camera's
-message noise, which draw per module per step. It derives a stream from the seed,
-`phash2(module_id)` and the step, so it is independent of what ran before it —
-and therefore a _different set of numbers_ by construction. §2.1 of
-[`monty-differences.md`](monty-differences.md) lists what is left, which is what a diff of two
-action logs eventually comes down to.
+All draw sites — action samplers, camera message noise, environment transforms
+and sensor-module transforms — draw from that one stream in Monty's order.
+§2.1 of [`monty-differences.md`](monty-differences.md) records what the
+generator reproduces.
 
 Determinism is a feature, not a coincidence: the coordinator advances the step,
 never a module, and nothing in a step reads the wall clock.

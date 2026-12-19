@@ -11,8 +11,6 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.ImageTransformsTest do
 
   use ExUnit.Case, async: true
 
-  alias Monty.Context
-
   alias Monty.Frameworks.EnvironmentUtils.Transforms.{
     AddNoiseToRawDepthImage,
     GaussianBlurRGB,
@@ -23,11 +21,8 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.ImageTransformsTest do
 
   @agent "agent_id_0"
 
-  defp ctx(seed \\ 0, step \\ 0),
-    do: %TransformContext{
-      rng: Monty.Context.rng_for(%{Context.new(seed) | step: step}, "transform:0"),
-      state: nil
-    }
+  defp ctx(seed \\ 0),
+    do: %TransformContext{rng: Monty.EpisodeStream.start(seed), state: nil}
 
   defp observations(sensor_images), do: %{@agent => sensor_images}
 
@@ -41,32 +36,37 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.ImageTransformsTest do
     do: List.duplicate(List.duplicate(value, columns), rows)
 
   describe "AddNoiseToRawDepthImage" do
-    test "moves every depth by a draw from the step's stream" do
+    test "moves every depth by NumPy's next normal draw, row by row" do
       transform = AddNoiseToRawDepthImage.new(agent_id: @agent, sigma: 0.01)
 
       %{@agent => %{"patch" => %{"depth" => depth}}} =
-        AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, ctx())
+        AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, ctx(7))
 
-      refute depth == flat(1.0)
-      assert depth |> List.flatten() |> Enum.all?(&(abs(&1 - 1.0) < 0.1))
+      {draws, _state} = Monty.Random.Numpy.normals(Monty.Random.Numpy.new(7), 25, 0.0, 0.01)
+
+      assert depth ==
+               draws
+               |> Enum.chunk_every(5)
+               |> Enum.map(&Enum.map(&1, fn draw -> 1.0 + draw end))
     end
 
-    test "draws the same noise twice for the same seed and step" do
+    test "draws the same noise twice for the same seed" do
       # The property that makes a noisy run comparable: the episode seed decides
       # the noise, not the wall clock (`docs/monty-differences.md` §2.1).
       transform = AddNoiseToRawDepthImage.new(agent_id: @agent, sigma: 0.01)
 
-      once = AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, ctx(7, 3))
-      twice = AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, ctx(7, 3))
+      once = AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, ctx(7))
+      twice = AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, ctx(7))
 
       assert once == twice
     end
 
-    test "draws different noise at the next step" do
+    test "draws the next noise on the next step of the episode" do
       transform = AddNoiseToRawDepthImage.new(agent_id: @agent, sigma: 0.01)
+      context = ctx(7)
 
-      refute AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, ctx(7, 3)) ==
-               AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, ctx(7, 4))
+      refute AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, context) ==
+               AddNoiseToRawDepthImage.call(depth_observations(flat(1.0)), transform, context)
     end
 
     test "leaves the depth alone when the noise is zero" do

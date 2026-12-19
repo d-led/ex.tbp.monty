@@ -125,7 +125,11 @@ defmodule Monty.Experiment.Environment.InterfaceTest do
   # -- the stub world and the tagging transforms ------------------------------
 
   defp interface do
-    Interface.new(env: %StubWorld{step: 0}, transforms: transforms())
+    Interface.new(
+      env: %StubWorld{step: 0},
+      transforms: transforms(),
+      ctx: Monty.EpisodeStream.context(0)
+    )
   end
 
   defp transforms do

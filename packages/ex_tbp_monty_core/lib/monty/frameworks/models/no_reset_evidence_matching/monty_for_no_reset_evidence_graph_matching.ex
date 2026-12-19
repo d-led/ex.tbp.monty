@@ -132,6 +132,10 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.MontyForNoResetEvidenc
   @spec reset_episode(atom() | String.t()) :: :ok
   def reset_episode(model_id), do: Model.reset_episode(model_id)
 
+  @doc "Seeds the episode's stream before the world transforms its first observations."
+  @spec begin_episode(atom() | String.t(), non_neg_integer()) :: :ok
+  def begin_episode(model_id, seed), do: Model.begin_episode(model_id, seed)
+
   @doc "`MontyBase.set_experiment_mode`: whether this episode trains or evaluates."
   @spec set_experiment_mode(
           atom() | String.t(),

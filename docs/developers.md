@@ -336,10 +336,8 @@ and `../tbp.teleop`), and `mix monty.port_census` reads it as well.
 - **One RNG stream per episode.** Determinism is a feature: `Monty.Random.Stream`
   is the episode's one NumPy stream, a child of the model, and a module draws
   from it through `Monty.Context.rng` in the order it is stepped. That is why
-  sensor modules are stepped one at a time. `Monty.Context.rng_for/2` derives a
-  stream per module per step for the sites not yet moved onto the stream (noise
-  transforms, a camera's message noise); it is a different set of numbers by
-  construction, and [`monty-differences.md`](monty-differences.md) §2.1 lists what is left.
+  sensor modules are stepped one at a time, and why environment transforms and
+  camera message noise also draw from this same stream.
 - **CMP payloads are validated at construction.** `Message.new/1` and
   `Goal.new/1` return `{:ok, struct} | {:error, reason}`; a process building a
   bad message gets an error, not a crash.

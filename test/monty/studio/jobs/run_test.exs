@@ -471,7 +471,7 @@ defmodule Monty.Studio.Jobs.RunTest do
       # boundary was, part by part and in the order the parts happened: the model
       # state read once, the statistics and the conclusion made from it, the stop,
       # the transcript's hand-over, and then the start — what it prepared, the
-      # scene, the positioning steps and the model.
+      # model, the scene and the positioning steps.
       assert [boundary] =
                closed.log_path
                |> File.read!()
@@ -493,9 +493,9 @@ defmodule Monty.Studio.Jobs.RunTest do
                  "stop",
                  "hand-over",
                  "prepared",
+                 "model",
                  "scene",
-                 "positioning",
-                 "model"
+                 "positioning"
                ]
     end
 

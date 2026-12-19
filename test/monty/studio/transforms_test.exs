@@ -66,18 +66,22 @@ defmodule Monty.Studio.TransformsTest do
              ] = Setup.built_transforms(noisy_setup())
     end
 
-    test "draws the same noise twice for the same seed and step, and other noise at the next step" do
+    test "draws the same noise twice for the same seed, and other noise at the next step" do
       # The property that makes a noisy run comparable with Monty's: the episode
       # seed decides the noise, not the wall clock (`docs/monty-differences.md` §2.1).
       depth_and_noise = Enum.take(Setup.built_transforms(noisy_setup()), 2)
       observations = %{"agent_id_0" => %{"patch" => %{"depth" => List.duplicate([0.2, 0.2], 2)}}}
 
-      at = fn step ->
-        Transforms.run(depth_and_noise, observations, %{Monty.Context.new(4) | step: step}, nil)
+      at_seed = fn ->
+        Transforms.run(depth_and_noise, observations, Monty.EpisodeStream.context(4), nil)
       end
 
-      assert at.(2) == at.(2)
-      refute at.(2) == at.(3)
+      assert at_seed.() == at_seed.()
+
+      episode = Monty.EpisodeStream.context(4)
+
+      assert Transforms.run(depth_and_noise, observations, episode, nil) !=
+               Transforms.run(depth_and_noise, observations, episode, nil)
     end
   end
 

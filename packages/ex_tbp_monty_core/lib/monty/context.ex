@@ -8,12 +8,9 @@ defmodule Monty.Context do
   is stepped — so the draws are NumPy's, in Monty's order, and a run is still a
   function of its episode seed.
 
-  `rng_for/2` is the older arrangement, kept for the sites that have not been
-  moved onto the stream yet (the environment's noise transforms and the
-  transform pipeline of `Monty.SensorModules.SensorModule`, which draw per module
-  per step). It is a different set of numbers by construction, and
-  `docs/monty-differences.md` §2.1 lists what is left. The camera's message noise
-  draws from the stream, as Monty's does.
+  Every draw site — action samplers, camera message noise, environment transforms
+  and sensor-module transforms — draws from this stream, as Monty's does.
+  `docs/monty-differences.md` §2.1 records what the generator reproduces.
 
   The step is advanced by the coordinator, never by a module.
   """
@@ -61,15 +58,4 @@ defmodule Monty.Context do
   end
 
   def rng(%__MODULE__{rng: server}), do: server
-
-  @doc """
-  A deterministic random stream for one module at this step.
-
-  Same episode seed, module id and step always give the same numbers; the
-  stream is independent of which other modules drew before it.
-  """
-  @spec rng_for(t(), atom() | String.t()) :: :rand.state()
-  def rng_for(%__MODULE__{episode_seed: seed, step: step}, module_id) do
-    :rand.seed_s(:exsss, {seed, :erlang.phash2(module_id), step})
-  end
 end

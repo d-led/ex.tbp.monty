@@ -8,18 +8,19 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.AddNoiseToRawDepthImage d
   never exact, and an agent that only ever saw exact depths would be a different
   claim about what a surface agent can do.
 
-  The noise is drawn per pixel, from this transform's own Erlang stream for the
-  step (`Monty.Context.rng_for/2`) — not from the episode's NumPy stream, which
-  is a known difference (`docs/monty-differences.md` §2.1). Two runs of the same
-  episode seed see the same noisy depth, and a run without `sigma` sees none at
-  all. A sensor with no depth is an error rather than a no-op: the experiment
-  asked for noise on something that is not there
+  The noise is drawn per pixel from the episode's one `Monty.Random.Stream` —
+  NumPy's `normal(0, sigma, depth.shape)`, in Monty's order — so a noisy
+  experiment sees Monty's numbers (`docs/monty-differences.md` §2.1). Two runs
+  of the same episode seed see the same noisy depth, and a run without `sigma`
+  sees none at all. A sensor with no depth is an error rather than a no-op: the
+  experiment asked for noise on something that is not there
   (`Transforms.NoDepthSensorPresent`).
   """
 
   @behaviour Monty.Frameworks.EnvironmentUtils.Transforms.Transform
 
   alias Monty.Frameworks.EnvironmentUtils.Transforms.{NoDepthSensorPresent, TransformContext}
+  alias Monty.Random.Stream
 
   @enforce_keys [:agent_id, :sigma]
   defstruct agent_id: nil, sigma: nil
@@ -51,7 +52,7 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.AddNoiseToRawDepthImage d
     noised =
       Enum.reduce(agent, %{}, fn {sensor_id, observation}, acc ->
         depth = depth!(observation, sensor_id)
-        {noise, _rng} = draw(ctx.rng, transform.sigma, shape_of(depth))
+        noise = draw(ctx.rng, transform.sigma, shape_of(depth))
 
         Map.put(acc, sensor_id, Map.put(observation, "depth", add(depth, noise)))
       end)
@@ -69,13 +70,9 @@ defmodule Monty.Frameworks.EnvironmentUtils.Transforms.AddNoiseToRawDepthImage d
   # A depth image is rows of numbers, one per pixel.
   defp shape_of(depth), do: {length(depth), depth |> hd() |> length()}
 
-  # `count` draws from the step's stream. `:rand.normal_s/3` takes a variance
-  # where numpy takes a standard deviation, hence the squaring.
-  defp draw(rng, sigma, {rows, columns}) do
-    Enum.map_reduce(1..(rows * columns), rng, fn _pixel, rng ->
-      :rand.normal_s(0.0, sigma * sigma, rng)
-    end)
-  end
+  # `rows * columns` draws, in the row-major order numpy's `normal(..., shape)`
+  # uses.
+  defp draw(rng, sigma, {rows, columns}), do: Stream.normals(rng, rows * columns, 0.0, sigma)
 
   defp add(depth, noise) do
     depth

@@ -165,6 +165,10 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.Model.MontyForEvidenceGraphMa
   @spec state(atom() | String.t()) :: Monty.Runtime.Step.State.t()
   def state(model_id), do: Model.state(model_id)
 
+  @doc "Seeds the episode's stream before the world transforms its first observations."
+  @spec begin_episode(atom() | String.t(), non_neg_integer()) :: :ok
+  def begin_episode(model_id, seed), do: Model.begin_episode(model_id, seed)
+
   @doc """
   The coordinator's state with each module's own projection of itself.
 
