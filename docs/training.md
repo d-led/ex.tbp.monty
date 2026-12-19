@@ -114,33 +114,33 @@ refused with a sentence, never stood in for.**
 Training is no longer a gap. The loop carries the memory, the run writes it at the
 end (§2), `mix monty.run` does the same, and `:training_not_implemented` is gone.
 
-Two debts remain. Neither is a refusal.
+One debt remains. It is not a refusal.
 
 1. **A referee.** "It trains" must mean "it learned what Monty learned", for one
    config, checked like the evaluation ladder. Monty's own tests assert on
    `test/evidence_lm/*`, and those configs compose here. Their world is
    Habitat-Sim (§6). So the referee is either a config this build steps, or
    Monty's own numbers for a Habitat run — comparing the graphs, not the pictures.
-2. **A loaded library is not the memory the config would build.** `Memory.read!/1`
-   builds a plain `GraphMemory`, with no `k` and no thresholds. `Setup` hands it
-   to the module instead of the `EvidenceGraphMemory` the config describes.
-   Recognition is unaffected — matching reads the graphs. But training _on top of_
-   a pretrained library would extend the wrong kind of model. Monty loads a state
-   dict into the module it just built (`monty_experiment.py`). Copy that shape.
 
-   (A third debt stood here for part of 2026-11-17 — "an unsupervised run cannot
-   report its own accuracy" — and it was wrong. It rested on a `graph_id_to_target`
-   read from a training episode stepped by hand, and that probe never ran the
-   episode's `update_ltm`, so the map was empty for a reason that has nothing to do
-   with unsupervised training. What was really wrong was the writer reading the map
-   beside the memory write instead of after it; §9 now says what an unsupervised
-   memory's names mean and how many objects one graph can carry.)
+A loaded library now goes into the memory the config describes: the module builds
+its `EvidenceGraphMemory` and loads the library's graphs into `GridObjectModel`s
+with `use_original_graph: true`
+(`test/monty/frameworks/models/evidence_matching/learning_module/evidence_graph_lm_config_test.exs`).
+Training on top of a pretrained library therefore extends the kind of model the
+config names.
+
+(A debt stood here for part of 2026-11-17 — "an unsupervised run cannot report its
+own accuracy" — and it was wrong. It rested on a `graph_id_to_target` read from a
+training episode stepped by hand, and that probe never ran the episode's
+`update_ltm`, so the map was empty for a reason that has nothing to do with
+unsupervised training. What was really wrong was the writer reading the map
+beside the memory write instead of after it; §9 now says what an unsupervised
+memory's names mean and how many objects one graph can carry.)
 
 ## 4. Order
 
 1. A referee for one config this build steps _(§3.1)_.
-2. Load a written memory into the memory the config would have built _(§3.2)_.
-   Then let a later run find the library an earlier one wrote.
+2. Then let a later run find the library an earlier one wrote.
 
 No porting order is needed. No shipped experiment is refused for a class this port
 has not written; `mix monty.readiness` prints the counts.

@@ -293,13 +293,18 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   def from_config(config, options \\ []) when is_map(config) do
     with :ok <- check_target(Map.get(config, "_target_", @evidence_graph_lm_target)),
          {:ok, updater} <- updater_for(config) do
-      # An empty memory unless one is handed in: Monty loads a pretrained state
-      # dict into the module it has just built, which is the same thing one step
-      # earlier.
+      # The config decides the memory shape; a pretrained library supplies its
+      # graphs, as Monty loads a state dict into the module it has just built.
+      empty_memory = EvidenceGraphMemory.new(memory_options(config))
+
       memory =
-        Keyword.get_lazy(options, :memory, fn ->
-          EvidenceGraphMemory.new(memory_options(config))
-        end)
+        case Keyword.fetch(options, :memory) do
+          {:ok, %GraphMemory{} = loaded} ->
+            EvidenceGraphMemory.load_state_dict(empty_memory, GraphMemory.state_dict(loaded))
+
+          :error ->
+            empty_memory
+        end
 
       with {:ok, lm} <-
              new(

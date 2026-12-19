@@ -32,7 +32,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.GraphMemory.EvidenceGraphMemo
   """
 
   alias Monty.Frameworks.Models.GraphMatching.GraphMemory
-  alias Monty.Frameworks.Models.ObjectModel.GridObjectModel
+  alias Monty.Frameworks.Models.ObjectModel.{GraphObjectModel, GridObjectModel}
 
   @doc """
   An empty memory of grid models, configured by the three numbers Monty's
@@ -51,6 +51,50 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.GraphMemory.EvidenceGraphMemo
         ]
       )
     )
+  end
+
+  @doc """
+  Loads graphs from a library into this memory's grid models, keeping each
+  loaded graph unchanged.
+  """
+  @spec load_state_dict(GraphMemory.t(), %{optional(String.t()) => map()}) ::
+          GraphMemory.t()
+  def load_state_dict(%GraphMemory{} = memory, models) do
+    Enum.reduce(models, memory, fn {graph_id, channels}, memory ->
+      GraphMemory.add_graph_to_memory(
+        memory,
+        grid_models(memory, graph_id, channels),
+        graph_id
+      )
+    end)
+  end
+
+  defp grid_models(memory, graph_id, channels) do
+    Map.new(channels, fn {channel, model} ->
+      {channel, grid_model(memory, graph_id, channel, model)}
+    end)
+  end
+
+  defp grid_model(_memory, _graph_id, _channel, %GridObjectModel{} = model), do: model
+
+  defp grid_model(%GraphMemory{} = memory, graph_id, channel, %GraphObjectModel{} = model) do
+    options = memory.object_model_options
+
+    grid =
+      GridObjectModel.new(graph_id,
+        max_nodes: Keyword.fetch!(options, :max_nodes),
+        max_size: Keyword.fetch!(options, :max_size),
+        num_voxels_per_dim: Keyword.fetch!(options, :num_voxels_per_dim),
+        pose_vector_type: Map.get(memory.pose_vector_types, channel)
+      )
+
+    {:ok, kept} =
+      GridObjectModel.set_graph(
+        %{grid | use_original_graph: true},
+        GraphObjectModel.graph(model)
+      )
+
+    kept
   end
 
   @doc """

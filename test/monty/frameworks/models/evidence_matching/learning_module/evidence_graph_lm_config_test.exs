@@ -192,6 +192,20 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
       assert lm.graph_memory.object_model_options[:max_nodes] == 2000
     end
 
+    test "loads a pretrained memory into the memory the config describes" do
+      loaded = pretrained(["mug", "spoon"])
+      {:ok, lm} = EvidenceGraphLM.from_config(config(), memory: loaded)
+
+      assert %GraphMemory{object_model: GridObjectModel} = lm.graph_memory
+      assert lm.graph_memory.object_model_options[:max_size] == 0.3
+      assert lm.graph_memory.object_model_options[:num_voxels_per_dim] == 100
+      assert lm.graph_memory.object_model_options[:max_nodes] == 2000
+      assert GraphMemory.get_memory_ids(lm.graph_memory) == ["mug", "spoon"]
+
+      assert GraphMemory.get_graph(lm.graph_memory, "mug", "patch").graph ==
+               GraphMemory.get_graph(loaded, "mug", "patch").graph
+    end
+
     test "a pretrained memory says which object each of its graphs was built from" do
       {:ok, lm} =
         EvidenceGraphLM.from_config(config(), memory: pretrained(["mug", "spoon"]))

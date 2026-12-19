@@ -4,6 +4,7 @@ defmodule Monty.Studio.LazyLearningModuleTest do
   use ExUnit.Case, async: false
 
   alias Monty.Frameworks.Models.GraphMatching.GraphMemory
+  alias Monty.Frameworks.Models.ObjectModel.GridObjectModel
   alias Monty.Studio.{Memory, Setup}
   alias Monty.Test.Tmp
 
@@ -46,7 +47,23 @@ defmodule Monty.Studio.LazyLearningModuleTest do
     assert %{graph_memory: built} = build.()
 
     assert GraphMemory.get_memory_ids(built) == ["object_0"]
-    assert built == eager_memory
+    assert contents(built) == contents(eager_memory)
+  end
+
+  # The location tree is a cache derived from the graph, and its NIF reference
+  # differs between two builds — so compare the memory without it.
+  defp contents(memory) do
+    %{
+      memory
+      | models_in_memory:
+          Map.new(memory.models_in_memory, fn {object_id, channels} ->
+            {object_id,
+             Map.new(channels, fn
+               {channel, %GridObjectModel{} = model} ->
+                 {channel, %{model | location_tree: nil}}
+             end)}
+          end)
+    }
   end
 
   # Three points are a graph a module can be built over: `build_graph/5` adds no
