@@ -10,7 +10,11 @@ defmodule Monty.Studio.RunStreamTest do
   written.
   """
 
-  use ExUnit.Case, async: true
+  # The Pictures writer is one process for the node and drops a step's pixels
+  # when more than its backlog is queued. Other async modules publishing steps
+  # at the same time can fill that queue, so this module has to run alone, the
+  # way the other tests that share the writer already do.
+  use ExUnit.Case, async: false
 
   alias Monty.Studio.{Artifacts, RunLog, RunStream}
   alias Monty.Studio.RunStream.Pictures
