@@ -253,6 +253,19 @@
       "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
       "recorder": "scripts/record_monty_salience_sm.py"
     },
+    "test/fixtures/monty_seed.json": {
+      "environment": {
+        "numpy": "2.4.1",
+        "omegaconf": "2.4.0",
+        "opencv": "4.10.0",
+        "python": "3.13.11",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_seed.py"
+    },
     "test/fixtures/monty_setup.json": {
       "environment": {
         "numpy": "2.5.5",
