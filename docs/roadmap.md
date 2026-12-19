@@ -171,26 +171,17 @@ which `Run` calls per episode); it was the probe that replayed on the experiment
 seed. With that fixed the action stream is his, action for action and digit for
 digit, for the episode's first **forty-seven** steps.
 
-**What is left is step 48, and it is the fixture, not the port.** Steps 46 and 47
-are two orientations (0.31° and 36.58°, the second a large one), and step 48 is a
-`move_tangentially` whose direction differs from the fixture's by 0.036 rad with
-`pose_defined` true and the standard branch on both sides. A recording of Monty's
-own policy state — [`probe_monty_policy_state.py`](../scripts/probe_monty_policy_state.py),
-which wraps `tangential_direction` and the heading steps it can take — puts its
-heading at that step at `3.1306314915043836` against our `3.1306314915043822`, its
-counter at `5/8` as ours, and its stream at the same position and the same key
-words. Its **rotation** at that step is ours to the last digit
-(`[0.6936031516404482, 0.7021783922220687, 0.10566021631460196, -0.12122744004234279]`)
-and so is the direction it answers,
-`[-0.306966766, 0.015300753, -0.951597232]` — **our** direction, not the
-fixture's `[-0.342227355, 0.016033514, -0.939480369]`.
-
-So the port tracks the Monty checkout beside it, and the fixture was recorded at an
-older one (`9130364`) that answered step 48 differently; the two agree for
-forty-seven steps and part where that Monty changed. The next measurement is a
-recording of the same episode from the current checkout, replayed through the same
-probe: the port should then be his for the whole episode, and if it is not, the
-step it parts at is a real defect rather than a difference between two Montys.
+**Measured from the current checkout: the port is his for every replayed step.**
+Re-recording the first `base_10simobj_surf_agent` episode from the pinned Monty
+checkout with the port's pinned MuJoCo 4.0.1, and replaying it through the probe
+with `MONTY_RECORDING` set
+(`MONTY_RECORDING=<recording.jsonl> MIX_ENV=test mix run --no-start
+scripts/probe_action_stream.exs base_10simobj_surf_agent 200`), ends in `every one
+of 59 steps is his act` — every step before the experiment first moves the agent.
+A first attempt with MuJoCo 4.1 parted at step 6 by `4.3e-6°`, which was the
+simulator version; matching 4.0.1 removed it. The old step-48 difference was the
+older fixture's Monty (`9130364`), not a port defect. The probe still stops where
+the experiment moves the agent; later segments are not compared yet.
 
 The tool is a measurement, not part of the port, and it runs against Monty's own
 checkout where the data, the models and an interpreter that imports `tbp.monty`

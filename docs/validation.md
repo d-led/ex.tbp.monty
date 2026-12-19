@@ -484,6 +484,13 @@ Monty's). Before the stream it asked for
 `turn_left -33.06°` + `look_up 11.29°`, and the episode it walked was a different
 one.
 
+A fresh recording from the pinned checkout with MuJoCo 4.0.1, replayed through
+[`scripts/probe_action_stream.exs`](../scripts/probe_action_stream.exs) with
+`MONTY_RECORDING` set, agrees action for action on every one of the 59 steps of
+`base_10simobj_surf_agent`'s first episode before the experiment moves the agent
+(this Mac). The older fixture's step-48 difference was that fixture's Monty, not
+the port.
+
 Episodes 1 and 3 then agree with Monty step for step, and the rest do not, so the
 stream was necessary and is not sufficient. Both sides now log where the stream
 stands after each step (`get_state()[2]` on Monty's side,

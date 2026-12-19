@@ -76,8 +76,12 @@ def _plain(value):
         return [_plain(item) for item in value]
     if isinstance(value, dict):
         return {str(key): _plain(item) for key, item in value.items()}
-    # A rotation is a `quaternion`, which JSON has no word for; the four
-    # components in Monty's `wxyz` order are the word it does have.
+    # A rotation is a `Rotation` (or a `quaternion`), which JSON has no word
+    # for; the four components in Monty's `wxyz` order are the word it does
+    # have. Current Monty spells the accessor `as_quat`; older `quaternion`
+    # objects expose the components directly.
+    if hasattr(value, "as_quat"):
+        return _plain(value.as_quat())
     if hasattr(value, "components") and hasattr(value, "w"):
         return [_plain(part) for part in value.components]
     if hasattr(value, "value") and not isinstance(value, (str, bytes)):

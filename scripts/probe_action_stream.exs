@@ -36,6 +36,8 @@ defmodule ActionStream do
 
   @agent "agent_id_0"
   @channel "patch"
+  # `MONTY_RECORDING=/path/to/recording.jsonl` replays a fresh Monty recording
+  # instead of the committed fixture.
   @fixture "test/fixtures/monty_base_10simobj_episode.jsonl"
 
   # A micro-metre and a microdegree: what a policy or a filter could see is
@@ -423,7 +425,8 @@ defmodule ActionStream do
   defp render_value(value), do: inspect(value)
 
   defp read do
-    Path.expand(@fixture, Path.join(__DIR__, ".."))
+    (System.get_env("MONTY_RECORDING") || @fixture)
+    |> Path.expand(Path.join(__DIR__, ".."))
     |> File.stream!()
     |> Enum.map(&Jason.decode!/1)
   end
