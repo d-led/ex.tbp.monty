@@ -70,7 +70,7 @@ def _jsonable(value):
         if math.isinf(number):
             return "infinity"
         return number
-    if isinstance(value, np.bool_):
+    if isinstance(value, (bool, np.bool_)):
         return bool(value)
     if isinstance(value, (np.integer, int)):
         return int(value)
