@@ -25,7 +25,7 @@ defmodule Monty.Frameworks.Experiments.SeedMontyTest do
 
     for %{"operation" => operation, "args" => args, "expected" => expected} <- cases do
       actual = call(operation, args)
-      assert_close(actual, expected, operation)
+      assert_close(actual, expected, "#{operation}#{inspect(args)}")
     end
   end
 

@@ -47,10 +47,11 @@ config :pythonx, :uv_init,
     "numpy",
     "numpy-quaternion",
     # Floors, not pins: these arrive as wandb's own dependencies, and the version
-    # that lands is the one a scanner reads. `wandb==0.32.0` pulls urllib3 2.7.0
-    # and msgpack 1.1.2, each with a fix above it — a TLS-interception and a
-    # denial-of-service in a client this application does start, so raising them
-    # is a real fix and not a quieter report. The pins we mean stay pinned; these
+    # that lands is the one a scanner reads. Earlier wandb releases pulled
+    # urllib3 2.7.0 and msgpack 1.1.2, each with a fix above it — a
+    # TLS-interception and a denial-of-service in a client this application does
+    # start — so the floors keep the fixed releases even if a future wandb
+    # release allows an older resolution. The pins we mean stay pinned; these
     # are the ones we do not.
     "setuptools>=84.2.1",
     "urllib3>=2.8.0",
