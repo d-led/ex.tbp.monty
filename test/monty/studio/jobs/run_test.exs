@@ -368,7 +368,7 @@ defmodule Monty.Studio.Jobs.RunTest do
       # epoch's index would hold three "episode 0"s and a chart would draw them as
       # one.
       {:ok, opened} = Monty.Studio.open(@unnamed_training_experiment)
-      {:ok, record} = RunHistory.start(RunLog.attributes(opened, 30, 0, 1, nil))
+      {:ok, record} = RunHistory.start(RunLog.attributes(opened, 3, 0, 1, nil))
 
       assert {:ok, closed} = perform(record)
 
