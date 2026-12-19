@@ -1,0 +1,619 @@
+{
+  "percepts": [
+    [
+      {
+        "sender_id": "SM_0",
+        "sender_type": "SM",
+        "location": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "morphological_features": {
+          "pose_vectors": [
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "pose_fully_defined": true,
+          "on_object": 1.0
+        },
+        "non_morphological_features": {
+          "hsv": [
+            0.1,
+            0.2,
+            0.3
+          ]
+        },
+        "process_features_in_lm": true,
+        "displacement": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "sender_id": "SM_1",
+        "sender_type": "SM",
+        "location": [
+          3.0,
+          4.0,
+          5.0
+        ],
+        "morphological_features": {
+          "pose_vectors": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          ],
+          "pose_fully_defined": true,
+          "on_object": 1.0
+        },
+        "non_morphological_features": {
+          "hsv": [
+            0.4,
+            0.5,
+            0.6
+          ]
+        },
+        "process_features_in_lm": true,
+        "displacement": null
+      },
+      {
+        "sender_id": "LM_0",
+        "sender_type": "LM",
+        "location": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "morphological_features": {
+          "pose_vectors": [
+            [
+              0.0,
+              0.0,
+              -1.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "pose_fully_defined": true,
+          "on_object": 1.0
+        },
+        "non_morphological_features": {
+          "hsv": [
+            0.7,
+            0.8,
+            0.9
+          ],
+          "object_id": 1.0
+        },
+        "process_features_in_lm": true,
+        "displacement": null
+      }
+    ],
+    [
+      {
+        "sender_id": "SM_0",
+        "sender_type": "SM",
+        "location": [
+          4.0,
+          5.0,
+          6.0
+        ],
+        "morphological_features": {
+          "pose_vectors": [
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "pose_fully_defined": false,
+          "on_object": 1.0
+        },
+        "non_morphological_features": {
+          "hsv": [
+            0.2,
+            0.3,
+            0.4
+          ]
+        },
+        "process_features_in_lm": true,
+        "displacement": [
+          0.1,
+          0.2,
+          0.2
+        ]
+      }
+    ],
+    [
+      {
+        "sender_id": "SM_0",
+        "sender_type": "SM",
+        "location": [
+          7.0,
+          8.0,
+          9.0
+        ],
+        "morphological_features": {
+          "pose_vectors": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          ],
+          "pose_fully_defined": true,
+          "on_object": 0.0
+        },
+        "non_morphological_features": {
+          "hsv": [
+            0.3,
+            0.4,
+            0.5
+          ]
+        },
+        "process_features_in_lm": true,
+        "displacement": [
+          0.3,
+          0.4,
+          0.0
+        ]
+      }
+    ]
+  ],
+  "stats_updates": [
+    {
+      "lm_processed_steps": true,
+      "goal_state_achieved": "goal-0"
+    },
+    {
+      "lm_processed_steps": false,
+      "matching_step_when_output_goal_set": 1
+    }
+  ],
+  "cases": [
+    {
+      "operation": "size",
+      "args": [],
+      "expected": 3
+    },
+    {
+      "operation": "current_location",
+      "args": [],
+      "expected": [
+        7.0,
+        8.0,
+        9.0
+      ]
+    },
+    {
+      "operation": "get_all_locations_on_object",
+      "args": [],
+      "expected": [
+        [
+          2.0,
+          3.0,
+          4.0
+        ],
+        [
+          4.0,
+          5.0,
+          6.0
+        ]
+      ]
+    },
+    {
+      "operation": "get_currently_on_object",
+      "args": [],
+      "expected": false
+    },
+    {
+      "operation": "current_displacement",
+      "args": [],
+      "expected": [
+        0.3,
+        0.4,
+        0.0
+      ]
+    },
+    {
+      "operation": "first_displacement_len",
+      "args": [],
+      "expected": 0.30000000000000004
+    },
+    {
+      "operation": "get_current_pose",
+      "args": [
+        "first"
+      ],
+      "expected": [
+        [
+          7.0,
+          8.0,
+          9.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "operation": "get_current_pose",
+      "args": [
+        "LM_0"
+      ],
+      "expected": [
+        [
+          7.0,
+          8.0,
+          9.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "operation": "get_all_features_on_object",
+      "args": [],
+      "expected": {
+        "SM_0": {
+          "pose_vectors": [
+            [
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              -1.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "pose_fully_defined": [
+            [
+              1.0
+            ],
+            [
+              0.0
+            ]
+          ],
+          "on_object": [
+            [
+              1.0
+            ],
+            [
+              1.0
+            ]
+          ],
+          "hsv": [
+            [
+              0.1,
+              0.2,
+              0.3
+            ],
+            [
+              0.2,
+              0.3,
+              0.4
+            ]
+          ]
+        },
+        "SM_1": {
+          "pose_vectors": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              -1.0,
+              0.0
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "pose_fully_defined": [
+            [
+              1.0
+            ],
+            [
+              null
+            ]
+          ],
+          "on_object": [
+            [
+              1.0
+            ],
+            [
+              null
+            ]
+          ],
+          "hsv": [
+            [
+              0.4,
+              0.5,
+              0.6
+            ],
+            [
+              null,
+              null,
+              null
+            ]
+          ]
+        },
+        "LM_0": {
+          "pose_vectors": [
+            [
+              0.0,
+              0.0,
+              -1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "pose_fully_defined": [
+            [
+              1.0
+            ],
+            [
+              null
+            ]
+          ],
+          "on_object": [
+            [
+              1.0
+            ],
+            [
+              null
+            ]
+          ],
+          "hsv": [
+            [
+              0.7,
+              0.8,
+              0.9
+            ],
+            [
+              null,
+              null,
+              null
+            ]
+          ],
+          "object_id": [
+            [
+              1.0
+            ],
+            [
+              null
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "operation": "get_last_obs_processed",
+      "args": [],
+      "expected": false
+    },
+    {
+      "operation": "get_num_processed_steps",
+      "args": [],
+      "expected": 1
+    },
+    {
+      "operation": "get_num_goals_generated",
+      "args": [],
+      "expected": 1
+    },
+    {
+      "operation": "get_matching_step_when_output_goal_set",
+      "args": [],
+      "expected": 1
+    },
+    {
+      "operation": "get_num_steps_post_output_goal_generated",
+      "args": [],
+      "expected": 0
+    },
+    {
+      "operation": "at",
+      "args": [
+        0
+      ],
+      "expected": {
+        "SM_0": {
+          "pose_vectors": [
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "pose_fully_defined": [
+            1.0
+          ],
+          "on_object": [
+            1.0
+          ],
+          "hsv": [
+            0.1,
+            0.2,
+            0.3
+          ]
+        },
+        "SM_1": {
+          "pose_vectors": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "pose_fully_defined": [
+            1.0
+          ],
+          "on_object": [
+            1.0
+          ],
+          "hsv": [
+            0.4,
+            0.5,
+            0.6
+          ]
+        },
+        "LM_0": {
+          "pose_vectors": [
+            0.0,
+            0.0,
+            -1.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "pose_fully_defined": [
+            1.0
+          ],
+          "on_object": [
+            1.0
+          ],
+          "hsv": [
+            0.7,
+            0.8,
+            0.9
+          ],
+          "object_id": [
+            1.0
+          ]
+        }
+      }
+    }
+  ]
+}
