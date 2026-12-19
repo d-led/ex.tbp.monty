@@ -56,10 +56,12 @@ headings below are the grouping.
 | [catch-up.md](catch-up.md)             | what a Monty release changed, and what this tree did   |
 | [open-ends.md](open-ends.md)           | what upstream itself says is not done                  |
 | [roadmap.md](roadmap.md)               | the order the rest of Monty arrives in                 |
+| [rfc-actor-split.md](rfc-actor-split.md) | a draft TBP RFC on the actor split and vote deadlines |
 
 ## Work on the code
 
-| Page                           | Covers                                                  |
-| ------------------------------ | ------------------------------------------------------- |
-| [developers.md](developers.md) | invariants, tests, gates, and the loop for every change |
-| [../AGENTS.md](../AGENTS.md)   | the rules an agent follows in this tree                 |
+| Page                                                 | Covers                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------- |
+| [developers.md](developers.md)                       | invariants, tests, gates, and the loop for every change |
+| [contributing-a-module.md](contributing-a-module.md) | port one Monty Python file, with its test and fixture  |
+| [../AGENTS.md](../AGENTS.md)                         | the rules an agent follows in this tree                 |

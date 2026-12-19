@@ -344,12 +344,14 @@ from the page and from `mix monty.run`.
 - Run comparison: two runs of the same experiment, side by side.
 - The teleop mirror (7 modules, `Teleop.*`) gets the same treatment.
 
-## Phase 6 — upstream
+## Phase 6 — upstream, written
 
-- `docs/contributing-a-module.md` (to write): port a Python file in one
-  afternoon, with the naming rule, the fixture recipe and the gates it must pass.
-- A draft TBP RFC describing the actor split, the vote deadline experiment, and
-  what the studio is for — written for Monty's maintainers, in Monty's terms.
+- [`contributing-a-module.md`](contributing-a-module.md) is the afternoon loop
+  for porting one Python file: the naming rule, the test and fixture recipe, and
+  the gates it must pass.
+- [`rfc-actor-split.md`](rfc-actor-split.md) is a draft TBP RFC describing the
+  actor split, the vote-deadline experiment and what the studio is for — written
+  for Monty's maintainers, in Monty's terms.
 
 ## Not in scope
 
