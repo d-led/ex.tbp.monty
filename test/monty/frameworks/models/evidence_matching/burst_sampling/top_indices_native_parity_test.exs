@@ -14,6 +14,8 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.BurstSampling.TopIndicesNativ
   alias ExTbpMonty.Core.MatcherNif
   alias Monty.Frameworks.Models.EvidenceMatching.BurstSampling.BurstSamplingHypothesesUpdater
 
+  @fixture Path.expand("../../../../../fixtures/hot_path_top_indices.json", __DIR__)
+
   # A column as the graph holds it: f64 little-endian, one answer a node. `:nan`
   # is a node whose features said nothing, which the order puts above every
   # number.
@@ -75,5 +77,23 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.BurstSampling.TopIndicesNativ
 
     # A node with no answer is not a low answer: it sorts above the numbers.
     assert kernel([1.0, :nan, 2.0], 2) == [2, 1]
+  end
+
+  test "the episode's real evidence columns keep their recorded burst" do
+    # Captured from the first observation of `monty_pretrained_episode.jsonl`
+    # against the exported pretrained memory, one column per object, and frozen
+    # through the reference path: the native kernel must agree with the same
+    # selection on the real shape of every graph.
+    %{"cases" => cases} = @fixture |> File.read!() |> Jason.decode!()
+
+    for %{
+          "name" => name,
+          "evidence" => evidence,
+          "count" => count,
+          "top_indices" => expected
+        } <- cases do
+      assert kernel(evidence, count) == expected, "#{name}: kernel"
+      assert reference(evidence, count) == expected, "#{name}: reference"
+    end
   end
 end

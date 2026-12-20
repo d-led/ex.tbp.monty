@@ -601,7 +601,11 @@ whose step lines and summary are held digit for digit to
 with native and reference kernels. The stand-in world is the golden ladder's
 world because a MuJoCo image depends on the machine's GL driver; the same
 ladder over `ex_mujoco` is required to answer identically between the native and
-reference kernels.
+reference kernels. Hot-path modules have the same guard at their own size:
+[`test/fixtures/hot_path_top_indices.json`](../test/fixtures/hot_path_top_indices.json)
+freezes the reference burst selection over the ten objects' real evidence columns
+after the pretrained episode's first observation, and the native kernel is held to
+it alongside its inline adversarial cases.
 
 To reproduce the comparison: run Monty's own
 `WANDB_MODE=disabled MPLBACKEND=Agg .venv/bin/python run.py experiment=base_config_10distinctobj_dist_agent`
