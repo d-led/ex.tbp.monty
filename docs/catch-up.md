@@ -232,8 +232,8 @@ operations that can refuse.
   has `step/3`: it has `filter_sm_percepts/3` and `filter_goals/4`, which answer
   a `FilteredGoals` with goals grouped by sender and drop a sender whose goals
   were all filtered out. The default and no-op systems and the attention tests
-  are ported; the runtime step still folds its flat goal list through the new
-  filter until the messaging flow itself is ported.
+  are ported, and the runtime step feeds per-sensor and per-module goals and
+  regions through the grouped filter.
 - **The buffer keeps one input-percept collection per step.**
   `FeatureAtLocationBuffer.append_input_percepts/2` appends the step's
   collection rather than one percept, `get_previous_input_percepts/1` answers
@@ -244,13 +244,13 @@ operations that can refuse.
   `noise_depthto3d_*` / `gaussianblur_depthto3d_*` follow. The copied configs,
   snapshots, port-owned experiment sets, module map and provenance are refreshed.
 
-The messaging rework itself is not yet ported here. Monty's learning modules
-now take part through `receive/5`, `send/2` and `path_integrate/2`, exchange
-`LearningModuleMessages`, and the model runs sensor modules → percept attention →
-recurrent receive/send/vote rounds → goal attention → motor
-(`MontyBase.full_step`). `goal_generation.py` also drops its catch-all keyword
-arguments. The port still drives the old matching/exploratory methods and keeps
-their flat goals until that flow is moved.
+**The cortical messaging flow is ported.** Monty's learning modules take part
+through `receive`, `send` and `path_integrate`, exchange
+`LearningModuleMessages`, and the runtime step runs sensor modules → percept
+attention → location path integration → recurrent receive/send/vote rounds →
+goal attention → motor. The graph, evidence, feature, displacement and no-reset
+evidence modules implement the new methods, and the step hands them sensor
+percepts first, learning-module percepts after, and locations separately.
 
 ## Still open here
 
@@ -258,10 +258,10 @@ Each of these is a place where a later pass has to reach the same answer Monty
 reached. They are listed rather than hidden because a difference you cannot find
 is worse than one you can.
 
-- **The cortical-messaging flow is not ported yet.** Learning modules do not
-  implement `receive`/`send`/`path_integrate` or exchange
-  `LearningModuleMessages`, and the runtime step does not yet run Monty's
-  sensor → attention → recurrent LM → goal-attention → motor flow.
+- **Learning modules still expose the old step entry points.**
+  `matching_step/3` and `exploratory_step/3` remain alongside `receive` and
+  `send`; Monty drives a module only through the message flow. The runtime uses
+  the message flow, but module-level tests still call the old methods.
 - **`RecognitionStrategy` still receives the model.** Monty's strategies take
   learning modules and a `StepType`; here `RecognitionStrategy.call/3` still
   passes the model, and the strategies read it.

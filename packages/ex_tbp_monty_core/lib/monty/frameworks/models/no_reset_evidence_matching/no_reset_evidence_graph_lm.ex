@@ -46,8 +46,10 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.NoResetEvidenceGraphLM
   alias Monty.Cmp
   alias Monty.Cmp.Message
   alias Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer
+  alias Monty.Frameworks.Models.AbstractMontyClasses.LearningModuleMessages
   alias Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphLM
   alias Monty.Frameworks.Models.Mixins.NoResetEvidence.TheoreticalLimitLMLoggingMixin
+  alias Monty.Geometry
   alias Monty.Runtime
 
   @burst_sampling "tbp.monty.frameworks.models.evidence_matching.burst_sampling.BurstSamplingHypothesesUpdater"
@@ -157,6 +159,97 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.NoResetEvidenceGraphLM
         store(lm, percepts, here)
       end
     end
+  end
+
+  @doc "Monty's `path_integrate`: displace from this module's own last location."
+  @impl true
+  @spec path_integrate([Cmp.Location.t()], t()) :: t()
+  def path_integrate(_messages, %__MODULE__{last_location: nil} = lm), do: lm
+
+  def path_integrate(messages, %__MODULE__{} = lm) do
+    current_location = Cmp.location_mean(messages)
+
+    if current_location == nil do
+      raise ArgumentError, "Should have at least one sensor module percept with location"
+    end
+
+    displacement = Geometry.subtract(current_location, lm.last_location)
+    inner = lm.lm
+
+    hypotheses =
+      Map.new(inner.hypotheses, fn {graph_id, hypotheses} ->
+        {module, updater} = inner.hypotheses_updater
+        {graph_id, module.displace_hypotheses(updater, hypotheses, displacement)}
+      end)
+
+    %{
+      lm
+      | last_location: current_location,
+        lm: %{
+          inner
+          | hypotheses: hypotheses,
+            buffer: %{inner.buffer | last_location: current_location}
+        }
+    }
+  end
+
+  @doc "Monty's `receive`: one message round into this learning module."
+  @spec receive(
+          Monty.Context.t(),
+          [Message.t()] | nil,
+          [Message.t()],
+          [Message.t()],
+          term(),
+          t()
+        ) :: {:ok, t()} | {:error, term()}
+  def receive(ctx, sm_percepts, lm_percepts, lm_contexts, lm_votes, %__MODULE__{} = lm),
+    do: receive(ctx, sm_percepts, lm_percepts, lm_contexts, lm_votes, lm, true)
+
+  @impl true
+  @spec receive(
+          Monty.Context.t(),
+          [Message.t()] | nil,
+          [Message.t()],
+          [Message.t()],
+          term(),
+          t(),
+          boolean()
+        ) :: {:ok, t()} | {:error, term()}
+  def receive(ctx, sm_percepts, lm_percepts, _lm_contexts, _lm_votes, %__MODULE__{} = lm, compute?) do
+    if sm_percepts != nil and Runtime.location_only_step?(sm_percepts) do
+      {:ok, add_lm_processing_to_buffer_stats(lm, false)}
+    else
+      moved? = lm.last_location != nil
+      percepts = if sm_percepts != nil, do: sm_percepts ++ lm_percepts, else: lm_percepts
+      observed = feature_percepts(percepts)
+
+      with {:ok, percepts, here} <- place(lm, percepts),
+           {:ok, lm} <- store(lm, percepts, here) do
+        lm =
+          if compute? do
+            inner =
+              lm.lm
+              |> EvidenceGraphLM.compute_possible_matches(observed, moved?)
+              |> conclude_no_match_if_nothing_possible()
+              |> step_goal_generator(ctx, observed)
+              |> record()
+
+            %{lm | lm: inner}
+          else
+            lm
+          end
+
+        {:ok, add_lm_processing_to_buffer_stats(lm, true)}
+      end
+    end
+  end
+
+  @doc "Monty's `send`: what this module sends in one message round."
+  @impl true
+  @spec send(Monty.Context.t(), t()) :: {LearningModuleMessages.t(), t()}
+  def send(ctx, %__MODULE__{} = lm) do
+    {messages, inner} = EvidenceGraphLM.send(ctx, lm.lm)
+    {messages, %{lm | lm: inner}}
   end
 
   @doc """

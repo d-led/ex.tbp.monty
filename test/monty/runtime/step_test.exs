@@ -201,10 +201,12 @@ defmodule Monty.Runtime.StepTest do
 
       # Epoch 1's round adds the module's goal — as a goal, not as the list the
       # module answered with: the motor system reads every element it is given as
-      # one.
+      # one, sensors first.
       assert {:ok, _actions, second} = step(model_id)
       assert second.goals == 2
-      assert_receive {:motor, _percept, [%Cmp.Goal{sender_id: "lm_0"}, %Cmp.Goal{}]}
+
+      assert_receive {:motor, _percept,
+                      [%Cmp.Goal{sender_id: "patch"}, %Cmp.Goal{sender_id: "lm_0"}]}
     end
 
     test "a step behind integrates the epoch before, from the report it was given" do
@@ -474,7 +476,8 @@ defmodule Monty.Runtime.StepTest do
 
       assert {:ok, _, info} = step(model_id)
       assert info.votes == %{sent: 0, used: 0, deadline_hit?: false, timed_out: []}
-      refute_received {:send_vote, _}
+      refute_received {:receive_votes, _, _}
+      refute_received {:update_stats_after_vote, _}
     end
   end
 
@@ -505,17 +508,16 @@ defmodule Monty.Runtime.StepTest do
 
       assert {:ok, [_action], _info} = step(model_id)
 
-      # Learning modules first, then sensors, each in the order they were wired.
+      # Sensors first, then learning modules, each in the order they were wired.
       assert_receive {:attention, given_goals, given_regions}
-      assert Enum.map(given_goals, & &1.sender_id) == ["lm_1", "lm_2", "lm_2", "view", "view"]
+      assert Enum.map(given_goals, & &1.sender_id) == ["view", "view", "lm_1", "lm_2", "lm_2"]
 
-      # The other way round for the regions: the sensors propose where they are
-      # looking before the modules do.
+      # Regions follow the same sensor-then-module order.
       assert Enum.map(given_regions, &hd(&1.weights)) == [0, 1, 2, 3, 4]
 
       # What attention answered is what the motors were given.
       assert_receive {:motor, _percept, [received_goal]}
-      assert received_goal.sender_id == "lm_1"
+      assert received_goal.sender_id == "view"
     end
 
     test "the attention system is the same one next step, so a grid it built is there" do
@@ -836,8 +838,8 @@ defmodule Monty.Runtime.StepTest do
 
       {:ok, _, info} = step(model_id)
 
-      # Delivered, so the module buffered the location — and nothing to process.
-      assert info.inputs == %{lm_0: 1}
+      # The location is integrated separately; no percept reaches the module.
+      assert info.inputs == %{lm_0: 0}
       refute info.processed?
     end
 

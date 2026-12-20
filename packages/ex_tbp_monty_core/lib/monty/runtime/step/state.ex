@@ -263,6 +263,36 @@ defmodule Monty.Runtime.Step.State do
     {%{state | attention: {module, system}}, kept}
   end
 
+  @doc "Monty's `attention_filter_sm_percepts`."
+  @spec filter_sm_percepts(t(), %{optional(String.t()) => Monty.Cmp.Message.t()}, [
+          Monty.Cmp.AttentionRegion.t()
+        ]) :: {t(), %{optional(String.t()) => Monty.Cmp.Message.t()}}
+  def filter_sm_percepts(
+        %__MODULE__{attention: {module, system}} = state,
+        sm_percepts,
+        regions
+      ) do
+    {system, filtered} = module.filter_sm_percepts(system, sm_percepts, regions)
+    {%{state | attention: {module, system}}, filtered}
+  end
+
+  @doc "Monty's `attention_filter_goals`."
+  @spec filter_goals(
+          t(),
+          %{optional(String.t()) => [Monty.Cmp.Goal.t()]},
+          %{optional(String.t()) => [Monty.Cmp.Goal.t()]},
+          [Monty.Cmp.AttentionRegion.t()]
+        ) :: {t(), Monty.Attention.AttentionSystem.FilteredGoals.t()}
+  def filter_goals(
+        %__MODULE__{attention: {module, system}} = state,
+        sm_goals,
+        lm_goals,
+        regions
+      ) do
+    {system, filtered} = module.filter_goals(system, sm_goals, lm_goals, regions)
+    {%{state | attention: {module, system}}, filtered}
+  end
+
   @doc "Monty's `MontyBase.reset` does this too: an episode starts with attention empty."
   @spec reset_attention(t()) :: t()
   def reset_attention(%__MODULE__{attention: {module, system}} = state) do

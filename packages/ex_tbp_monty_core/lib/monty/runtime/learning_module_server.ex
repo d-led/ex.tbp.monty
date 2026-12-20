@@ -19,6 +19,7 @@ defmodule Monty.Runtime.LearningModuleServer do
   use GenServer
 
   alias Monty.Cmp.{AttentionRegion, Goal, Message}
+  alias Monty.Frameworks.Models.AbstractMontyClasses.LearningModuleMessages
   alias Monty.Frameworks.Models.GraphMatching.GraphMemory
   alias Monty.Runtime.Registry
 
@@ -76,10 +77,20 @@ defmodule Monty.Runtime.LearningModuleServer do
   `_set_stepwise_targets`, in the same order as `learn/4` in
   `Monty.Runtime.Step` had it.
   """
-  @spec hand_off(server(), non_neg_integer(), percepts(), Monty.Context.t(), String.t()) :: :ok
-  def hand_off(server, epoch, percepts, ctx, target) do
+  @spec hand_off(server(), non_neg_integer(), percepts() | map(), Monty.Context.t(), String.t()) ::
+          :ok
+  def hand_off(server, epoch, percepts, ctx, target) when is_list(percepts) do
     GenServer.cast(server, {:hand_off, epoch, percepts, ctx, target})
   end
+
+  @spec hand_off(server(), non_neg_integer(), map(), Monty.Context.t(), String.t()) :: :ok
+  def hand_off(server, epoch, %{} = inputs, ctx, target) do
+    GenServer.cast(server, {:hand_off, epoch, inputs, ctx, target})
+  end
+
+  @doc "What the module sends in one message round."
+  @spec messages(server(), Monty.Context.t()) :: LearningModuleMessages.t()
+  def messages(server, ctx), do: GenServer.call(server, {:messages, ctx}, :infinity)
 
   @doc """
   Hands a module the votes one epoch's round combined, and answers at once.
@@ -330,12 +341,26 @@ defmodule Monty.Runtime.LearningModuleServer do
   # after (`report/1`) — because applying votes is what settles a module's
   # conclusion, and the output says `pass_message` only for a match.
   @impl true
-  def handle_cast({:hand_off, epoch, percepts, ctx, target}, server) do
+  def handle_cast({:hand_off, epoch, percepts, ctx, target}, server)
+      when is_list(percepts) do
     server =
       server
       |> take_step(percepts, ctx, target)
       |> finished(epoch)
       |> note_round()
+      |> apply_votes(epoch - 1)
+      |> report()
+
+    {:noreply, reply_waiters(server)}
+  end
+
+  @impl true
+  def handle_cast({:hand_off, epoch, %{} = inputs, ctx, target}, server) do
+    server =
+      server
+      |> take_message_step(inputs, ctx, target)
+      |> finished(epoch)
+      |> note_message_round(ctx)
       |> apply_votes(epoch - 1)
       |> report()
 
@@ -352,13 +377,41 @@ defmodule Monty.Runtime.LearningModuleServer do
   # computed two different things depending on which. A boundary is a rule about
   # epochs, and the ordering that makes it safe is the mailbox's: the votes for
   # `e` are always ahead of the hand-off for `e + 2`.
-  @impl true
   def handle_cast({:deliver_votes, epoch, votes}, server) do
     server = %{server | pending_votes: Map.put(server.pending_votes, epoch, votes)}
 
     if server.epoch == epoch + 1,
       do: {:noreply, apply_votes(server, epoch)},
       else: {:noreply, server}
+  end
+
+  defp take_message_step(%{module: module, state: state} = server, inputs, ctx, target) do
+    sm_percepts = Map.get(inputs, :sm_percepts)
+    lm_percepts = Map.get(inputs, :lm_percepts, [])
+    locations = Map.get(inputs, :locations, [])
+
+    state = module.set_stepwise_target(state, target)
+    state = if locations == [], do: state, else: module.path_integrate(locations, state)
+
+    state =
+      case module.receive(ctx, sm_percepts, lm_percepts, [], [], state, ctx.mode == :matching) do
+        {:ok, state} -> state
+        {:error, reason} -> raise "learning module #{server.id} refused its messages: #{inspect(reason)}"
+      end
+
+    %{server | state: state}
+  end
+
+  defp note_message_round(%{report_votes?: false} = server, _ctx), do: %{server | round: nil}
+
+  defp note_message_round(%{module: module, state: state} = server, ctx) do
+    {messages, state} = module.send(ctx, state)
+
+    %{
+      server
+      | state: state,
+        round: %{vote: messages.votes, goals: messages.goals, region: messages.region}
+    }
   end
 
   defp take_step(%{module: module, state: state} = server, [], _ctx, _target) do
@@ -456,6 +509,12 @@ defmodule Monty.Runtime.LearningModuleServer do
     Enum.each(ready, fn {from, _epoch} -> GenServer.reply(from, :ok) end)
 
     %{server | waiting: waiting}
+  end
+
+  @impl true
+  def handle_call({:messages, ctx}, _from, server) do
+    {messages, state} = server.module.send(ctx, server.state)
+    {:reply, messages, %{server | state: state}}
   end
 
   def handle_call({:await, epoch}, from, server) do

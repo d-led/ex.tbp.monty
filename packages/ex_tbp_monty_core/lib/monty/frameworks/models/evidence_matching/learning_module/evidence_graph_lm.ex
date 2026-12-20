@@ -68,8 +68,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   require Logger
 
   alias Monty.Cmp
-  alias Monty.Cmp.{Goal, Message}
+  alias Monty.Cmp.{AttentionRegion, Goal, Message}
 
+  alias Monty.Frameworks.Models.AbstractMontyClasses.LearningModuleMessages
   alias Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer
 
   alias Monty.Frameworks.Models.EvidenceMatching.FeatureEvidence.Scorer.DefaultFeatureEvidenceScorer
@@ -802,6 +803,107 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
         store_step(lm, percepts)
       end
     end
+  end
+
+  @doc "Monty's `path_integrate`: move every hypothesis by the sensed location."
+  @impl true
+  @spec path_integrate([Monty.Cmp.Location.t()], t()) :: t()
+  def path_integrate(_messages, %__MODULE__{buffer: %{last_location: nil}} = lm), do: lm
+
+  def path_integrate(messages, %__MODULE__{} = lm) do
+    current_location = Cmp.location_mean(messages)
+
+    if current_location == nil do
+      raise ArgumentError, "Should have at least one sensor module percept with location"
+    end
+
+    displacement = Geometry.subtract(current_location, lm.buffer.last_location)
+
+    hypotheses =
+      Map.new(lm.hypotheses, fn {graph_id, hypotheses} ->
+        {module, updater} = lm.hypotheses_updater
+        {graph_id, module.displace_hypotheses(updater, hypotheses, displacement)}
+      end)
+
+    %{lm | hypotheses: hypotheses, buffer: %{lm.buffer | last_location: current_location}}
+  end
+
+  @doc "Monty's `receive`: one message round into this learning module."
+  @spec receive(
+          Monty.Context.t(),
+          [Message.t()] | nil,
+          [Message.t()],
+          [Message.t()],
+          term(),
+          t()
+        ) :: {:ok, t()} | {:error, term()}
+  def receive(ctx, sm_percepts, lm_percepts, lm_contexts, lm_votes, %__MODULE__{} = lm),
+    do: receive(ctx, sm_percepts, lm_percepts, lm_contexts, lm_votes, lm, true)
+
+  @impl true
+  @spec receive(
+          Monty.Context.t(),
+          [Message.t()] | nil,
+          [Message.t()],
+          [Message.t()],
+          term(),
+          t(),
+          boolean()
+        ) :: {:ok, t()} | {:error, term()}
+  def receive(ctx, sm_percepts, lm_percepts, _lm_contexts, _lm_votes, %__MODULE__{} = lm, compute?) do
+    if sm_percepts != nil and Monty.Runtime.location_only_step?(sm_percepts) do
+      {:ok, add_lm_processing_to_buffer_stats(lm, false)}
+    else
+      # Monty asks this before the percepts are buffered, so the first step of an
+      # episode has not "moved" yet and nothing is displaced.
+      moved? = FeatureAtLocationBuffer.size(lm.buffer) > 0
+      percepts = if sm_percepts != nil, do: sm_percepts ++ lm_percepts, else: lm_percepts
+      features = feature_percepts(percepts)
+
+      with {:ok, percepts} <- add_displacements(lm, percepts),
+           {:ok, lm} <- store_step(lm, percepts) do
+        lm = if compute?, do: compute_step(lm, ctx, features, moved?), else: lm
+        {:ok, add_lm_processing_to_buffer_stats(lm, true)}
+      end
+    end
+  end
+
+  defp compute_step(%__MODULE__{} = lm, ctx, features, moved?) do
+    lm = compute_possible_matches(lm, features, moved?)
+    lm = if lm.possible_matches == [], do: set_individual_ts(lm, :no_match), else: lm
+    log_stats(step_goal_generator(lm, ctx, features), ctx)
+  end
+
+  @doc "Monty's `send`: what this module sends in one message round."
+  @impl true
+  @spec send(Monty.Context.t(), t()) :: {LearningModuleMessages.t(), t()}
+  def send(_ctx, %__MODULE__{} = lm) do
+    {percept, lm} = get_output(lm)
+    {votes, lm} = send_out_vote(lm)
+
+    goals =
+      if FeatureAtLocationBuffer.get_last_obs_processed(lm.buffer) and lm.gsg != nil do
+        lm.gsg.__struct__.output_goals(lm.gsg)
+      else
+        []
+      end
+
+    region =
+      if goals == [] do
+        AttentionRegion.empty()
+      else
+        AttentionRegion.uniform(Enum.map(goals, & &1.location), AttentionRegion.max_weight())
+      end
+
+    messages = %LearningModuleMessages{
+      contexts: %{},
+      percept: percept,
+      votes: votes,
+      goals: goals,
+      region: region
+    }
+
+    {messages, lm}
   end
 
   @doc """

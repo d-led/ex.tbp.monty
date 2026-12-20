@@ -36,7 +36,7 @@ defmodule Monty.Runtime.Step do
 
   use GenServer
 
-  alias Monty.Cmp.Message
+  alias Monty.Cmp.{Location, Message}
   alias Monty.Runtime.{Barrier, LearningModuleServer, Registry, SensorModuleServer}
   alias Monty.Runtime.Step.State
 
@@ -270,11 +270,14 @@ defmodule Monty.Runtime.Step do
     {sensors_us, {percepts, sensor_timeouts}} =
       timed(fn -> step_sensor_modules(state, observations, proprioceptive_state, ctx) end)
 
+    {state, sensor_messages} = prepare_sensor_messages(state, percepts)
+
     pending = %{
       observations: observations,
       proprioceptive_state: proprioceptive_state,
       ctx: ctx,
       percepts: percepts,
+      sensor_messages: sensor_messages,
       sensor_timeouts: sensor_timeouts,
       sensors_us: sensors_us,
       started_at: started_at
@@ -293,7 +296,7 @@ defmodule Monty.Runtime.Step do
         # The previous hand-off's answers, read: already there, because the step
         # that handed the work over waited for them (`await_us` below).
         {modules_us, {outputs, _output_timeouts}} = timed(fn -> gather_outputs(state) end)
-        {inputs, input_counts} = route_inputs(state, percepts, outputs)
+        {inputs, input_counts} = route_inputs(state, sensor_messages, outputs)
 
         # The modules' own compute, and the phase a barrier step is: every module
         # has the epoch before this wait begins, so they overlap, and the number
@@ -430,7 +433,9 @@ defmodule Monty.Runtime.Step do
   # modules are never held to the coordinator's pace — the next world step runs
   # while they finish the epoch they were just handed.
   defp resume_step(%State{} = state, pending, reports) do
-    {inputs, input_counts} = route_inputs(state, pending.percepts, lagged_outputs(reports))
+    {inputs, input_counts} =
+      route_inputs(state, pending.sensor_messages, lagged_outputs(reports))
+
     step_learning_modules(state, inputs, pending.ctx)
 
     finish_step(state, Map.merge(pending, %{input_counts: input_counts, reports: reports}))
@@ -617,27 +622,80 @@ defmodule Monty.Runtime.Step do
     {outputs, timed_out}
   end
 
-  defp route_inputs(%State{inputs: inputs}, percepts, outputs) do
-    routed =
-      Map.new(inputs, fn {lm_id, input} -> {lm_id, inputs_for(input, percepts, outputs)} end)
+  defp prepare_sensor_messages(%State{} = state, percepts) do
+    {sm_goals, sm_regions} = sensor_proposals(state)
+    feature_percepts = feature_sm_percepts(percepts)
 
-    {routed, Map.new(routed, fn {lm_id, percepts} -> {lm_id, length(percepts)} end)}
+    {state, sm_percepts} =
+      State.filter_sm_percepts(state, feature_percepts, ordered_regions(state, sm_regions))
+
+    sensor_messages = %{
+      sm_percepts: sm_percepts,
+      sm_locations: location_messages(percepts),
+      sm_goals: sm_goals,
+      sm_regions: sm_regions
+    }
+
+    {state, sensor_messages}
   end
 
-  # Monty's `_combine_inputs`: only percepts that passed, and a hierarchy input
-  # only reaches a module that saw a sensor percept itself.
-  defp inputs_for(%{sensor_modules: sensor_ids, learning_modules: module_ids}, percepts, outputs) do
-    case passing(percepts, sensor_ids) do
-      [] -> []
-      sensor_percepts -> sensor_percepts ++ passing(outputs, module_ids)
+  defp feature_sm_percepts(percepts) do
+    for {id, %Message{pass_message: true, process_features_in_lm: true} = percept} <- percepts,
+        into: %{} do
+      {id, percept}
     end
   end
 
-  defp passing(source, ids) do
-    for id <- ids,
-        %Message{pass_message: true} = message <- [Map.get(source, id)],
-        do: message
+  defp location_messages(percepts) do
+    for {id, %Message{pass_message: true, location: location, sender_id: sender_id}} <- percepts,
+        location != nil,
+        into: %{} do
+      {id, %Location{location: location, sender_id: sender_id}}
+    end
   end
+
+  defp sensor_proposals(%State{model_id: model_id, sensor_modules: sensor_modules}) do
+    Enum.reduce(sensor_modules, {%{}, %{}}, fn sensor, {goals, regions} ->
+      server = Registry.via({:sensor_module, model_id, sensor.id})
+
+      {Map.put(goals, sensor.id, SensorModuleServer.propose_goals(server)),
+       Map.put(regions, sensor.id, SensorModuleServer.propose_region(server))}
+    end)
+  end
+
+  defp ordered_regions(%State{sensor_modules: sensor_modules}, regions) do
+    Enum.map(sensor_modules, &Map.fetch!(regions, &1.id))
+  end
+
+  defp route_inputs(%State{inputs: inputs}, sensor_messages, outputs) do
+    routed =
+      Map.new(inputs, fn {lm_id, input} ->
+        {lm_id, message_inputs(input, sensor_messages, outputs)}
+      end)
+
+    {routed, Map.new(routed, fn {lm_id, input} -> {lm_id, input_count(input)} end)}
+  end
+
+  defp message_inputs(
+         %{sensor_modules: sensor_ids, learning_modules: module_ids},
+         sensor_messages,
+         outputs
+       ) do
+    %{
+      sm_percepts: for(id <- sensor_ids, percept = Map.get(sensor_messages.sm_percepts, id), do: percept),
+      lm_percepts:
+        for(
+          id <- module_ids,
+          %Message{pass_message: true} = percept <- [Map.get(outputs, id)],
+          do: percept
+        ),
+      locations:
+        for(id <- sensor_ids, location = Map.get(sensor_messages.sm_locations, id), do: location)
+    }
+  end
+
+  defp input_count(%{sm_percepts: sm_percepts, lm_percepts: lm_percepts}),
+    do: length(sm_percepts) + length(lm_percepts)
 
   # Monty's `MontyForGraphMatching._step_learning_modules`, as a hand-off and an
   # epoch wait rather than a round of blocking calls.
@@ -665,16 +723,16 @@ defmodule Monty.Runtime.Step do
          ctx
        ) do
     servers =
-      Map.new(inputs, fn {lm_id, percepts} ->
+      Map.new(inputs, fn {lm_id, input} ->
         server = Registry.via({:learning_module, model_id, lm_id})
 
         :ok =
           LearningModuleServer.hand_off(
             server,
             state.step,
-            percepts,
+            input,
             ctx,
-            stepwise_target(percepts, labels)
+            stepwise_target(input, labels)
           )
 
         {lm_id, server}
@@ -697,14 +755,22 @@ defmodule Monty.Runtime.Step do
   # not know, a world that sent no map at all, and a percept that says nothing
   # about which object it came from are one answer there — `no_label` — and are
   # one answer here, which is also what a sensor without semantics reports.
-  defp stepwise_target([percept | _rest], labels) when is_map(labels) do
+  defp stepwise_target(%{sm_percepts: [percept | _rest]}, labels),
+    do: semantic_stepwise_target(percept, labels)
+
+  defp stepwise_target(%{sm_percepts: [], lm_percepts: [percept | _rest]}, labels),
+    do: semantic_stepwise_target(percept, labels)
+
+  defp stepwise_target(_input, _labels), do: "no_label"
+
+  defp semantic_stepwise_target(percept, labels) when is_map(labels) do
     case Map.fetch(labels, percept.semantic_id) do
       {:ok, label} -> label
       :error -> "no_label"
     end
   end
 
-  defp stepwise_target(_percepts, _no_map), do: "no_label"
+  defp semantic_stepwise_target(_percept, _no_map), do: "no_label"
 
   # A lagged round reads the epoch *before* this step, from the reports the step
   # was resumed with: the modules have already been handed this step's work, so
@@ -712,31 +778,26 @@ defmodule Monty.Runtime.Step do
   # would buy nothing. What a module would have been asked — its vote, its goals,
   # its region — travelled with its report for that reason.
   defp round_and_goals(%State{scheduling: :one_step_behind, step: step} = state, %{
-         reports: reports
+         reports: reports,
+         sensor_messages: sensor_messages
        }) do
     epoch = step - 1
 
     {deliver_epoch_us, vote_info} = timed(fn -> deliver_lagged_votes(state, epoch, reports) end)
 
-    learning_goals = Enum.map(reports, fn {_id, report} -> report.goals end)
-    learning_regions = Enum.map(reports, fn {_id, report} -> report.region end)
+    lm_goals =
+      for {id, report} <- reports, report.goals != [], into: %{}, do: {id, report.goals}
 
-    # Monty's order in each round: goals are learning modules then sensors,
-    # regions are sensors then learning modules (`propose_goals/1`,
-    # `propose_regions/1`), and reordering them here would be a difference
-    # nothing reads today and a later change would inherit. `Enum.concat/1` over
-    # the joined answers, as `propose_goals/1` has it: every module answers with
-    # a *list* of goals, and the motor system reads each element it is given as
-    # one.
-    goals = Enum.concat(learning_goals ++ sensor_goals(state))
-    regions = sensor_regions(state) ++ learning_regions
+    lm_regions = Map.new(reports, fn {id, report} -> {id, report.region} end)
 
-    {attention_us, {state, goals}} = timed(fn -> State.step_attention(state, goals, regions) end)
+    {attention_us, {state, goals}} =
+      timed(fn -> apply_attention_goals(state, sensor_messages, lm_goals, lm_regions) end)
 
     {state, vote_info, goals, %{deliver: deliver_epoch_us, attention: attention_us}}
   end
 
-  defp round_and_goals(%State{} = state, _pending), do: vote_and_pass_goals(state)
+  defp round_and_goals(%State{} = state, pending),
+    do: vote_and_pass_goals(state, pending.ctx, pending.sensor_messages)
 
   # What the round of the epoch before hands on: each module's top-down output,
   # routed into this step exactly as `gather_outputs/1` routes the one it reads.
@@ -744,60 +805,106 @@ defmodule Monty.Runtime.Step do
 
   # A finite vote deadline closes the round with the votes that arrived; the
   # default `:infinity` reproduces Monty's synchronous round.
-  defp vote_and_pass_goals(%State{lm_to_lm_vote: nil} = state) do
+  defp vote_and_pass_goals(%State{lm_to_lm_vote: nil} = state, ctx, sensor_messages) do
     zero = %{sent: 0, used: 0, deadline_hit?: false, timed_out: []}
 
-    {goals_us, goals} = timed(fn -> propose_goals(state) end)
-    {regions_us, regions} = timed(fn -> propose_regions(state) end)
+    {messages_us, messages} = timed(fn -> collect_messages(state, ctx) end)
 
     {attention_us, {state, goals}} =
-      timed(fn -> State.step_attention(state, goals, regions) end)
-
-    {state, zero, goals, %{goals: goals_us, regions: regions_us, attention: attention_us}}
-  end
-
-  defp vote_and_pass_goals(%State{model_id: model_id, lm_to_lm_vote: vote_matrix} = state) do
-    receivers = Map.keys(vote_matrix)
-
-    requests =
-      Enum.map(receivers, fn id ->
-        {id,
-         fn ->
-           LearningModuleServer.send_out_vote(Registry.via({:learning_module, model_id, id}))
-         end}
+      timed(fn ->
+        apply_attention_goals(
+          state,
+          sensor_messages,
+          lm_goals_map(messages),
+          lm_regions_map(messages)
+        )
       end)
 
-    {vote_us, %{replies: votes, timed_out: timed_out}} =
-      timed(fn -> Barrier.run(requests, state.vote_timeout) end)
+    {state, zero, goals,
+     %{goals: messages_us, regions: 0, attention: attention_us, vote: 0, combine: 0, deliver: 0}}
+  end
+
+  defp vote_and_pass_goals(%State{} = state, ctx, sensor_messages) do
+    {messages_us, messages} = timed(fn -> collect_messages(state, ctx) end)
+
+    {state, vote_info, delivery} = vote_round(state, messages)
+
+    {attention_us, {state, goals}} =
+      timed(fn ->
+        apply_attention_goals(
+          state,
+          sensor_messages,
+          lm_goals_map(messages),
+          lm_regions_map(messages)
+        )
+      end)
+
+    {state, vote_info, goals,
+     Map.merge(
+       %{vote: messages_us, combine: 0, deliver: 0, goals: 0, regions: 0, attention: attention_us},
+       delivery
+     )}
+  end
+
+  defp collect_messages(%State{model_id: model_id, learning_modules: modules}, ctx) do
+    Map.new(modules, fn %{id: id} ->
+      {id, LearningModuleServer.messages(Registry.via({:learning_module, model_id, id}), ctx)}
+    end)
+  end
+
+  defp vote_round(%State{step_type: step_type} = state, _messages) when step_type != :matching do
+    {state, %{sent: 0, used: 0, deadline_hit?: false, timed_out: []}, %{}}
+  end
+
+  defp vote_round(%State{lm_to_lm_vote: vote_matrix} = state, messages) do
+    votes = Map.new(messages, fn {id, message} -> {id, message.votes} end)
 
     vote_info = %{
-      sent: length(receivers),
+      sent: map_size(vote_matrix),
       used: map_size(votes),
-      deadline_hit?: timed_out != [],
-      timed_out: timed_out
+      deadline_hit?: false,
+      timed_out: []
     }
 
     {combine_us, combined} = timed(fn -> state.combine_votes.(votes, state) end)
     {deliver_us, delivery} = timed(fn -> deliver_votes(state, combined) end)
+    {state, vote_info, Map.merge(%{combine: combine_us, deliver: deliver_us}, delivery)}
+  end
 
-    {goals_us, goals} = timed(fn -> propose_goals(state) end)
-    {regions_us, regions} = timed(fn -> propose_regions(state) end)
+  defp lm_goals_map(messages) do
+    for {id, message} <- messages, message.goals != [], into: %{}, do: {id, message.goals}
+  end
 
-    {attention_us, {state, goals}} =
-      timed(fn -> State.step_attention(state, goals, regions) end)
+  defp lm_regions_map(messages) do
+    Map.new(messages, fn {id, message} -> {id, message.region} end)
+  end
 
-    {state, vote_info, goals,
-     Map.merge(
-       %{
-         vote: vote_us,
-         combine: combine_us,
-         deliver: deliver_us,
-         goals: goals_us,
-         regions: regions_us,
-         attention: attention_us
-       },
-       delivery
-     )}
+  defp apply_attention_goals(state, sensor_messages, lm_goals, lm_regions) do
+    regions =
+      ordered_regions(state, sensor_messages.sm_regions) ++
+        ordered_lm_regions(state, lm_regions)
+
+    {state, filtered} =
+      State.filter_goals(state, sensor_messages.sm_goals, lm_goals, regions)
+
+    goals =
+      ordered_goal_values(filtered.sm_goals, state.sensor_modules) ++
+        ordered_goal_values(filtered.lm_goals, state.learning_modules)
+
+    {state, goals}
+  end
+
+  defp ordered_lm_regions(%State{learning_modules: modules}, regions) do
+    Enum.flat_map(modules, fn %{id: id} ->
+      case Map.fetch(regions, id) do
+        {:ok, region} -> [region]
+        :error -> []
+      end
+    end)
+  end
+
+  defp ordered_goal_values(goals, modules) do
+    Enum.flat_map(modules, fn %{id: id} -> Map.get(goals, id, []) end)
   end
 
   # Nothing precedes epoch 0, so the step that begins an episode integrates
@@ -820,6 +927,10 @@ defmodule Monty.Runtime.Step do
   # is why there is no `update_stats_after_vote` round here.
   defp deliver_lagged_votes(%State{lm_to_lm_vote: nil}, _epoch, _reports),
     do: %{sent: 0, used: 0, deadline_hit?: false, timed_out: []}
+
+  defp deliver_lagged_votes(%State{step_type: step_type}, _epoch, _reports)
+       when step_type != :matching,
+       do: %{sent: 0, used: 0, deadline_hit?: false, timed_out: []}
 
   defp deliver_lagged_votes(%State{lm_to_lm_vote: vote_matrix} = state, epoch, reports) do
     votes =
@@ -864,33 +975,6 @@ defmodule Monty.Runtime.Step do
     {settle_us, _settled} = timed(fn -> Barrier.run(settle, state.call_timeout) end)
 
     %{receive: receive_us, settle: settle_us}
-  end
-
-  defp propose_goals(%State{model_id: model_id} = state) do
-    learning = Enum.map(learning_servers(state, model_id), &LearningModuleServer.propose_goals/1)
-    Enum.concat(learning ++ sensor_goals(state))
-  end
-
-  # The sensors are not lagged: they are asked per step in every mode, because
-  # their goals are a read of what they just measured and they answer without a
-  # queue behind them.
-  defp sensor_goals(%State{model_id: model_id} = state) do
-    Enum.map(sensor_servers(state, model_id), &SensorModuleServer.propose_goals/1)
-  end
-
-  defp sensor_regions(%State{model_id: model_id} = state) do
-    Enum.map(sensor_servers(state, model_id), &SensorModuleServer.propose_region/1)
-  end
-
-  defp propose_regions(%State{model_id: model_id} = state) do
-    learning = Enum.map(learning_servers(state, model_id), &LearningModuleServer.propose_region/1)
-
-    # Sensors first, then learning modules — Monty's `_pass_goals` order, which
-    # is the other way round from its goals. Nothing reads the order today
-    # (attention pools every weight about a voxel with `min`/`max`, and groups by
-    # voxel before answering), but a difference that nothing reads is still a
-    # difference a later change would inherit.
-    sensor_regions(state) ++ learning
   end
 
   defp step_motor_system(
@@ -1341,14 +1425,6 @@ defmodule Monty.Runtime.Step do
   @spec put_semantic_id_to_label(State.t(), keyword()) :: State.t()
   def put_semantic_id_to_label(%State{} = state, opts),
     do: %{state | semantic_id_to_label: Keyword.get(opts, :semantic_id_to_label, %{})}
-
-  defp learning_servers(%State{model_id: model_id} = state, model_id) do
-    Enum.map(state.learning_modules, &Registry.via({:learning_module, model_id, &1.id}))
-  end
-
-  defp sensor_servers(%State{model_id: model_id} = state, model_id) do
-    Enum.map(state.sensor_modules, &Registry.via({:sensor_module, model_id, &1.id}))
-  end
 
   defp observation_for(observations, sensor_module) do
     observations

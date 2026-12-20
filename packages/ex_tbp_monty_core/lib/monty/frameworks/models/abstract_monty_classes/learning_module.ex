@@ -15,6 +15,7 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
   """
 
   alias Monty.Cmp.{AttentionRegion, Goal, Message}
+  alias Monty.Frameworks.Models.AbstractMontyClasses.LearningModuleMessages
 
   @type state :: term()
   @type percepts :: [Message.t()]
@@ -26,6 +27,23 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
 
   @doc "A step in which the module explores without matching."
   @callback exploratory_step(percepts(), ctx(), state) :: {:ok, state}
+
+  @doc "Integrates the locations a step brought into the module's hypotheses."
+  @callback path_integrate([Monty.Cmp.Location.t()], state) :: state
+
+  @doc "One message round into the module, in Monty's cortical messaging flow."
+  @callback receive(
+              ctx(),
+              percepts() | nil,
+              percepts(),
+              percepts(),
+              term(),
+              state,
+              boolean()
+            ) :: {:ok, state} | {:error, term()}
+
+  @doc "What this module sends in one message round."
+  @callback send(ctx(), state) :: {LearningModuleMessages.t(), state}
 
   @doc "What this module believes, for other modules to weigh."
   @callback send_out_vote(state) :: {vote(), state}
@@ -217,7 +235,12 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
   """
   @callback fixme_update_ground_truth(state) :: state
 
-  @optional_callbacks propose_goals: 1, propose_region: 1, get_output: 1
+  @optional_callbacks propose_goals: 1,
+                    propose_region: 1,
+                    get_output: 1,
+                    path_integrate: 2,
+                    receive: 7,
+                    send: 2
 
   @doc """
   Defaults for the parts not every learning module has: no goals, no region,
@@ -225,6 +248,8 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
   """
   defmacro __using__(_opts) do
     quote do
+      import Kernel, except: [send: 2]
+
       @behaviour Monty.Frameworks.Models.AbstractMontyClasses.LearningModule
 
       @impl Monty.Frameworks.Models.AbstractMontyClasses.LearningModule
@@ -251,6 +276,44 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
       @impl Monty.Frameworks.Models.AbstractMontyClasses.LearningModule
       def graph_memory(_state), do: :none
 
+      @impl Monty.Frameworks.Models.AbstractMontyClasses.LearningModule
+      def path_integrate(_messages, state), do: state
+
+      @impl Monty.Frameworks.Models.AbstractMontyClasses.LearningModule
+      def receive(ctx, sm_percepts, lm_percepts, _lm_contexts, _lm_votes, state, compute?) do
+        if sm_percepts != nil and Monty.Runtime.location_only_step?(sm_percepts) do
+          {:ok, add_lm_processing_to_buffer_stats(state, false)}
+        else
+          percepts = if sm_percepts != nil, do: sm_percepts ++ lm_percepts, else: lm_percepts
+
+          with {:ok, state} <-
+                 if(compute?,
+                   do: matching_step(percepts, ctx, state),
+                   else: exploratory_step(percepts, ctx, state)
+                 ) do
+            {:ok, add_lm_processing_to_buffer_stats(state, true)}
+          end
+        end
+      end
+
+      @impl Monty.Frameworks.Models.AbstractMontyClasses.LearningModule
+      def send(_ctx, state) do
+        {percept, state} = get_output(state)
+        {votes, state} = send_out_vote(state)
+        {goals, state} = propose_goals(state)
+        {region, state} = propose_region(state)
+
+        messages = %Monty.Frameworks.Models.AbstractMontyClasses.LearningModuleMessages{
+          contexts: %{},
+          percept: percept,
+          votes: votes,
+          goals: goals,
+          region: region
+        }
+
+        {messages, state}
+      end
+
       defoverridable propose_goals: 1,
                      propose_region: 1,
                      get_output: 1,
@@ -258,7 +321,10 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
                      clear_buffers: 1,
                      clear_conclusion: 1,
                      set_primary_target: 2,
-                     graph_memory: 1
+                     graph_memory: 1,
+                     path_integrate: 2,
+                     receive: 7,
+                     send: 2
     end
   end
 end

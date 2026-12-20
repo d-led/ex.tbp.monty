@@ -51,7 +51,8 @@ defmodule Monty.Frameworks.Models.FeatureLocationMatching.FeatureGraphLM do
 
   use Monty.Frameworks.Models.AbstractMontyClasses.LearningModule
 
-  alias Monty.Cmp.Message
+  alias Monty.Cmp.{AttentionRegion, Message}
+  alias Monty.Frameworks.Models.AbstractMontyClasses.LearningModuleMessages
   alias Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer
   alias Monty.Frameworks.Models.FeatureLocationMatching.FeatureGraphMemory
   alias Monty.Frameworks.Models.GraphMatching.GraphLM
@@ -419,6 +420,96 @@ defmodule Monty.Frameworks.Models.FeatureLocationMatching.FeatureGraphLM do
     with {:ok, stepped} <- GraphLM.exploratory_step(percepts, ctx, lm.graph_lm) do
       {:ok, %{lm | graph_lm: stepped}}
     end
+  end
+
+  @doc "Monty's `path_integrate`: a feature module integrates no path here."
+  @impl true
+  @spec path_integrate([Monty.Cmp.Location.t()], t()) :: t()
+  def path_integrate(_messages, %__MODULE__{} = lm), do: lm
+
+  @doc "Monty's `receive`: one message round into this learning module."
+  @spec receive(
+          Monty.Context.t(),
+          [Message.t()] | nil,
+          [Message.t()],
+          [Message.t()],
+          term(),
+          t()
+        ) :: {:ok, t()} | {:error, term()}
+  def receive(ctx, sm_percepts, lm_percepts, lm_contexts, lm_votes, %__MODULE__{} = lm),
+    do: receive(ctx, sm_percepts, lm_percepts, lm_contexts, lm_votes, lm, true)
+
+  @impl true
+  @spec receive(
+          Monty.Context.t(),
+          [Message.t()] | nil,
+          [Message.t()],
+          [Message.t()],
+          term(),
+          t(),
+          boolean()
+        ) :: {:ok, t()} | {:error, term()}
+  def receive(ctx, sm_percepts, lm_percepts, _lm_contexts, _lm_votes, %__MODULE__{} = lm, compute?) do
+    if sm_percepts != nil and Monty.Runtime.location_only_step?(sm_percepts) do
+      {:ok, add_lm_processing_to_buffer_stats(lm, false)}
+    else
+      percepts = if sm_percepts != nil, do: sm_percepts ++ lm_percepts, else: lm_percepts
+      first_movement_detected? = GraphLM.agent_moved_since_reset?(lm.graph_lm)
+      feature_percepts = Enum.filter(percepts, & &1.process_features_in_lm)
+
+      case GraphLM.add_displacements(lm.graph_lm, percepts) do
+        {:error, _reason} ->
+          {:ok, lm}
+
+        {:ok, displaced} ->
+          lm = %{lm | graph_lm: GraphLM.buffer_percepts(displaced, lm.graph_lm)}
+
+          lm =
+            if compute? do
+              lm
+              |> compute_possible_matches(ctx, feature_percepts, first_movement_detected?)
+              |> conclude_if_nothing_left()
+              |> step_the_goal_generator(ctx, feature_percepts)
+            else
+              lm
+            end
+
+          {:ok, add_lm_processing_to_buffer_stats(lm, true)}
+      end
+    end
+  end
+
+  @doc "Monty's `send`: what this module sends in one message round."
+  @impl true
+  @spec send(Monty.Context.t(), t()) :: {LearningModuleMessages.t(), t()}
+  def send(_ctx, %__MODULE__{} = lm) do
+    {percept, lm} = get_output(lm)
+    {votes, lm} = send_out_vote(lm)
+
+    goals =
+      if FeatureAtLocationBuffer.get_last_obs_processed(lm.graph_lm.buffer) and
+           lm.graph_lm.gsg != nil do
+        lm.graph_lm.gsg.__struct__.output_goals(lm.graph_lm.gsg)
+      else
+        []
+      end
+
+    region =
+      if goals == [] do
+        AttentionRegion.empty()
+      else
+        AttentionRegion.uniform(Enum.map(goals, & &1.location), AttentionRegion.max_weight())
+      end
+
+    messages = %LearningModuleMessages{
+      contexts: %{},
+      percept: percept,
+      votes: votes,
+      goals: goals,
+      region: region
+    }
+
+    {messages, lm}
   end
 
   defp conclude_if_nothing_left(lm) do

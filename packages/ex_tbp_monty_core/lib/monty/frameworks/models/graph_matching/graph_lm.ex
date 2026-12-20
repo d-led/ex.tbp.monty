@@ -40,6 +40,7 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLM do
 
   alias Monty.Cmp
   alias Monty.Cmp.{AttentionRegion, Message}
+  alias Monty.Frameworks.Models.AbstractMontyClasses.LearningModuleMessages
   alias Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer
   alias Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator
   alias Monty.Frameworks.Models.GraphMatching.GraphMemory
@@ -398,6 +399,146 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLM do
         {:error, _reason} -> {:ok, lm}
       end
     end
+  end
+
+  @doc "Monty's `path_integrate`: a graph module has no path to integrate here."
+  @impl true
+  @spec path_integrate(term(), t()) :: t()
+  def path_integrate(_messages, %__MODULE__{} = lm), do: lm
+
+  @doc """
+  Monty's `receive`: one message round into this learning module.
+
+  A location-only sensor step records that nothing was processed; any other
+  step buffers the percepts, optionally matches them, steps the goal generator
+  and records the step's statistics. `compute_possible_matches` is what makes
+  the matching round different from an exploratory one in Monty's new flow.
+  """
+  @spec receive(
+          Monty.Context.t(),
+          [Message.t()] | nil,
+          [Message.t()],
+          [Message.t()],
+          term(),
+          t()
+        ) :: {:ok, t()} | {:error, term()}
+  def receive(ctx, sm_percepts, lm_percepts, lm_contexts, lm_votes, %__MODULE__{} = lm),
+    do: receive(ctx, sm_percepts, lm_percepts, lm_contexts, lm_votes, lm, true)
+
+  @impl true
+  @spec receive(
+          Monty.Context.t(),
+          [Message.t()] | nil,
+          [Message.t()],
+          [Message.t()],
+          term(),
+          t(),
+          boolean()
+        ) :: {:ok, t()} | {:error, term()}
+  def receive(ctx, sm_percepts, lm_percepts, lm_contexts, lm_votes, lm, compute?) do
+    receive_with_narrow(
+      ctx,
+      sm_percepts,
+      lm_percepts,
+      lm_contexts,
+      lm_votes,
+      lm,
+      compute?,
+      &compute_possible_matches/4
+    )
+  end
+
+  @doc false
+  @spec receive_with_narrow(
+          Monty.Context.t(),
+          [Message.t()] | nil,
+          [Message.t()],
+          [Message.t()],
+          term(),
+          t(),
+          boolean(),
+          (t(), Monty.Context.t(), [Message.t()], boolean() -> {:ok, t()} | {:error, term()})
+        ) :: {:ok, t()} | {:error, term()}
+  def receive_with_narrow(
+        ctx,
+        sm_percepts,
+        lm_percepts,
+        _lm_contexts,
+        _lm_votes,
+        %__MODULE__{} = lm,
+        compute?,
+        narrow
+      ) do
+    if sm_percepts != nil and Monty.Runtime.location_only_step?(sm_percepts) do
+      {:ok, add_lm_processing_to_buffer_stats(lm, false)}
+    else
+      percepts = if sm_percepts != nil, do: sm_percepts ++ lm_percepts, else: lm_percepts
+      first_movement_detected? = agent_moved_since_reset?(lm)
+
+      case add_displacements(lm, percepts) do
+        {:error, _reason} ->
+          {:ok, lm}
+
+        {:ok, displaced} ->
+          lm = buffer_percepts(displaced, lm)
+
+          if compute? do
+            feature_percepts = Enum.filter(percepts, & &1.process_features_in_lm)
+            log_not_moved(lm, first_movement_detected?)
+
+            with {:ok, lm} <-
+                   narrow_and_conclude(
+                     lm,
+                     ctx,
+                     narrow,
+                     feature_percepts,
+                     first_movement_detected?
+                   ) do
+              {:ok, add_lm_processing_to_buffer_stats(lm, true)}
+            end
+          else
+            {:ok, add_lm_processing_to_buffer_stats(lm, true)}
+          end
+      end
+    end
+  end
+
+  @doc """
+  Monty's `send`: what this module sends in one message round.
+
+  The percept is the module's top-down output, the votes are the objects it
+  rules out, the goals are what its goal generator asks for, and the region is
+  the area those goals cover.
+  """
+  @impl true
+  @spec send(Monty.Context.t(), t()) :: {LearningModuleMessages.t(), t()}
+  def send(_ctx, %__MODULE__{} = lm) do
+    {percept, lm} = get_output(lm)
+    {votes, lm} = send_out_vote(lm)
+
+    goals =
+      if FeatureAtLocationBuffer.get_last_obs_processed(lm.buffer) and lm.gsg != nil do
+        lm.gsg.__struct__.output_goals(lm.gsg)
+      else
+        []
+      end
+
+    region =
+      if goals == [] do
+        AttentionRegion.empty()
+      else
+        AttentionRegion.uniform(Enum.map(goals, & &1.location), AttentionRegion.max_weight())
+      end
+
+    messages = %LearningModuleMessages{
+      contexts: %{},
+      percept: percept,
+      votes: votes,
+      goals: goals,
+      region: region
+    }
+
+    {messages, lm}
   end
 
   @doc """

@@ -137,8 +137,8 @@ defmodule Monty.Runtime.EpisodeTest do
 
     # Monty counts a step towards `max_eval_steps` only if a module processed it
     # (`_check_if_any_lms_updated`). A sensor that moved over the object without
-    # looking — the location changed, the features did not — hands the module a
-    # percept and no features, and such a step is not one of them.
+    # looking — the location changed, the features did not — integrates the
+    # location but delivers no percept, and such a step is not one of them.
     test "a step that only carried a location is not one of the policy's matching steps" do
       {:ok, policy} =
         ObjectRecognition.new(max_train_steps: 1000, max_eval_steps: 2, max_total_steps: 4)
@@ -152,7 +152,7 @@ defmodule Monty.Runtime.EpisodeTest do
       # sensor only moved: the ceiling ends that episode instead, although every
       # step reached the module.
       assert looking.steps == 2
-      assert Enum.all?(moving.infos, &(&1.inputs == %{lm_0: 1}))
+      assert Enum.all?(moving.infos, &(&1.inputs == %{lm_0: 0}))
       assert moving.steps == 4
       assert moving.timed_out?
     end

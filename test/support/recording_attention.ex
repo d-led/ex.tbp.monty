@@ -30,9 +30,9 @@ defmodule Monty.Test.RecordingAttention do
   def filter_goals(%__MODULE__{} = system, sm_goals, lm_goals, regions) do
     goals = goals(sm_goals) ++ goals(lm_goals)
     send(system.notify, {:attention, goals, regions})
-    kept = keep(system.keep, goals)
+    {kept_sm, kept_lm} = keep_groups(system.keep, sm_goals, lm_goals)
 
-    filtered = %FilteredGoals{sm_goals: %{}, lm_goals: %{"goals" => kept}}
+    filtered = %FilteredGoals{sm_goals: kept_sm, lm_goals: kept_lm}
     {%{system | steps: system.steps + 1}, filtered}
   end
 
@@ -48,7 +48,18 @@ defmodule Monty.Test.RecordingAttention do
   defp goals(goals_by_sender),
     do: goals_by_sender |> Map.values() |> Enum.flat_map(&Enum.to_list/1)
 
-  defp keep(_what, []), do: []
-  defp keep(:first, [goal | _rest]), do: [goal]
-  defp keep(:all, goals), do: goals
+  defp keep_groups(:all, sm_goals, lm_goals), do: {sm_goals, lm_goals}
+
+  defp keep_groups(:first, sm_goals, lm_goals) do
+    case Enum.find(sm_goals, fn {_id, goals} -> goals != [] end) do
+      {id, [goal | _rest]} ->
+        {%{id => [goal]}, %{}}
+
+      nil ->
+        case Enum.find(lm_goals, fn {_id, goals} -> goals != [] end) do
+          {id, [goal | _rest]} -> {%{}, %{id => [goal]}}
+          nil -> {%{}, %{}}
+        end
+    end
+  end
 end
