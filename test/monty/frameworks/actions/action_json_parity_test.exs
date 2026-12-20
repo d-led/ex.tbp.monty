@@ -56,7 +56,9 @@ defmodule Monty.Frameworks.Actions.ActionJSONParityTest do
     %{"cases" => cases} = @fixture |> File.read!() |> Jason.decode!()
 
     for %{"action" => name, "fields" => fields, "expected" => expected} <- cases do
-      action = struct(Map.fetch!(@modules, name), fields(fields))
+      module = Map.fetch!(@modules, name)
+      {:module, ^module} = Code.ensure_loaded(module)
+      action = struct(module, fields(fields))
       assert_close(ActionJSONEncoder.encode(action), expected, name)
     end
   end
