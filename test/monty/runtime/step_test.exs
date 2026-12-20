@@ -617,10 +617,12 @@ defmodule Monty.Runtime.StepTest do
         )
 
       assert {:ok, _, info} = step(model_id)
-      assert info.step_type == :exploratory
+      assert info.step_type == :matching
       refute info.done?
+      assert Model.state(model_id).step_type == :exploratory
 
-      assert {:ok, _, _} = step(model_id)
+      assert {:ok, _, next} = step(model_id)
+      assert next.step_type == :exploratory
       assert_receive {:exploratory_step, :lm_0, _percepts, :exploratory}
     end
 
@@ -640,7 +642,8 @@ defmodule Monty.Runtime.StepTest do
       assert {:ok, _, info} = step(model_id)
 
       assert info.terminal_states == %{lm_0: :no_match}
-      assert info.step_type == :exploratory
+      assert info.step_type == :matching
+      assert Model.state(model_id).step_type == :exploratory
       refute_received {:update_terminal_condition, :lm_0}
     end
 

@@ -472,6 +472,11 @@ defmodule Monty.Runtime.Step do
         )
       end)
 
+    # The report describes the step that just ran. A step that concludes can
+    # switch the model to exploring as it ends; `info.step_type` is still the
+    # type the step itself ran under, which is the one the experiment's
+    # counters and Monty's log count it in.
+    step_type = state.step_type
     {state, processed?} = advance(state)
     state = %{state | last_processed?: processed?}
 
@@ -495,7 +500,7 @@ defmodule Monty.Runtime.Step do
       goals: length(goals),
       actions: actions,
       sensor_timeouts: pending.sensor_timeouts,
-      step_type: state.step_type,
+      step_type: step_type,
       terminal_states: state.terminal_states,
       still_believing: state.still_believing,
       done?: state.done?,
