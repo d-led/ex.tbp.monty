@@ -2453,7 +2453,10 @@ What closed it is the representation, not the keeping: a frame is now kept as
 `term_to_binary(observation, minor_version: 2)` — 64 KB for a frame whose term is
 450 KB of heap — and decoded in `Snapshot.state_dict/2`, so a logger reads exactly
 the map the world produced. The same episode then runs to its 4000-step budget
-instead of dying at 870, at ~120 µs a step for the encoding.
+instead of dying at 870, at ~120 µs a step for the encoding. The patch sensor's
+`SnapshotTelemetry` keeps its raw observations the same way and decodes them in
+`state_dict/1`, so a detailed run holds both sensors' frames as binaries rather
+than as terms.
 
 That run then failed a different way, which is where the work is now: the
 learning module refused to start an object at all —
