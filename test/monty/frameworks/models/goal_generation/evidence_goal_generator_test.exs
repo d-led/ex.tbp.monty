@@ -250,6 +250,29 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGeneratorTest do
       assert Enum.any?(outcomes, &(not &1)), "expected the coin to look elsewhere at least once"
     end
 
+    test "each module draws its own coin stream, deterministically" do
+      lm = fn module_id ->
+        mug_and_cup()
+        |> learning_module(learning_module_id: module_id)
+        |> with_hypotheses(%{"mug" => [10.0, 9.0], "cup" => [9.1]})
+      end
+
+      draws = fn module_id ->
+        generator =
+          generator(lm.(module_id),
+            min_post_goal_success_steps: 0,
+            elapsed_steps_factor: 1000
+          )
+
+        for seed <- 1..20, do: decide(generator, buffer(1), seed) |> elem(0)
+      end
+
+      first = draws.("LM_A")
+
+      assert draws.("LM_A") == first
+      refute draws.("LM_B") == first
+    end
+
     test "jumps when the top two objects swap places" do
       previous = [mlh("cup", Rotation.identity()), mlh("mug", Rotation.identity())]
 

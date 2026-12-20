@@ -825,11 +825,13 @@ draws to different features and — because `rk_gauss` keeps one spare value —
 changes which `random_sample` calls interleave with it. Carrying the YAML's key
 order into the composed config is the work that would close it.
 
-No site now derives a per-module stream. `AddNoiseToRawDepthImage` draws NumPy's
-`normal(0, sigma, depth.shape)` from the episode's `Monty.Random.Stream`,
-row-major, and the sensor transform pipeline passes that same stream to its
-transforms. The run seeds the stream before positioning, so the world's
-positioning transforms and the model's first step spend one sequence.
+`AddNoiseToRawDepthImage` draws NumPy's `normal(0, sigma, depth.shape)` from the
+episode's `Monty.Random.Stream`, row-major, and the sensor transform pipeline
+passes that same stream to its transforms. The run seeds the stream before
+positioning, so the world's positioning transforms and the model's first step
+spend one sequence. The one per-module stream is the goal generator's coin flip
+(§2.45), seeded from the episode seed and the module's name so parallel modules
+draw deterministically.
 
 ## 2.2 `motor_only_step` travels in the result
 

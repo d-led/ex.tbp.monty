@@ -210,13 +210,15 @@ Saying this plainly matters more than the table above:
   [`scripts/probe_world_episodes.exs`](../scripts/probe_world_episodes.exs), below — and
   there every episode so far ends on the object Monty names, in a number of
   steps that is Monty's only up to the random-stream difference below.
-- **The path of a run, past its first steps.** The model's draws are Monty's now
-  (§2.1 of `monty-differences.md`), and the first action of an episode is Monty's to the
-  last digit. No draw site keeps a stream of its own now: `AddNoiseToRawDepthImage`
-  and the sensor transform pipeline use the episode's stream too. The recorded
-  ten-episode evaluation reaches Monty's conclusion on every episode and on
-  Monty's step, and an episode's path can still differ where goal selection
-  decides differently from the same numbers.
+- **The path of a run, past its first steps.** The sensor and motor draws are
+  Monty's now (§2.1 of `monty-differences.md`), and the first action of an episode is
+  Monty's to the last digit. One documented draw does not share the episode's stream:
+  the goal generator's coin flip is its own stream, seeded from the episode seed and
+  the module's name so parallel modules stay deterministic (§2.45 of
+  `monty-differences.md`). `AddNoiseToRawDepthImage` and the sensor transform pipeline
+  use the episode's stream. The recorded ten-episode evaluation reaches Monty's
+  conclusion on every episode and on Monty's step, and an episode's path can still
+  differ where goal selection decides differently from the same numbers.
 - **The simulator peer in CI.** Habitat and MuJoCo need Monty's pinned conda
   environment, so the peer that drives Monty's own environments runs here as a
   probe and not as a test: no CI job has that interpreter.
@@ -460,11 +462,13 @@ seeds it, `random_sample` and `normal` as NumPy computes them — including the
 spare draw `normal` keeps in its state — and it is held to NumPy's own numbers
 for three seeds rather than to its statistics. `Monty.Random.Stream` is the one
 stream an episode draws from: a process per model, reseeded when the episode's
-seed changes, drawn by whatever is stepped next. The salience module's dither and
-the goal generator's coin flip — the two things that draw in this config — take
-their numbers from it, in Monty's order, because the coordinator now steps its
+seed changes, drawn by whatever is stepped next. The salience module's dither
+takes its numbers from it, in Monty's order, because the coordinator now steps its
 sensor modules one at a time instead of in a barrier: a barrier would decide which
-module drew first by which call arrived first.
+module drew first by which call arrived first. The goal generator's coin flip is
+the documented exception: it draws from a stream keyed by the episode seed and the
+module's name, because learning modules step in parallel (§2.45 of
+`monty-differences.md`).
 
 The first action says the stream is right. Monty asks the world for
 `turn_left 16.782644145270698°` + `look_up 20.802956601860625°`; so does the port,
@@ -489,8 +493,8 @@ stands after each step (`get_state()[2]` on Monty's side,
 records NumPy's draws and generator state after each operation Monty's consumers
 make — position in the key, and the spare normal an odd count leaves — and
 `Monty.Random.NumpyTest` replays it one operation at a time. Every draw site now
-uses the episode's NumPy stream (`docs/monty-differences.md` §2.1). For the first
-episode the two rows are:
+uses the episode's NumPy stream except the goal generator's own coin stream
+(`docs/monty-differences.md` §2.45). For the first episode the two rows are:
 
 | step               | 1   | 2   | 3   | 4   | 5   | 6   | 7   | 8   |
 | ------------------ | --- | --- | --- | --- | --- | --- | --- | --- |
