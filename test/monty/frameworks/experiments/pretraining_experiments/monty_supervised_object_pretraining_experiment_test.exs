@@ -27,6 +27,10 @@ defmodule Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObj
                  else: "the YCB meshes (#{@ycb}) are not on this machine"
                )
 
+  alias Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisible
+
+  alias Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult
+
   alias Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObjectPretrainingExperiment,
     as: Pretraining
 
@@ -42,7 +46,9 @@ defmodule Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObj
   # nothing at either end that the class has to do.
   defp callbacks do
     %{
-      pre_episode: fn state, _index, _object, _callbacks -> {:ok, state} end,
+      pre_episode: fn state, _index, _object, _callbacks ->
+        {%PreEpisodeResult{proceed: true}, state}
+      end,
       ground_truth: &Run.set_ground_truth/1,
       post_episode: fn state, _outcome, _infos -> state end
     }
@@ -76,7 +82,8 @@ defmodule Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObj
   test "an episode whose modules are all supervised explores instead of matching" do
     run = start()
 
-    {:ok, state} = Pretraining.pre_episode(%{run: run}, 0, "mug", callbacks())
+    {%PreEpisodeResult{proceed: true}, state} =
+      Pretraining.pre_episode(%{run: run}, 0, "mug", callbacks())
 
     assert Model.state(state.run.model_id).step_type == :exploratory
   end
@@ -96,6 +103,51 @@ defmodule Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObj
     assert stats["detected_location_rel_body"] == [0.0, 1.5, 0.0]
   end
 
+  describe "skip_on_object_not_visible" do
+    defp not_visible_callbacks(flag) do
+      %{
+        pre_episode: fn _state, _index, _object, _callbacks -> raise ObjectNotVisible end,
+        ground_truth: &Run.set_ground_truth/1,
+        post_episode: fn state, _outcome, _infos -> state end,
+        skip_on_object_not_visible: flag
+      }
+    end
+
+    test "a training pose whose target cannot be shown is skipped when configured" do
+      state = %{mode: :train}
+
+      assert {%PreEpisodeResult{proceed: false}, ^state} =
+               Pretraining.pre_episode(state, 0, "mug", not_visible_callbacks(true))
+    end
+
+    test "a positioned-but-not-visible training pose is also skipped" do
+      callbacks =
+        not_visible_callbacks(true)
+        |> Map.put(:pre_episode, fn _state, _index, _object, _callbacks ->
+          {:error, {:target_not_visible, "mug"}}
+        end)
+
+      state = %{mode: :train}
+
+      assert {%PreEpisodeResult{proceed: false}, ^state} =
+               Pretraining.pre_episode(state, 0, "mug", callbacks)
+    end
+
+    test "an evaluation pose is never skipped" do
+      state = %{mode: :eval}
+
+      assert {:error, %ObjectNotVisible{}} =
+               Pretraining.pre_episode(state, 0, "mug", not_visible_callbacks(true))
+    end
+
+    test "a training pose is an error when skipping is not configured" do
+      state = %{mode: :train}
+
+      assert {:error, %ObjectNotVisible{}} =
+               Pretraining.pre_episode(state, 0, "mug", not_visible_callbacks(false))
+    end
+  end
+
   test "an episode that crashed is told nothing, so a dead model cannot fail it twice" do
     # A crash took the model with it. Asking it for the answer would replace the
     # reason the run ended with "a process the run was waiting on exited".
@@ -109,7 +161,9 @@ defmodule Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObj
 
   test "the episode's answer becomes a graph named after the object" do
     run = start()
-    {:ok, state} = Pretraining.pre_episode(%{run: run}, 0, "mug", callbacks())
+
+    {%PreEpisodeResult{proceed: true}, state} =
+      Pretraining.pre_episode(%{run: run}, 0, "mug", callbacks())
 
     run = step_through(state.run, 3)
     state = Pretraining.post_episode(%{run: run}, :finished, [], callbacks())

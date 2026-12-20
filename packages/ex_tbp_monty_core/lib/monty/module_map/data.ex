@@ -1185,7 +1185,8 @@ defmodule Monty.ModuleMap.Data do
       package: "monty",
       classes: [
         %{
-          status: :planned,
+          status: :implemented,
+          file: "lib/monty/frameworks/experiments/monty_experiment/pre_episode_result.ex",
           elixir: "Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult",
           python: "PreEpisodeResult"
         },

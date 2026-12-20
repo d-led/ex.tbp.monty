@@ -22,6 +22,7 @@ defmodule Monty.Frameworks.Experiments.ObjectRecognitionExperiments.MontyObjectR
   """
 
   alias Monty.Frameworks.Experiments.MontyExperiment
+  alias Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult
 
   @doc """
   Monty's `run_epoch`, with this class's `pre_episode/4` for every episode.
@@ -60,10 +61,16 @@ defmodule Monty.Frameworks.Experiments.ObjectRecognitionExperiments.MontyObjectR
           String.t() | nil,
           MontyExperiment.callbacks(term(), term())
         ) ::
-          {:ok, term()} | {:error, term()}
+          {PreEpisodeResult.t(), term()} | {:error, term()}
   def pre_episode(state, index, object, callbacks) do
-    with {:ok, state} <- MontyExperiment.pre_episode(state, index, object, callbacks) do
-      ground_truth(state, callbacks)
+    case MontyExperiment.pre_episode(state, index, object, callbacks) do
+      {%PreEpisodeResult{} = result, state} ->
+        with {:ok, state} <- ground_truth(state, callbacks) do
+          {result, state}
+        end
+
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 

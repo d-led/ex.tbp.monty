@@ -47,10 +47,14 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
   given a `:stopped?` test, and a step that reported a failure ends the epoch with
   `{:crashed, step, reason}` instead of throwing.
 
-  Monty's `run_episode` may also skip a training episode whose target is not
-  visible (`skip_on_object_not_visible`); there is no training loop here, so a
+  Monty's `try_run_episode` may also skip an episode whose `pre_episode` says not
+  to proceed with
+  (`Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult`); here
+  `try_run_episode/4` says the episode was skipped and the epoch continues. A
   `pre_episode` that fails ends the epoch and names the object it was about.
   """
+
+  alias Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult
 
   @typedoc "How an episode or an epoch ended."
   @type outcome :: :finished | :stopped | {:crashed, non_neg_integer(), term()}
@@ -92,7 +96,7 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
                                      non_neg_integer(),
                                      String.t(),
                                      callbacks(state, info) ->
-                                       {:ok, state} | {:error, term()}),
+                                       {PreEpisodeResult.t(), state} | {:error, term()}),
           required(:step) => (state -> {:ok, info, state} | {:error, term()}),
           required(:finished?) => (state -> boolean()),
           required(:stopped?) => (-> boolean()),
@@ -271,16 +275,11 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
   end
 
   defp run_episode(state, object, index, callbacks, episodes, rest) do
-    # The class the config names decides how an episode begins: for an
-    # object-recognition experiment that is one hook more than the base's.
-    experiment = Map.get(callbacks, :experiment, __MODULE__)
+    case try_run_episode(state, index, object, callbacks) do
+      {:skipped, state} ->
+        run_objects(rest, state, callbacks, episodes)
 
-    case experiment.pre_episode(state, index, object, callbacks) do
-      {:ok, state} ->
-        {outcome, steps, state} = run_episode_steps(state, callbacks)
-        # Both ends of an episode are the class's, as they are in Monty: the
-        # loop only decides that an episode happened.
-        state = experiment.post_episode(state, outcome, steps, callbacks)
+      {:ran, outcome, steps, state} ->
         episodes = [result(object, index, outcome, steps) | episodes]
 
         case outcome do
@@ -289,7 +288,7 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
           :finished -> run_objects(rest, state, callbacks, episodes)
         end
 
-      {:error, reason} ->
+      {:failed, reason, state} ->
         # The object the episode was about travels with the result, so a page can
         # say which one could not be started rather than "the run failed".
         crashed = {:crashed, 0, reason}
@@ -298,14 +297,58 @@ defmodule Monty.Frameworks.Experiments.MontyExperiment do
   end
 
   @doc """
+  Monty's `try_run_episode`: run an episode unless its `pre_episode` says to
+  skip it.
+
+  The class the config names decides how an episode begins and ends — for an
+  object-recognition experiment that is one hook more than the base's — and
+  answers the two ends through the callbacks. A pre-episode that asked not to
+  proceed skips the steps and `post_episode`, and the epoch goes on to the next
+  object.
+
+  Answers `{:skipped, state}` when the episode did not run, `{:ran, outcome,
+  steps, state}` when it did, and `{:failed, reason, state}` when the
+  pre-episode could not begin.
+  """
+  @spec try_run_episode(
+          state,
+          non_neg_integer(),
+          String.t() | nil,
+          callbacks(state, info)
+        ) ::
+          {:skipped, state}
+          | {:ran, outcome(), non_neg_integer(), state}
+          | {:failed, term(), state}
+        when state: term(), info: term()
+  def try_run_episode(state, index, object, callbacks) do
+    experiment = Map.get(callbacks, :experiment, __MODULE__)
+
+    case experiment.pre_episode(state, index, object, callbacks) do
+      {%PreEpisodeResult{proceed: false}, state} ->
+        {:skipped, state}
+
+      {%PreEpisodeResult{proceed: true}, state} ->
+        {outcome, steps, state} = run_episode_steps(state, callbacks)
+        # Both ends of an episode are the class's, as they are in Monty: the
+        # loop only decides that an episode happened.
+        state = experiment.post_episode(state, outcome, steps, callbacks)
+        {:ran, outcome, steps, state}
+
+      {:error, reason} ->
+        {:failed, reason, state}
+    end
+  end
+
+  @doc """
   Monty's `pre_episode`: the episode is told what it is about.
 
-  Answers `{:error, reason}` for a world that would not start the episode — the
-  place Monty raises `ObjectNotVisible` — because a run that cannot begin is
-  a result, not a crash.
+  Answers `{result, state}` — `PreEpisodeResult.proceed` says whether the
+  episode runs — or `{:error, reason}` for a world that would not start the
+  episode (where Monty raises `ObjectNotVisible`), because a run that cannot
+  begin is a result, not a crash.
   """
   @spec pre_episode(state, non_neg_integer(), String.t() | nil, callbacks(state, info)) ::
-          {:ok, state} | {:error, term()}
+          {PreEpisodeResult.t(), state} | {:error, term()}
         when state: term(), info: term()
   def pre_episode(state, index, object, %{pre_episode: pre_episode} = callbacks),
     do: pre_episode.(state, index, object, callbacks)

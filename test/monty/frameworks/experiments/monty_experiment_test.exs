@@ -10,6 +10,7 @@ defmodule Monty.Frameworks.Experiments.MontyExperimentTest do
   use ExUnit.Case, async: true
 
   alias Monty.Frameworks.Experiments.MontyExperiment
+  alias Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult
 
   defp episode(options \\ []) do
     Map.merge(
@@ -88,7 +89,7 @@ defmodule Monty.Frameworks.Experiments.MontyExperimentTest do
           epochs: 3,
           pre_episode: fn _state, _index, _object, callbacks ->
             send(self(), {:epoch, Map.get(callbacks, :epoch)})
-            {:ok, 0}
+            {%PreEpisodeResult{proceed: true}, 0}
           end
         })
 
@@ -103,12 +104,59 @@ defmodule Monty.Frameworks.Experiments.MontyExperimentTest do
       assert {:stopped, [], _} = MontyExperiment.run_epoch(%{}, callbacks)
     end
 
+    test "skips an episode whose pre_episode says not to proceed, and continues" do
+      callbacks =
+        epoch(%{
+          objects: ["mug", "bowl"],
+          pre_episode: fn
+            state, 0, "mug", _callbacks -> {%PreEpisodeResult{proceed: false}, state}
+            state, _index, _object, _callbacks -> {%PreEpisodeResult{proceed: true}, state}
+          end
+        })
+
+      assert {:finished, [%{object: "bowl"}], _state} =
+               MontyExperiment.run_epoch(%{}, callbacks)
+    end
+
+    test "an episode asked to skip takes no step and no post_episode" do
+      callbacks =
+        epoch(%{
+          pre_episode: fn state, _index, _object, _callbacks ->
+            {%PreEpisodeResult{proceed: false}, state}
+          end,
+          step: fn _state ->
+            send(self(), :stepped)
+            {:ok, 1, 1}
+          end,
+          post_episode: fn state, _outcome, _steps ->
+            send(self(), :posted)
+            state
+          end
+        })
+
+      assert {:skipped, :state} =
+               MontyExperiment.try_run_episode(:state, 0, "mug", callbacks)
+
+      refute_received :stepped
+      refute_received :posted
+    end
+
+    test "an episode that proceeds runs its steps and post_episode" do
+      callbacks =
+        epoch(%{
+          post_episode: fn state, :finished, 3 -> state + 1 end
+        })
+
+      assert {:ran, :finished, 3, 4} =
+               MontyExperiment.try_run_episode(0, 0, "mug", callbacks)
+    end
+
     test "ends at the object whose episode could not begin, and names it" do
       callbacks =
         epoch(%{
           objects: ["mug", "bowl"],
           pre_episode: fn
-            state, 0, "mug", _callbacks -> {:ok, state}
+            state, 0, "mug", _callbacks -> {%PreEpisodeResult{proceed: true}, state}
             _state, _index, _object, _callbacks -> {:error, :object_not_visible}
           end
         })
@@ -182,7 +230,7 @@ defmodule Monty.Frameworks.Experiments.MontyExperimentTest do
           episodes: {:indices, [2, 3, 5]},
           pre_episode: fn state, _index, _object, callbacks ->
             send(self(), {:epoch, Map.get(callbacks, :epoch)})
-            {:ok, state}
+            {%PreEpisodeResult{proceed: true}, state}
           end
         })
 
@@ -214,7 +262,7 @@ defmodule Monty.Frameworks.Experiments.MontyExperimentTest do
           objects: ["mug", "bowl"],
           episodes: {:indices, [0, 1, 2]},
           pre_episode: fn
-            state, 0, "mug", _callbacks -> {:ok, state}
+            state, 0, "mug", _callbacks -> {%PreEpisodeResult{proceed: true}, state}
             _state, _index, _object, _callbacks -> {:error, :object_not_visible}
           end
         })
@@ -244,7 +292,9 @@ defmodule Monty.Frameworks.Experiments.MontyExperimentTest do
           epochs: 1,
           # Every episode starts where Monty's does: a fresh count in a fresh
           # world, which is what the studio's `pre_episode` gives it.
-          pre_episode: fn _state, _index, _object, _callbacks -> {:ok, 0} end,
+          pre_episode: fn _state, _index, _object, _callbacks ->
+            {%PreEpisodeResult{proceed: true}, 0}
+          end,
           post_episode: fn state, _outcome, _infos -> state end
         },
         episode()

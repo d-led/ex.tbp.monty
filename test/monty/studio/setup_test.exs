@@ -433,6 +433,18 @@ defmodule Monty.Studio.SetupTest do
     end
   end
 
+  describe "the pretraining skip flag" do
+    test "is read from experiment.config" do
+      setup = setup_from(@base, %{"skip_on_object_not_visible" => true})
+
+      assert setup.skip_on_object_not_visible
+    end
+
+    test "is off when the config does not name it" do
+      refute setup_from(@base).skip_on_object_not_visible
+    end
+  end
+
   describe "the attention system" do
     # The cows experiments name `monty/attention_system: default`. Monty pools
     # the goals into 5 mm voxels and filters them, so a run that ignored it would

@@ -3105,33 +3105,3 @@ matches, `get_top_two_pose_hypotheses_for_graph_id/2` returns the first two of a
 arbitrary tie, and the mismatch compares two nodes instead of the upright and
 upside-down readings of one. With the poses put through the same conversion a run
 uses, all four of Monty's cases propose the rooftop.
-
----
-
-## 2.54 A pre-episode that cannot start is a reason here
-
-**In one line:** an episode that cannot begin is answered as a reason and recorded
-as a crashed episode, where Monty asks the experiment to skip it.
-
-**What Monty does.** `pre_episode` answers a `PreEpisodeResult` whose only field is
-`proceed`, and `run_episode` became `try_run_episode`, which returns without a
-step when `proceed` is `False`. The class that wants that behaviour is the
-pretraining experiment: it catches `ObjectNotVisible`, logs the pose it skipped,
-counts the episode as run, and moves to the next object
-([`pretraining_experiments.py`](https://github.com/thousandbrainsproject/tbp.monty/blob/0bc73d7598ab09eae6a477da3fe0ed14839725d0/src/tbp/monty/frameworks/experiments/pretraining_experiments.py)).
-
-**What this port does.** A pre-episode hook answers `{:ok, state}` or
-`{:error, reason}`, and an episode that answers `{:error, reason}` is recorded as
-`{:crashed, 0, reason}` with the object it was about, then the run stops as a
-crash does
-([`monty_experiment.ex`](../lib/monty/frameworks/experiments/monty_experiment.ex)).
-Nothing is skipped silently: the episode appears in the record with the object's
-name, which is what a page needs to say _which_ object could not be started.
-
-**Why it is deliberate, and what it costs.** The callback shape is the port's
-(`pre_episode` is a field of the run's callbacks, not a method a subclass
-overrides), and a run that cannot begin has one answer here rather than two. The
-cost is upstream's skip: a pretraining experiment that hits an object it cannot
-see stops, where Monty logs a warning and carries on. Porting `PreEpisodeResult`
-is what closes it, and until then this difference is the behaviour a translation
-of Monty's skip-on-not-visible case would meet.

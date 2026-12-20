@@ -35,7 +35,11 @@ defmodule Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObj
   decision made where the writing happens.
   """
 
+  require Logger
+
+  alias Monty.Frameworks.Environments.PositioningProcedures.ObjectNotVisible
   alias Monty.Frameworks.Experiments.MontyExperiment
+  alias Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult
   alias Monty.Studio.{Run, Setup}
 
   @doc """
@@ -75,12 +79,46 @@ defmodule Monty.Frameworks.Experiments.PretrainingExperiments.MontySupervisedObj
           String.t() | nil,
           MontyExperiment.callbacks(term(), term())
         ) ::
-          {:ok, term()} | {:error, term()}
+          {PreEpisodeResult.t(), term()} | {:error, term()}
   def pre_episode(state, index, object, callbacks) do
-    with {:ok, state} <- MontyExperiment.pre_episode(state, index, object, callbacks) do
-      {:ok, state |> state_the_target() |> explore_when_all_supervised()}
+    result =
+      try do
+        MontyExperiment.pre_episode(state, index, object, callbacks)
+      rescue
+        error in ObjectNotVisible -> {:error, error}
+      end
+
+    case result do
+      {:error, reason} ->
+        skip_or_error(reason, object, state, callbacks)
+
+      {%PreEpisodeResult{} = result, state} ->
+        {result, state |> state_the_target() |> explore_when_all_supervised()}
     end
   end
+
+  # Monty's `skip_on_object_not_visible`: a training pose whose target the world
+  # cannot show is skipped, while an evaluation one is still an error.
+  defp skip_or_error(reason, object, state, callbacks) do
+    if object_not_visible?(reason) and skip_training_pose?(state, callbacks) do
+      Logger.warning(
+        "Skipping training pose: object=#{inspect(object)} reason=#{inspect(reason)}"
+      )
+
+      {%PreEpisodeResult{proceed: false}, state}
+    else
+      {:error, reason}
+    end
+  end
+
+  defp object_not_visible?(%ObjectNotVisible{}), do: true
+  defp object_not_visible?({:target_not_visible, _id}), do: true
+  defp object_not_visible?(_reason), do: false
+
+  defp skip_training_pose?(%{mode: :train}, callbacks),
+    do: Map.get(callbacks, :skip_on_object_not_visible, false)
+
+  defp skip_training_pose?(_state, _callbacks), do: false
 
   @doc """
   Monty's `post_episode`: the answer the experiment states, then the episode ends.

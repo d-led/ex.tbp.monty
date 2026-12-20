@@ -73,6 +73,8 @@ defmodule Mix.Tasks.Monty.Run do
 
   use Mix.Task
 
+  alias Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult
+
   @requirements ["app.start"]
 
   @switches [
@@ -401,7 +403,8 @@ defmodule Mix.Tasks.Monty.Run do
     # The run is already started, so the class's `pre_episode` has nothing to
     # start: it adds what this experiment's episodes begin with, which is the
     # ground truth (and, for a supervised one, the switch to exploring).
-    {:ok, state} = experiment.pre_episode(%{run: run}, index, object_of(run), episode_callbacks())
+    {%PreEpisodeResult{proceed: true}, state} =
+      experiment.pre_episode(%{run: run}, index, object_of(run), episode_callbacks())
 
     say_episode(history, index, scope.episodes, opts)
 
@@ -607,7 +610,9 @@ defmodule Mix.Tasks.Monty.Run do
   # is `Monty.Studio.Run`'s own — and nothing at either end.
   defp episode_callbacks do
     %{
-      pre_episode: fn state, _index, _object, _callbacks -> {:ok, state} end,
+      pre_episode: fn state, _index, _object, _callbacks ->
+        {%PreEpisodeResult{proceed: true}, state}
+      end,
       ground_truth: fn %{run: run} = state ->
         :ok = Monty.Studio.Run.set_ground_truth(run)
         {:ok, state}

@@ -258,13 +258,10 @@ and recognition policies now take the counters, the learning modules' readings
 and the step type (`RecognitionStrategy.call/4`) rather than a model view. The
 parity fixture and strategy tests use the same shape.
 
-## Still open here
-
-Each of these is a place where a later pass has to reach the same answer Monty
-reached. They are listed rather than hidden because a difference you cannot find
-is worse than one you can.
-
-- **`PreEpisodeResult` and `try_run_episode` are not ported.** A pre-episode that
-  cannot start answers `{:error, reason}` here, and the episode is recorded as
-  crashed with the object's name attached; Monty skips it from the pretraining
-  experiment instead.
+**`PreEpisodeResult` and `try_run_episode` are ported.** `pre_episode` answers
+`{PreEpisodeResult.t(), state}` or `{:error, reason}`, and
+`MontyExperiment.try_run_episode/4` skips the steps and `post_episode` when
+`proceed` is false. The pretraining experiment reads
+`skip_on_object_not_visible` from the experiment config, logs and skips a
+training pose whose target is not visible, and still treats an evaluation pose
+as an error.

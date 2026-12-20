@@ -98,6 +98,7 @@ defmodule Monty.Studio.Setup do
             # `experiment.config` and sets it on the model. `nil` is a config
             # that names none, which keeps the model's own default.
             match_criterion: nil,
+            skip_on_object_not_visible: false,
             model_name_or_path: nil
 
   @type module_description :: %{
@@ -216,6 +217,7 @@ defmodule Monty.Studio.Setup do
       agent_class: agent_class_of(config),
       recognition_strategy: Map.get(config, "recognition_strategy"),
       match_criterion: configured_match_criterion(config),
+      skip_on_object_not_visible: Map.get(config, "skip_on_object_not_visible") == true,
       model_name_or_path: Map.get(config, "model_name_or_path"),
       attention_system: describe_target(get_in(monty_config, ["attention_system", "_target_"])),
       attention_system_config: Map.get(monty_config, "attention_system", %{}),

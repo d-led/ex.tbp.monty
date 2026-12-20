@@ -26,6 +26,7 @@ defmodule Monty.Studio.Jobs.Run do
   require Logger
 
   alias ExTbpMonty.Cluster.{Nodes, Placement, Protocol}
+  alias Monty.Frameworks.Experiments.MontyExperiment.PreEpisodeResult
   alias Monty.Prerequisites
   alias Monty.Studio
 
@@ -498,6 +499,7 @@ defmodule Monty.Studio.Jobs.Run do
         experiment: experiment,
         objects: objects,
         pre_episode: &start_episode(run_id, opened, &1, &2, &3, &4),
+        skip_on_object_not_visible: opened.setup.skip_on_object_not_visible,
         ground_truth: &ground_truth(&1),
         step: &step_once(run_id, &1, sensor_ids),
         # `finished?` is the one place the recognition policy and the step budget
@@ -1479,7 +1481,7 @@ defmodule Monty.Studio.Jobs.Run do
           {:episode, %{episode: episode, object: object, steps: state.record.steps}}
         )
 
-        {:ok,
+        {%PreEpisodeResult{proceed: true},
          %{
            state
            | run: run,
