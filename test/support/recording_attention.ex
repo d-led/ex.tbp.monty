@@ -15,15 +15,25 @@ defmodule Monty.Test.RecordingAttention do
 
   @behaviour Monty.Attention.AttentionSystem
 
+  alias Monty.Attention.AttentionSystem.FilteredGoals
+
   defstruct notify: nil, keep: :first, steps: 0
 
   def new(opts \\ []),
     do: struct!(__MODULE__, Keyword.merge([notify: self(), keep: :first], opts))
 
   @impl true
-  def step(%__MODULE__{} = system, goals, regions) do
+  def filter_sm_percepts(%__MODULE__{} = system, sm_percepts, _regions),
+    do: {system, sm_percepts}
+
+  @impl true
+  def filter_goals(%__MODULE__{} = system, sm_goals, lm_goals, regions) do
+    goals = goals(sm_goals) ++ goals(lm_goals)
     send(system.notify, {:attention, goals, regions})
-    {%{system | steps: system.steps + 1}, keep(system.keep, goals)}
+    kept = keep(system.keep, goals)
+
+    filtered = %FilteredGoals{sm_goals: %{}, lm_goals: %{"goals" => kept}}
+    {%{system | steps: system.steps + 1}, filtered}
   end
 
   @impl true
@@ -34,6 +44,9 @@ defmodule Monty.Test.RecordingAttention do
 
   @impl true
   def state_dict(%__MODULE__{} = system), do: %{steps: system.steps}
+
+  defp goals(goals_by_sender),
+    do: goals_by_sender |> Map.values() |> Enum.flat_map(&Enum.to_list/1)
 
   defp keep(_what, []), do: []
   defp keep(:first, [goal | _rest]), do: [goal]

@@ -258,8 +258,9 @@ defmodule Monty.Runtime.Step.State do
   @spec step_attention(t(), [Monty.Cmp.Goal.t()], [Monty.Cmp.AttentionRegion.t()]) ::
           {t(), [Monty.Cmp.Goal.t()]}
   def step_attention(%__MODULE__{attention: {module, system}} = state, goals, regions) do
-    {system, goals} = module.step(system, goals, regions)
-    {%{state | attention: {module, system}}, goals}
+    {system, filtered} = module.filter_goals(system, %{}, %{"goals" => goals}, regions)
+    kept = filtered.lm_goals |> Map.values() |> Enum.flat_map(&Enum.to_list/1)
+    {%{state | attention: {module, system}}, kept}
   end
 
   @doc "Monty's `MontyBase.reset` does this too: an episode starts with attention empty."

@@ -19,6 +19,7 @@ defmodule Monty.Frameworks.Models.Salience.Strategies.Vocus2.NoOperatingLimits d
   def new, do: %__MODULE__{}
 
   @impl true
-  @spec validate(t(), pos_integer(), float(), float()) :: :ok
-  def validate(%__MODULE__{}, _min_image_dim_size, _center_sigma, _surround_sigma), do: :ok
+  @spec validate(t(), pos_integer(), float(), float()) :: Monty.Result.Ok.t()
+  def validate(%__MODULE__{}, _min_image_dim_size, _center_sigma, _surround_sigma),
+    do: %Monty.Result.Ok{value: nil}
 end

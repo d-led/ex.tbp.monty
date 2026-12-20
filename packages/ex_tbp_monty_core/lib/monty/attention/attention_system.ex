@@ -7,19 +7,29 @@ defmodule Monty.Attention.AttentionSystem do
   them: it keeps a grid of how interesting each part of space has been, and it
   answers which goals are worth pursuing given that grid.
 
-  Monty declares the contract as a `Protocol` over `step`, `reset` and
-  `state_dict`, and the systems are objects with a `_grid` they mutate. Here the
-  system is a struct and `step/3` answers `{system, goals}` — the caller threads
-  the system, so what a step did is visible in its return value rather than only
-  in the object afterwards.
+  Monty declares the contract as a `Protocol` over `filter_sm_percepts`,
+  `filter_goals`, `reset` and `state_dict`, and the systems are objects with a
+  `_grid` they mutate. Here the system is a struct and the filters answer
+  `{system, result}` — the caller threads the system, so what a step did is
+  visible in its return value rather than only in the object afterwards.
   """
 
-  alias Monty.Cmp.{AttentionRegion, Goal}
+  alias Monty.Attention.AttentionSystem.FilteredGoals
+  alias Monty.Cmp.{AttentionRegion, Goal, Message}
   alias Monty.Memento
 
-  @doc "Act on one step's goals given where the sensors looked."
-  @callback step(system :: term(), [Goal.t()], [AttentionRegion.t()]) ::
-              {system :: term(), [Goal.t()]}
+  @doc "Filter the sensor modules' percepts given where the sensors looked."
+  @callback filter_sm_percepts(system :: term(), %{optional(String.t()) => Message.t()}, [
+                AttentionRegion.t()
+              ]) :: {system :: term(), %{optional(String.t()) => Message.t()}}
+
+  @doc "Filter the sensor and learning modules' goals given where the sensors looked."
+  @callback filter_goals(
+              system :: term(),
+              %{optional(String.t()) => [Goal.t()]},
+              %{optional(String.t()) => [Goal.t()]},
+              [AttentionRegion.t()]
+            ) :: {system :: term(), FilteredGoals.t()}
 
   @doc "Forget everything attention has learned."
   @callback reset(system :: term()) :: system :: term()

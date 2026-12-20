@@ -44,8 +44,7 @@ defmodule Monty.Frameworks.Models.Salience.Strategies.Vocus2.SafeOperatingLimits
   end
 
   @impl true
-  @spec validate(t(), pos_integer(), float(), float()) ::
-          :ok | Monty.Frameworks.Models.Salience.Strategies.Vocus2.OperatingLimits.rejection()
+  @spec validate(t(), pos_integer(), float(), float()) :: Monty.Result.t()
   def validate(%__MODULE__{} = limits, min_image_dim_size, center_sigma, surround_sigma) do
     fractional_center = center_sigma / min_image_dim_size
     fractional_surround = surround_sigma / min_image_dim_size
@@ -87,11 +86,11 @@ defmodule Monty.Frameworks.Models.Salience.Strategies.Vocus2.SafeOperatingLimits
         )
 
       true ->
-        :ok
+        %Monty.Result.Ok{value: nil}
     end
   end
 
   defp within?(value, low, high), do: low <= value and value <= high
 
-  defp reject(message), do: {:error, message}
+  defp reject(message), do: %Monty.Result.Err{value: message}
 end

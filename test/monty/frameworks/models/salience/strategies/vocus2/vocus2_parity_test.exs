@@ -158,12 +158,14 @@ defmodule Monty.Frameworks.Models.Salience.Strategies.Vocus2.Vocus2ParityTest do
   # Monty's messages are Python-formatted floats; the verdict is what matters,
   # and which of the three rejections fired.
   defp kind(nil), do: :ok
-  defp kind(:ok), do: :ok
+  defp kind(%Monty.Result.Ok{}), do: :ok
 
-  defp kind({:error, "Surround sigma must be greater than or equal to center_sigma" <> _}),
-    do: :separation
+  defp kind(%Monty.Result.Err{
+         value: "Surround sigma must be greater than or equal to center_sigma" <> _
+       }),
+       do: :separation
 
-  defp kind({:error, "When smallest image dimension is" <> rest}) do
+  defp kind(%Monty.Result.Err{value: "When smallest image dimension is" <> rest}) do
     if String.contains?(rest, "Center sigma"), do: :center, else: :surround
   end
 

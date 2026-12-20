@@ -220,8 +220,8 @@ defmodule Monty.Frameworks.Models.Salience.Strategies.Vocus2.ColorChannelSalienc
            salience.center_sigma,
            salience.surround_sigma
          ) do
-      :ok -> :ok
-      {:error, message} -> refuse(ctx, message)
+      %Monty.Result.Ok{} -> :ok
+      %Monty.Result.Err{value: message} -> refuse(ctx, message)
     end
   end
 

@@ -120,26 +120,36 @@ defmodule Monty.Frameworks.Models.Salience.Strategies.Vocus2Test do
     test "accepts sigmas a 64-pixel view was tried with" do
       limits = SafeOperatingLimits.new()
 
-      assert limits.__struct__.validate(limits, 64, 2.0, 4.0) == :ok
+      assert %Monty.Result.Ok{value: nil} =
+               limits.__struct__.validate(limits, 64, 2.0, 4.0)
     end
 
     test "refuses a surround that is not meaningfully wider than the centre" do
       limits = SafeOperatingLimits.new()
 
-      assert {:error, message} = limits.__struct__.validate(limits, 64, 2.0, 2.1)
+      assert %Monty.Result.Err{value: message} =
+               limits.__struct__.validate(limits, 64, 2.0, 2.1)
+
       assert message =~ "center_sigma + min_fractional_sigma_separation"
     end
 
     test "refuses a centre sigma too small for the view to show" do
       limits = SafeOperatingLimits.new()
 
-      assert {:error, message} = limits.__struct__.validate(limits, 64, 0.5, 4.0)
+      assert %Monty.Result.Err{value: message} =
+               limits.__struct__.validate(limits, 64, 0.5, 4.0)
+
       assert message =~ "Center sigma"
     end
 
     test "no limits means no checking" do
-      assert NoOperatingLimits.new().__struct__.validate(NoOperatingLimits.new(), 4, 9.0, 9.0) ==
-               :ok
+      assert %Monty.Result.Ok{value: nil} =
+               NoOperatingLimits.new().__struct__.validate(
+                 NoOperatingLimits.new(),
+                 4,
+                 9.0,
+                 9.0
+               )
     end
   end
 

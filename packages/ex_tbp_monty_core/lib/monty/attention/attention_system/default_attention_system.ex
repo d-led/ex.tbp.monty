@@ -30,6 +30,7 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
 
   alias Monty.Attention.{Decay, GoalFilter, VoxelGrid, WeightPooler}
 
+  alias Monty.Attention.AttentionSystem.FilteredGoals
   alias Monty.Attention.Decay.LinearWeightDecay
   alias Monty.Attention.Merge.Union
   alias Monty.Attention.Telemetry.NoopAttentionSystemTelemetry
@@ -103,14 +104,23 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
   def weight_expiration_tolerance, do: @weight_expiration_tolerance
 
   @doc """
-  Act on one step: learn where the sensors looked, and say which goals survive.
-
-  Answers the system to use next step plus the goals worth pursuing. The goals go
-  through the goal filter after the merge, so they are judged against the memory
-  including this step's proposals.
+  Percepts are not filtered yet, so every sensor module's percept passes
+  through unchanged.
   """
   @impl Monty.Attention.AttentionSystem
-  def step(%__MODULE__{} = system, goals, regions) do
+  def filter_sm_percepts(%__MODULE__{} = system, sm_percepts, _regions),
+    do: {system, sm_percepts}
+
+  @doc """
+  Learn where the sensors looked, and say which goals survive.
+
+  Answers the system to use next step plus the goals worth pursuing, grouped by
+  sender. The goals go through the goal filter after the merge, so they are
+  judged against the memory including this step's proposals; a sender whose
+  goals are all filtered out is removed from the map.
+  """
+  @impl Monty.Attention.AttentionSystem
+  def filter_goals(%__MODULE__{} = system, sm_goals, lm_goals, regions) do
     proposed = attention_grid(system, regions)
     telemetry = record(system.telemetry, :proposed_grid, proposed)
 
@@ -122,7 +132,21 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
 
     system = %{system | grid: grid, telemetry: record(telemetry, :grid, grid)}
 
-    {system, system.goal_filter.(grid, goals)}
+    filtered = %FilteredGoals{
+      sm_goals: filter_goal_map(system, sm_goals),
+      lm_goals: filter_goal_map(system, lm_goals)
+    }
+
+    {system, filtered}
+  end
+
+  defp filter_goal_map(%__MODULE__{} = system, goals_by_sender) do
+    Enum.reduce(goals_by_sender, %{}, fn {sender_id, goals}, kept_by_sender ->
+      case system.goal_filter.(system.grid, Enum.to_list(goals)) do
+        [] -> kept_by_sender
+        kept -> Map.put(kept_by_sender, sender_id, kept)
+      end
+    end)
   end
 
   @doc "Forget every voxel and everything the telemetry recorded."

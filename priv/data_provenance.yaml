@@ -91,7 +91,7 @@ data:
     title: what each of Monty's Python classes is in this port
     source: the checkout in MONTY_SOURCE, else ../monty-orig
     produced_by: mix monty.port_census --json
-    hash: 22109cb15c53fccbb2dd7f5f9820e80b1018fcf24be0f44d5e22d5bf63ca09cd
+    hash: e2d41b2effc7bff2a6d9940cfef40877325f14f5e439fbd42eb960a23c420cea
 
   - path: priv/monty/target_census.json
     kind: generated

@@ -452,8 +452,15 @@ defmodule Monty.Studio.SetupTest do
 
       goals = [%Monty.Cmp.Goal{sender_id: "lm_0", sender_type: :gsg}]
 
-      assert {_system, ^goals} =
-               Monty.Attention.AttentionSystem.NoopAttentionSystem.step(system, goals, [])
+      assert {_system, filtered} =
+               Monty.Attention.AttentionSystem.NoopAttentionSystem.filter_goals(
+                 system,
+                 %{},
+                 %{"lm_0" => goals},
+                 []
+               )
+
+      assert filtered.lm_goals == %{"lm_0" => goals}
     end
   end
 

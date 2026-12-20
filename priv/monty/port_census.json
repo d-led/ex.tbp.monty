@@ -1,46 +1,4 @@
 {
-  "tbp/monty/attention/attention_system.py::FilteredGoals": {
-    "bases": [],
-    "behaviour": "none",
-    "class": "FilteredGoals",
-    "fields": [
-      "sm_goals",
-      "lm_goals"
-    ],
-    "file": "tbp/monty/attention/attention_system.py",
-    "kind": "dataclass",
-    "line": 37,
-    "methods": []
-  },
-  "tbp/monty/cmp.py::HasOptionalLocation": {
-    "bases": [
-      "Protocol"
-    ],
-    "behaviour": "none",
-    "class": "HasOptionalLocation",
-    "fields": [],
-    "file": "tbp/monty/cmp.py",
-    "kind": "protocol",
-    "line": 26,
-    "methods": []
-  },
-  "tbp/monty/cmp.py::Location": {
-    "bases": [],
-    "behaviour": "some",
-    "class": "Location",
-    "fields": [
-      "_location",
-      "_sender_id"
-    ],
-    "file": "tbp/monty/cmp.py",
-    "kind": "class",
-    "line": 31,
-    "methods": [
-      "__init__",
-      "location",
-      "sender_id"
-    ]
-  },
   "tbp/monty/context.py::RuntimeContext": {
     "bases": [],
     "behaviour": "none",
@@ -654,30 +612,6 @@
       "num_nodes",
       "num_features"
     ]
-  },
-  "tbp/monty/result.py::Err": {
-    "bases": [],
-    "behaviour": "none",
-    "class": "Err",
-    "fields": [
-      "value"
-    ],
-    "file": "tbp/monty/result.py",
-    "kind": "dataclass",
-    "line": 67,
-    "methods": []
-  },
-  "tbp/monty/result.py::Ok": {
-    "bases": [],
-    "behaviour": "none",
-    "class": "Ok",
-    "fields": [
-      "value"
-    ],
-    "file": "tbp/monty/result.py",
-    "kind": "dataclass",
-    "line": 62,
-    "methods": []
   },
   "tbp/monty/simulators/mujoco/agents.py::Agent": {
     "bases": [

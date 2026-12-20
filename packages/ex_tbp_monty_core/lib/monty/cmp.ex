@@ -18,21 +18,25 @@ defmodule Monty.Cmp do
   message dictionaries so a Python fixture can be compared field by field.
   """
 
-  alias Monty.Cmp.{AttentionRegion, Goal, Message}
+  alias Monty.Cmp.{AttentionRegion, Goal, Location, Message}
   alias Monty.Geometry.{OrientationMatrix, Rotation, SurfaceNormal, SurfacePoseVectors}
 
   @typedoc "Anything that can travel on the CMP."
-  @type message :: Message.t() | Goal.t() | AttentionRegion.t()
+  @type message :: Message.t() | Goal.t() | AttentionRegion.t() | Location.t()
+
+  @typedoc "A CMP payload that may carry a location."
+  @type located :: Message.t() | Goal.t() | Location.t()
 
   @sender_types %{sm: "SM", lm: "LM", gsg: "GSG"}
 
   @doc """
   Mean of the messages' locations, or `nil` when no message has a location.
 
-  Mirrors `cmp.location_mean`: a missing location is not zero, and the mean of
-  an empty list is not a point.
+  Mirrors `cmp.location_mean`: a missing location is not zero, and no valid
+  location is no mean. Accepts anything with a `location` field — a `Message`,
+  a `Goal`, or a `Location`.
   """
-  @spec location_mean([Message.t() | Goal.t()]) :: [float()] | nil
+  @spec location_mean(Enumerable.t()) :: [float()] | nil
   def location_mean(messages) do
     messages
     |> Enum.map(& &1.location)

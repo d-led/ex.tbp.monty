@@ -54,13 +54,24 @@ defmodule Monty.CmpMontyTest do
 
   # --- the message ---------------------------------------------------------
 
-  # test_is_from_sm
+  # test_returns_true_for_message_from_sensor_module
   test "a message knows whether the sensor module sent it" do
     assert Message.from_sensor_module?(message(:sm, [0.0, 0.0, 0.0]))
+  end
+
+  # test_returns_false_for_message_not_from_sensor_module
+  test "a message knows whether someone else sent it" do
     refute Message.from_sensor_module?(message(:lm, [0.0, 0.0, 0.0]))
   end
 
-  # test_location_mean_filters_out_none_locations
+  # test_returns_mean_of_locations
+  test "the mean location is taken over the messages' positions" do
+    messages = [message(:sm, [0.0, 0.0, 0.0]), message(:sm, [2.0, 4.0, 6.0])]
+
+    assert Cmp.location_mean(messages) == [1.0, 2.0, 3.0]
+  end
+
+  # test_filters_out_none_locations
   test "the mean location is taken over the messages that have one" do
     messages = [
       message(:sm, [0.0, 0.0, 0.0]),
@@ -71,10 +82,16 @@ defmodule Monty.CmpMontyTest do
     assert Cmp.location_mean(messages) == [1.0, 2.0, 3.0]
   end
 
-  # test_location_mean_none_when_no_location
+  # test_returns_none_when_no_valid_locations
   test "no location anywhere is no mean" do
     assert Cmp.location_mean([]) == nil
     assert Cmp.location_mean([message(:sm, nil)]) == nil
+  end
+
+  test "a location message has a location and a sender" do
+    location = %Cmp.Location{location: [1.0, 2.0, 3.0], sender_id: "sm_0"}
+
+    assert Cmp.location_mean([location]) == [1.0, 2.0, 3.0]
   end
 
   # --- the attributes a message is built from ------------------------------
