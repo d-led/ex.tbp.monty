@@ -4,9 +4,10 @@ defmodule Monty.ReplayTest do
 
   `test/fixtures/monty_10distinctobj_episode.jsonl` is one episode of Monty's
   own `base_config_10distinctobj_surf_agent`, recorded from Monty while it ran:
-  twenty-one steps of a surface agent walking a YCB object, each step carrying
-  the HSV colour, the log curvature and the surface pose vectors Monty's module
-  saw, and what Monty's module concluded from them.
+  108 steps of a surface agent walking a YCB object, twenty-one of them showing
+  the learning module something, each carrying the HSV colour, the log curvature
+  and the surface pose vectors Monty's module saw, and what Monty's module
+  concluded from them.
 
   This episode ran with nothing in memory, so Monty's answer is `no_match` and a
   new object. Ours has to say the same — and, more usefully, has to get there
@@ -57,8 +58,9 @@ defmodule Monty.ReplayTest do
   describe "an episode of Monty's own experiment" do
     test "the recording carries the observations a module matches on" do
       steps = MontyRecording.load!(@recording)
+      observed = Enum.reject(steps, &(&1 == []))
 
-      assert length(steps) == 21
+      assert length(observed) == 21
 
       for [percept] <- steps do
         assert percept.sender_id == "patch"

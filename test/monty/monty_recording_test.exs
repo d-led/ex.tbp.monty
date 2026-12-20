@@ -25,7 +25,7 @@ defmodule Monty.MontyRecordingTest do
       episodes = MontyRecording.episodes!(@recording)
 
       assert length(episodes) == 10
-      assert Enum.map(episodes, &length/1) == [43, 27, 28, 27, 36, 28, 40, 43, 35, 31]
+      assert Enum.map(episodes, &length/1) == [28, 27, 27, 47, 71, 28, 32, 50, 33, 36]
 
       # A step is the percepts the module was given on it — a cortical messaging
       # protocol message, not a fixture-specific shape.

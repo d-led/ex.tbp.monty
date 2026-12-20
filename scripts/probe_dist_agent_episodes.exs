@@ -10,9 +10,10 @@
 # the config names, the real step coordinator — with the recording standing in
 # for the world, and prints what each side concluded.
 #
-# It is a probe rather than a test because the two do not agree yet: the first
-# episode uses all 43 of Monty's steps without recognising the mug. Chasing that
-# difference is the work; asserting it as behaviour would be the opposite.
+# It is a probe rather than a test because the ten-episode sweep is minutes of
+# work. On the v0.63.0 recording every episode reaches Monty's conclusion on
+# Monty's own step; the one-episode claim is asserted by
+# `test/monty/recording_episode_test.exs`.
 
 alias Monty.Experiment.RecognitionStrategy.{Any, MaxTotalSteps}
 alias Monty.Runtime.{Episode, LearningModuleServer, Model, Registry}

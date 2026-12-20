@@ -12,7 +12,7 @@ picks whichever Monty the interpreter's own site-packages installed:
 
     MONTY=/path/to/monty-orig PORT=/path/to/ex.tbp.monty
     PYTHONPATH="$MONTY/src:$PORT/scripts" \\
-        "$CONDA_PREFIX/bin/python" "$PORT/scripts/record_monty_episode.py" \\
+        "$MONTY/.venv-oracle/bin/python" "$PORT/scripts/record_monty_episode.py" \\
         --out /tmp/monty-episode/recording.jsonl \\
         experiment=base_config_10distinctobj_dist_agent \\
         logging=basic_info_monty_runs \\
@@ -20,10 +20,9 @@ picks whichever Monty the interpreter's own site-packages installed:
         experiment.config.n_eval_epochs=1 \\
         experiment.config.logging.output_dir=/tmp/monty-episode/rec
 
-Recorded against Monty at 9130364 in its pinned environment (Python 3.8.20,
-`torch` 1.13.1, `habitat_sim` 0.2.2): ten episodes of
-`base_config_10distinctobj_dist_agent`, 338 steps, every episode `correct` in
-21-38 matching steps.
+Recorded against Monty at 41993b4 in `monty-orig/.venv-oracle` (Python 3.13.5):
+ten episodes of `base_config_10distinctobj_dist_agent`, 379 steps, every
+episode `match` in 27-71 steps.
 
 Each line of the output is one step:
 
@@ -37,7 +36,10 @@ afterwards: the terminal state, the possible matches, the most likely
 hypothesis, each graph's evidence space, the pose-uniqueness numbers and the
 goals the module proposed. `policy` is the motor system's chosen branch and
 policy telemetry, and `actions` are the actions it produced. A new episode
-starts wherever `episode_step` goes backwards.
+starts wherever `episode_step` goes backwards. The recognition strategy sets a
+module's terminal state after the step hook has run, so the recorder refreshes
+the last line of each episode with the final state once the episode's steps
+are over.
 
 Two environment variables widen it, and both are off by default because the
 usual recording is already the whole of what a replay needs:
@@ -277,6 +279,8 @@ class Recorder:
         self._handle = self._out.open("w")
         self._seen = {}
         self._steps = 0
+        self._last_record = None
+        self._last_line_start = None
 
     def __call__(self, ctx, monty, supervised_lm_ids, step, observations, actions):
         # The experiment hands the hook its own per-episode counter, which starts
@@ -292,6 +296,7 @@ class Recorder:
         # most.
         if episode_step == 1:
             self._seen = {}
+            self._last_record = None
 
         # An episode is stopped being written, not stopped: `MONTY_RECORD_STEPS`
         # keeps the first N steps of each episode, which is what a comparison of
@@ -341,9 +346,33 @@ class Recorder:
         stream_state = ctx.rng.get_state()
         record["rng"] = {"pos": int(stream_state[2]), "gauss": int(stream_state[3])}
 
+        self._last_line_start = self._handle.tell()
+        self._last_record = record
         self._handle.write(json.dumps(record) + "\n")
         self._handle.flush()
         return actions
+
+    def finish_episode(self, monty) -> None:
+        """Refresh the last recorded step with the conclusion Monty reached.
+
+        The recognition strategy sets a module's terminal state after the step
+        hook has run, so the last line written would otherwise be one recognition
+        check behind. Rewrite it once the episode's steps are over.
+        """
+        if self._last_record is None:
+            return
+
+        for index, module in enumerate(monty.learning_modules):
+            module_id = getattr(module, "learning_module_id", f"learning_module_{index}")
+            entry = self._last_record["learning_modules"].get(module_id)
+            if entry is not None:
+                entry["state"] = _state(module)
+
+        self._handle.seek(self._last_line_start)
+        self._handle.truncate()
+        self._handle.write(json.dumps(self._last_record) + "\n")
+        self._handle.flush()
+        self._last_record = None
 
     def close(self) -> None:
         self._handle.close()
@@ -381,6 +410,17 @@ def main() -> None:
     _record_unique_poses()
 
     experiment = instantiate_experiment(cfg.experiment)
+    recorder = getattr(experiment, "_step_hook", None)
+    if hasattr(recorder, "finish_episode"):
+        run_episode_steps = experiment.run_episode_steps
+
+        def recorded_run_episode_steps():
+            result = run_episode_steps()
+            recorder.finish_episode(experiment.model)
+            return result
+
+        experiment.run_episode_steps = recorded_run_episode_steps
+
     with experiment:
         experiment.run()
 

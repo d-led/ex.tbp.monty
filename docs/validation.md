@@ -46,9 +46,9 @@ fixture against a newer checkout is a commit of its own.
 The interpreter to record with is `.monty-oracle` built by
 [`scripts/setup_monty_oracle.sh`](../scripts/setup_monty_oracle.sh) from a Python
 3.13 that has the same NumPy and OpenCV; the recorders' dependencies are
-installed there. A recorder whose Monty module imports torch — `attention` does,
-through `BufferEncoder` — runs in Monty's own `.venv-oracle` or in a
-`.monty-oracle` built with `WITH_TORCH=1`; its docstring names the command. To
+installed there. A recorder whose Monty module imports torch — `attention`,
+`buffer` and the episode recorder do — runs in Monty's own `.venv-oracle` or in
+a `.monty-oracle` built with `WITH_TORCH=1`; its docstring names the command. To
 see which of Monty's modules an oracle interpreter can import, run it with
 [`scripts/check_monty_imports.py`](../scripts/check_monty_imports.py) — that
 script imports every non-`conf`/non-`simulators`/non-`telemetry` module and
@@ -119,18 +119,19 @@ exported from its torch pickle by this application
 (`Monty.Studio.Pretrained`) — the recording is
 [`scripts/record_monty_episode.py`](../scripts/record_monty_episode.py).
 
-| What                                                                                                                           | Compared                                                                                                                                             | Agreement                                                                                                                                                          | Test                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| The pretrained library of `surf_agent_1lm_10distinctobj`                                                                       | ten YCB objects and every node Monty stored, about sixteen thousand; each node's features and position, and the evidence Monty held after every step | every object and node present; positions to the last exported digit; the features the learning module matches on, and no others                                    | [`test/monty/pretrained_memory_test.exs`](../test/monty/pretrained_memory_test.exs) |
-| Evidence, hypothesis by hypothesis, over one 100-step episode of `surf_agent_1lm_10distinctobj`                                | the port's learning module fed Monty's own percepts                                                                                                  | first observation `5e-7` on every object; hypothesis counts within a couple once pruning starts; evidence to about `1e-3` over a hundred steps; Monty's conclusion | [`test/monty/pretrained_replay_test.exs`](../test/monty/pretrained_replay_test.exs) |
-| The whole runtime — supervision, step barriers, the vote round, the coordinator, the episode loop — replaying Monty's percepts | the same episode, with the runtime deciding for itself what to do each step                                                                          | Monty's conclusion                                                                                                                                                 | [`test/monty/recording_episode_test.exs`](../test/monty/recording_episode_test.exs) |
-| One episode of `base_config_10distinctobj_surf_agent` against an empty memory                                                  | Monty answered `no_match` and a new object; the port must answer the same, without tripping over a feature it did not expect                         | same answer                                                                                                                                                        | [`test/monty/replay_test.exs`](../test/monty/replay_test.exs)                       |
+| What                                                                                                                           | Compared                                                                                                                                             | Agreement                                                                                                                                                                                                | Test                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| The pretrained library of `surf_agent_1lm_10distinctobj`                                                                       | ten YCB objects and every node Monty stored, about sixteen thousand; each node's features and position, and the evidence Monty held after every step | every object and node present; positions to the last exported digit; the features the learning module matches on, and no others                                                                          | [`test/monty/pretrained_memory_test.exs`](../test/monty/pretrained_memory_test.exs) |
+| Evidence, hypothesis by hypothesis, over one 143-step episode of `surf_agent_1lm_10distinctobj` (26 observations)              | the port's learning module fed Monty's own percepts                                                                                                  | first observation `5e-7` on every object; hypothesis counts track Monty's within a small boundary-driven margin once pruning starts; evidence for the settled object to about `2e-3`; Monty's conclusion | [`test/monty/pretrained_replay_test.exs`](../test/monty/pretrained_replay_test.exs) |
+| The whole runtime — supervision, step barriers, the vote round, the coordinator, the episode loop — replaying Monty's percepts | the same episode, with the runtime deciding for itself what to do each step                                                                          | Monty's conclusion                                                                                                                                                                                       | [`test/monty/recording_episode_test.exs`](../test/monty/recording_episode_test.exs) |
+| One episode of `base_config_10distinctobj_surf_agent` against an empty memory                                                  | Monty answered `no_match` and a new object; the port must answer the same, without tripping over a feature it did not expect                         | same answer                                                                                                                                                                                              | [`test/monty/replay_test.exs`](../test/monty/replay_test.exs)                       |
 
 The evidence figure is worth reading carefully: a slope is a difference of two
 nearly equal numbers, so the last digits of the evidence decide which hypotheses
 survive. Agreement to a thousandth in evidence is what keeps the _count_ of
-hypotheses within a couple — it is not slack in the arithmetic, it is the
-arithmetic amplifying float32 from the export.
+hypotheses close — not identical where a slope sits at the boundary. It is not
+slack in the arithmetic; it is the arithmetic amplifying float32 from the
+export.
 
 ## Counted: the same experiment, described the same way
 
@@ -213,9 +214,9 @@ Saying this plainly matters more than the table above:
   (§2.1 of `monty-differences.md`), and the first action of an episode is Monty's to the
   last digit. No draw site keeps a stream of its own now: `AddNoiseToRawDepthImage`
   and the sensor transform pipeline use the episode's stream too. The recorded
-  ten-episode evaluation reaches Monty's conclusion on Monty's step except the
-  dice boundary case above, and an episode's path can still differ where goal
-  selection decides differently from the same numbers.
+  ten-episode evaluation reaches Monty's conclusion on every episode and on
+  Monty's step, and an episode's path can still differ where goal selection
+  decides differently from the same numbers.
 - **The simulator peer in CI.** Habitat and MuJoCo need Monty's pinned conda
   environment, so the peer that drives Monty's own environments runs here as a
   probe and not as a test: no CI job has that interpreter.
@@ -227,30 +228,29 @@ Saying this plainly matters more than the table above:
   fallback's own numbers; those are tested where they live, without Monty.
 - **An episode, end to end — and the first honest measurement of one.** Ten
   episodes of `base_config_10distinctobj_dist_agent` are recorded
-  ([`test/fixtures/monty_dist_agent_10episodes.jsonl`](../test/fixtures/monty_dist_agent_10episodes.jsonl): 43, 27, 28, 27, 36, 28, 40,
-  43, 35 and 31 steps, all `match`, on the ten YCB objects), and two probes
+  ([`test/fixtures/monty_dist_agent_10episodes.jsonl`](../test/fixtures/monty_dist_agent_10episodes.jsonl): 28, 27, 27, 47, 71, 28, 32,
+  50, 33 and 36 steps, all `match`, on the ten YCB objects), and two probes
   replay them through the port's own composition — the config's learning module
   with the library the data folder's `libraries/` holds, the config's recognition policy,
   the real step coordinator — with the recording standing in for the world.
 
-  What they measure, so far: the learning module the config builds reproduces
-  Monty's evidence to the printed digit on every step (step 0 `mug=0.879
-bowl=0.822 mustard_bottle=0.806` on both sides; step 4 differs in the third
-  decimal, which is float ordering), **both on its own and through the
-  coordinator's routing** — [`scripts/probe_dist_agent_evidence.exs`](../scripts/probe_dist_agent_evidence.exs) and
+  What they measure: the learning module the config builds reproduces Monty's
+  evidence to the printed digit on every step (step 0 `bowl=0.857
+strawberry=0.855 mug=0.831` on both sides; later steps agree to float ordering),
+  **both on its own and through the coordinator's routing** —
+  [`scripts/probe_dist_agent_evidence.exs`](../scripts/probe_dist_agent_evidence.exs) and
   [`scripts/probe_dist_agent_routing.exs`](../scripts/probe_dist_agent_routing.exs) — and it holds the same hypothesis space:
   the number of hypotheses per object matches Monty's at every step (888, 1776,
   2664, … for the mug; [`scripts/probe_episode_conclusion.exs`](../scripts/probe_episode_conclusion.exs)).
 
-  **Nine of the ten episodes now replay to Monty's conclusion, on Monty's own
-  step** ([`scripts/probe_dist_agent_episodes.exs`](../scripts/probe_dist_agent_episodes.exs)): mug 43, bowl 27,
-  potted_meat_can 28, spoon 27, strawberry 36, mustard_bottle 28, golf_ball 43,
-  c_lego_duplo 35 and banana 31 — every one of them the object Monty recognised
-  and the step it recognised it on. The dice is the exception: Monty concluded
-  on step 40, its last, and the port's symmetry count reset there instead of
-  reaching five, so the episode ran out of recorded steps.
+  **All ten episodes replay to Monty's conclusion, on Monty's own step**
+  ([`scripts/probe_dist_agent_episodes.exs`](../scripts/probe_dist_agent_episodes.exs)):
+  mug 28, bowl 27, potted_meat_can 27, spoon 47, strawberry 71,
+  mustard_bottle 28, dice 32, golf_ball 50, c_lego_duplo 33 and banana 36 —
+  every one of them the object Monty recognised, in the number of steps Monty
+  took.
 
-  Getting there found two bugs, one in the port and one in the recorder:
+  Getting here found two bugs, one in the port and one in the recorder:
 
   - A run was never told the experiment's `monty_args`, so `min_eval_steps` was
     0 and the terminal condition was asked on the _first_ step. Monty does not
@@ -268,31 +268,22 @@ bowl=0.822 mustard_bottle=0.806` on both sides; step 4 differs in the third
   `record_monty_episode.py` wraps Monty's `_check_for_unique_poses` to keep the
   symmetry count, the pose-count, the two maxima it compares and, when they are
   few enough, the pose ids — and [`scripts/probe_episode_conclusion.exs`](../scripts/probe_episode_conclusion.exs)
-  prints
-  both sides of them step by step. That is how the dice was placed, and the
-  numbers are exact ([`scripts/probe_pose_sets.exs`](../scripts/probe_pose_sets.exs)): on its last step both sides
-  keep the same 24 poses out of their previous step's, but the port holds 28 in
-  total and Monty 26 — so the 90%-overlap rule reads 24/28 = 0.86 for the port
-  and 24/26 = 0.92 for Monty, and where Monty's symmetry count reaches five the
-  port's starts again. The two extra poses are ones whose evidence sits inside
-  20% of the best here and outside it there, and the two implementations'
-  evidence agrees only to about `2e-4` relative (`29.44` against `29.46`): a
-  boundary case, not a different rule — and the boundary is the _memory's_,
-  not the arithmetic's: on every step of that episode both sides pick the same
-  hypothesis id, and its rotation is `2.7e-7` rad apart
-  ([`scripts/probe_pose_drift.exs`](../scripts/probe_pose_drift.exs)), which is the six-decimal rounding the export
-  writes node positions and features with. A hypothesis whose feature sits within
-  that of its tolerance is scored differently in the two, and its evidence then
-  runs a fraction apart for the rest of the episode. Matching Monty's arithmetic
-  to the last bit would mean importing its pickles without rounding them.
+  prints both sides of them step by step. Where a boundary still moves — a
+  hypothesis whose evidence sits within 20 % of the best on one side and
+  outside it on the other — the boundary is the _memory's_, not the
+  arithmetic's: the export writes node positions and features rounded to six
+  decimals, so a hypothesis whose feature sits within its tolerance can score a
+  fraction apart, and that fraction then decides a slope the rest of the
+  episode. Matching Monty's arithmetic to the last bit would mean importing its
+  pickles without rounding them.
 
   The claim itself is a test now: "an episode of Monty's ten-episode evaluation
   ends on the object Monty named, after the steps Monty took"
   [`test/monty/recording_episode_test.exs`](../test/monty/recording_episode_test.exs)
-  replays the bowl — the shortest of
-  the nine that agree — through the config's own composition with the recorded
-  release's memory, and takes 27 steps to the bowl. It fails if a run is not
-  given the experiment's `min_eval_steps` (21 steps instead of 27).
+  replays the bowl — one of the ten that agree — through the config's own
+  composition with the recorded release's memory, and takes 27 steps to the
+  bowl. It fails if a run is not given the experiment's `min_eval_steps` (21
+  steps instead of 27).
 
   To find the first step where a replay leaves Monty — rather than comparing
   conclusions — [`scripts/probe_step_diff.exs`](../scripts/probe_step_diff.exs)

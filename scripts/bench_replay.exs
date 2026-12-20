@@ -54,7 +54,11 @@ steps = MontyRecording.load!(recording) |> Enum.reject(&(&1 == []))
 {total_us, {lm, timings}} =
   :timer.tc(fn ->
     Enum.reduce(steps, {lm, []}, fn percepts, {lm, timings} ->
-      {us, {:ok, lm}} = :timer.tc(fn -> EvidenceGraphLM.matching_step(percepts, Context.new(0), lm) end)
+      {us, {:ok, lm}} =
+        :timer.tc(fn ->
+          EvidenceGraphLM.receive(Context.new(0), percepts, [], [], [], lm)
+        end)
+
       {lm, [us | timings]}
     end)
   end)
