@@ -44,24 +44,24 @@ headings below are the grouping.
 
 ## Understand why
 
-| Page                                   | Explains                                               |
-| -------------------------------------- | ------------------------------------------------------ |
-| [architecture.md](architecture.md)     | what happens in one timestep, and where Python sits    |
-| [simulator-port.md](simulator-port.md) | why the world is on the other side of a port           |
-| [theories.md](theories.md)             | independent processes on theories, the plan            |
-| [validation.md](validation.md)         | what has been compared with Monty, and how closely     |
-| [speed.md](speed.md)                   | where a step's time goes                               |
-| [training.md](training.md)             | what training exists, what is missing, and the order   |
-| [cad-results.md](cad-results.md)       | one CAD run's numbers, with the command that made them |
-| [catch-up.md](catch-up.md)             | what a Monty release changed, and what this tree did   |
-| [open-ends.md](open-ends.md)           | what upstream itself says is not done                  |
-| [roadmap.md](roadmap.md)               | the order the rest of Monty arrives in                 |
-| [rfc-actor-split.md](rfc-actor-split.md) | a draft TBP RFC on the actor split and vote deadlines |
+| Page                                     | Explains                                               |
+| ---------------------------------------- | ------------------------------------------------------ |
+| [architecture.md](architecture.md)       | what happens in one timestep, and where Python sits    |
+| [simulator-port.md](simulator-port.md)   | why the world is on the other side of a port           |
+| [theories.md](theories.md)               | independent processes on theories, the plan            |
+| [validation.md](validation.md)           | what has been compared with Monty, and how closely     |
+| [speed.md](speed.md)                     | where a step's time goes                               |
+| [training.md](training.md)               | what training exists, what is missing, and the order   |
+| [cad-results.md](cad-results.md)         | one CAD run's numbers, with the command that made them |
+| [catch-up.md](catch-up.md)               | what a Monty release changed, and what this tree did   |
+| [open-ends.md](open-ends.md)             | what upstream itself says is not done                  |
+| [roadmap.md](roadmap.md)                 | the order the rest of Monty arrives in                 |
+| [rfc-actor-split.md](rfc-actor-split.md) | a draft TBP RFC on the actor split and vote deadlines  |
 
 ## Work on the code
 
 | Page                                                 | Covers                                                  |
 | ---------------------------------------------------- | ------------------------------------------------------- |
 | [developers.md](developers.md)                       | invariants, tests, gates, and the loop for every change |
-| [contributing-a-module.md](contributing-a-module.md) | port one Monty Python file, with its test and fixture  |
+| [contributing-a-module.md](contributing-a-module.md) | port one Monty Python file, with its test and fixture   |
 | [../AGENTS.md](../AGENTS.md)                         | the rules an agent follows in this tree                 |

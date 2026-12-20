@@ -58,7 +58,7 @@ library is immutable data handed in (see the decision at the end of
 | Log dir per worker, concatenated at the end           | Rows written as episodes finish; the aggregate is a query             | The studio already stores run history                                           |
 | Progress is a print, or nothing                       | `Phoenix.PubSub` per step, frames included                            | Watching a run is the same code as watching a live one                          |
 | Single machine                                        | `:erpc`/`Node.spawn` when the day comes                               | Episodes share no state, so distribution needs no redesign                      |
-| One object per episode, asserted                      | Same, but as a _consequence_                                          | Each episode has its own model and stream, so it cannot see another's draws    |
+| One object per episode, asserted                      | Same, but as a _consequence_                                          | Each episode has its own model and stream, so it cannot see another's draws     |
 
 The last row is the one worth arguing. Monty's restriction exists because mutable
 state leaks between episodes. Here each episode's model owns its own
