@@ -61,14 +61,16 @@ Every class the loop of this experiment runs through is implemented — the math
 the buffers, the hypotheses and their updater, the graph memory, the learning
 module, the sensors, the goal generator and motor system, the model and the
 experiment loop — and `Mix.Tasks.Monty.Readiness` and `Setup.ported/1` print
-which as they are asked rather than this file remembering it. Two things from
-that work is still open, and it is about the burst sampler:
-
-- A burst is where "which hypotheses get proposed" is decided, and that is the
-  one measured difference left on `test/evidence_lm/evidence_mujoco`: our best
-  hypothesis climbs monotonically where Monty's highest leaves the graph every
-  other step. Translate the rest of `evidence_lm_test.py` before hunting that
-  difference by hand.
+which as they are asked rather than this file remembering it. The earlier
+divergence on `test/evidence_lm/evidence_mujoco` was not in the burst sampler:
+a fresh training replay showed the step report named the step type after a
+concluding step switched the model to exploring, and newly built hypotheses
+started `possible` where Monty starts them unset, advancing the symmetry count
+a step early. Both are fixed, and the replay now follows Monty's episode
+lengths, step types and symmetry evidence; the earlier monotonic-evidence
+observation on the evaluation run still has to be re-measured before it is
+called fixed. The cases of `evidence_lm_test.py` are cited in the port's test
+file.
 
 ## Phase 2 — the environment bridge
 

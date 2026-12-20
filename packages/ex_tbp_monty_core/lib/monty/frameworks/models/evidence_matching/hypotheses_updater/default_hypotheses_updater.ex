@@ -362,7 +362,10 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.HypothesesUpdater.DefaultHypo
       locations: locations |> List.duplicate(repeats) |> Enum.concat(),
       poses: rotations,
       evidence: node_evidence |> List.duplicate(repeats) |> Enum.concat(),
-      possible: List.duplicate(true, length(rotations))
+      # Monty starts every new hypothesis not possible: the possible flags
+      # record what the symmetry and pose checks have kept, not what the
+      # evidence threshold found on the step the hypothesis was built.
+      possible: List.duplicate(false, length(rotations))
     )
   end
 

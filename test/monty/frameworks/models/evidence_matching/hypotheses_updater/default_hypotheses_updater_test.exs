@@ -60,7 +60,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.HypothesesUpdater.DefaultHypo
   end
 
   describe "the first step" do
-    test "starts one hypothesis per node and pose, none of them ruled out" do
+    test "starts one hypothesis per node and pose, none of them yet possible" do
       {updater, started, telemetry} =
         DefaultHypothesesUpdater.update_evidence(
           updater(),
@@ -71,7 +71,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.HypothesesUpdater.DefaultHypo
         )
 
       assert Hypotheses.count(started) == 6
-      assert Enum.all?(started.possible)
+      refute Enum.any?(started.possible)
       assert telemetry == %{}
       assert MapSet.member?(updater.initialised_channels["mug"], "patch")
     end
