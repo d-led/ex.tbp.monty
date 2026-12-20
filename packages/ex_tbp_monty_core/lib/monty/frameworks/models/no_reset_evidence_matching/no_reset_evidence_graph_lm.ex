@@ -181,9 +181,7 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.NoResetEvidenceGraphLM
 
   defp store(%__MODULE__{} = lm, percepts, here) do
     with {:ok, buffer} <- FeatureAtLocationBuffer.append(lm.lm.buffer, percepts) do
-      buffer =
-        Enum.reduce(percepts, buffer, &FeatureAtLocationBuffer.append_input_percepts(&2, &1))
-
+      buffer = FeatureAtLocationBuffer.append_input_percepts(buffer, percepts)
       {:ok, %{lm | lm: %{lm.lm | buffer: buffer}, last_location: here}}
     end
   end

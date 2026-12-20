@@ -114,8 +114,8 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGeneratorTest do
     defp holding_a_goal(previous, current) do
       buffer =
         FeatureAtLocationBuffer.new()
-        |> FeatureAtLocationBuffer.append_input_percepts(previous)
-        |> FeatureAtLocationBuffer.append_input_percepts(current)
+        |> FeatureAtLocationBuffer.append_input_percepts([previous])
+        |> FeatureAtLocationBuffer.append_input_percepts([current])
 
       buffer = %{buffer | channel_sender_types: %{"patch" => :sm}}
 

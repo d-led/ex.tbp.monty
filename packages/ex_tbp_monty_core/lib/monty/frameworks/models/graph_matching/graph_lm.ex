@@ -362,11 +362,11 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLM do
   @spec buffer_percepts([Message.t()], t()) :: t()
   def buffer_percepts(percepts, %__MODULE__{} = lm) do
     {:ok, buffer} = FeatureAtLocationBuffer.append(lm.buffer, percepts)
-    lm = %{lm | buffer: buffer}
 
-    Enum.reduce(percepts, lm, fn percept, lm ->
-      %{lm | buffer: FeatureAtLocationBuffer.append_input_percepts(lm.buffer, percept)}
-    end)
+    %{
+      lm
+      | buffer: FeatureAtLocationBuffer.append_input_percepts(buffer, percepts)
+    }
   end
 
   defp narrow_and_conclude(lm, ctx, narrow, feature_percepts, first_movement_detected?) do

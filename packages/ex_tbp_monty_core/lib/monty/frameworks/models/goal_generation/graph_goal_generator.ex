@@ -208,14 +208,16 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator do
     end
   end
 
-  # Monty keeps one list of percepts per step and picks the channel out of the
-  # previous step's list. Our buffer keeps percepts flat, so the previous
-  # percept is only the one to compare against when it came over the same
-  # channel — which for one sensor per step is the same thing.
   defp previous_percept_on(buffer, channel) do
     case FeatureAtLocationBuffer.get_previous_input_percepts(buffer) do
-      %Message{sender_id: ^channel} = previous -> previous
-      _another_channel_or_none -> nil
+      nil ->
+        nil
+
+      percepts ->
+        case CommunicationUtils.get_percept_from_channel(percepts, channel) do
+          {:ok, previous} -> previous
+          {:error, _no_such_channel} -> nil
+        end
     end
   end
 

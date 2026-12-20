@@ -70,7 +70,7 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
           locations: [[float()]],
           features: %{optional(String.t()) => channel_features()},
           on_object: [boolean()],
-          input_percepts: [Message.t()],
+          input_percepts: [[Message.t()]],
           last_location: [float()] | nil,
           displacements: %{optional(String.t()) => [row()]},
           channel_sender_types: %{optional(String.t()) => :sm | :lm},
@@ -182,10 +182,10 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
     )
   end
 
-  @doc "Remembers a percept the buffer's learning module was given."
-  @spec append_input_percepts(t(), Message.t()) :: t()
-  def append_input_percepts(%__MODULE__{} = buffer, %Message{} = percept) do
-    %{buffer | input_percepts: buffer.input_percepts ++ [percept]}
+  @doc "Remembers the percepts the buffer's learning module was given at one step."
+  @spec append_input_percepts(t(), [Message.t()]) :: t()
+  def append_input_percepts(%__MODULE__{} = buffer, percepts) when is_list(percepts) do
+    %{buffer | input_percepts: buffer.input_percepts ++ [percepts]}
   end
 
   @doc """
@@ -315,8 +315,9 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
 
   @doc "Whether the last sensation was processed by the learning module."
   @spec get_last_obs_processed(t()) :: boolean()
-  def get_last_obs_processed(%__MODULE__{stats: stats}) do
-    stats |> Map.get("lm_processed_steps", []) |> List.last() == true
+  def get_last_obs_processed(%__MODULE__{} = buffer) do
+    buffer.on_object != [] and
+      buffer.stats |> Map.get("lm_processed_steps", []) |> List.last() == true
   end
 
   @doc """
@@ -340,12 +341,8 @@ defmodule Monty.Frameworks.Models.Buffer.FeatureAtLocationBuffer do
     |> Enum.map(&Enum.at(buffer.locations, &1))
   end
 
-  @doc "Every percept the buffer's learning module has been given."
-  @spec get_all_input_percepts(t()) :: [Message.t()]
-  def get_all_input_percepts(%__MODULE__{input_percepts: percepts}), do: percepts
-
-  @doc "The percept before the last one, or `nil`."
-  @spec get_previous_input_percepts(t()) :: Message.t() | nil
+  @doc "The percepts the previous step delivered, or `nil`."
+  @spec get_previous_input_percepts(t()) :: [Message.t()] | nil
   def get_previous_input_percepts(%__MODULE__{input_percepts: percepts})
       when length(percepts) > 1,
       do: Enum.at(percepts, -2)

@@ -880,9 +880,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
 
   defp store_step(%__MODULE__{} = lm, percepts) do
     with {:ok, buffer} <- FeatureAtLocationBuffer.append(lm.buffer, percepts) do
-      buffer =
-        Enum.reduce(percepts, buffer, &FeatureAtLocationBuffer.append_input_percepts(&2, &1))
-
+      buffer = FeatureAtLocationBuffer.append_input_percepts(buffer, percepts)
       {:ok, %{lm | buffer: buffer}}
     end
   end

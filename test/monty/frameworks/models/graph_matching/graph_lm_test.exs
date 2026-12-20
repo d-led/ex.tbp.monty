@@ -30,11 +30,14 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLMTest do
     }
   end
 
-  defp processed(%{buffer: buffer} = lm),
-    do: %{
+  defp processed(lm) do
+    lm = observed(lm)
+
+    %{
       lm
-      | buffer: FeatureAtLocationBuffer.update_stats(buffer, %{"lm_processed_steps" => true})
+      | buffer: FeatureAtLocationBuffer.update_stats(lm.buffer, %{"lm_processed_steps" => true})
     }
+  end
 
   defp not_processed(%{buffer: buffer} = lm),
     do: %{
