@@ -52,11 +52,15 @@ defmodule Monty.Experiment.RecognitionStrategy.ObjectRecognition do
   end
 
   @doc "The first of the two conditions that holds, in Monty's order."
-  @spec call(map(), Monty.Experiment.RecognitionStrategy.RecognitionContext.t(), map()) ::
-          RecognitionResult.t()
-  def call(model, counter, state) do
+  @spec call(
+          Monty.Experiment.RecognitionStrategy.RecognitionContext.t(),
+          [Monty.Experiment.RecognitionStrategy.learning_module()],
+          Monty.Experiment.RecognitionStrategy.StepType.t(),
+          map()
+        ) :: RecognitionResult.t()
+  def call(counter, _learning_modules, step_type, state) do
     cond do
-      not model.is_exploring and counter.matching_steps >= limit(state, counter.mode) ->
+      step_type != :exploring and counter.matching_steps >= limit(state, counter.mode) ->
         %RecognitionResult{is_done: true, time_out_lms: true}
 
       counter.step >= state.max_total_steps ->

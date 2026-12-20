@@ -13,6 +13,7 @@ defmodule Monty.Experiment.RecognitionStrategy.MatchCriterion do
   of recognition rather than a step count.
   """
 
+  alias Monty.Experiment.RecognitionStrategy
   alias Monty.Experiment.RecognitionStrategy.RecognitionResult
 
   @doc """
@@ -35,11 +36,15 @@ defmodule Monty.Experiment.RecognitionStrategy.MatchCriterion do
   Monty answers `time_out_lms: is_done` here: a satisfied criterion ends the
   episode, and a module that has not concluded takes that ending as its answer.
   """
-  @spec call(map(), Monty.Experiment.RecognitionStrategy.RecognitionContext.t(), map()) ::
-          RecognitionResult.t()
-  def call(model, _counter, state) do
+  @spec call(
+          RecognitionStrategy.RecognitionContext.t(),
+          [RecognitionStrategy.learning_module()],
+          RecognitionStrategy.StepType.t(),
+          map()
+        ) :: RecognitionResult.t()
+  def call(_counter, learning_modules, _step_type, state) do
     {criterion, argument} = state.criterion
-    matched? = criterion.matched?(model.terminal_states, argument)
+    matched? = criterion.matched?(RecognitionStrategy.terminal_states(learning_modules), argument)
 
     %RecognitionResult{is_done: matched?, time_out_lms: matched?}
   end

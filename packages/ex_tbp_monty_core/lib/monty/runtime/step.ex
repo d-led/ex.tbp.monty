@@ -37,6 +37,7 @@ defmodule Monty.Runtime.Step do
   use GenServer
 
   alias Monty.Cmp.{Location, Message}
+  alias Monty.Experiment.RecognitionStrategy.StepType
   alias Monty.Runtime.{Barrier, LearningModuleServer, Registry, SensorModuleServer}
   alias Monty.Runtime.Step.State
 
@@ -144,7 +145,7 @@ defmodule Monty.Runtime.Step do
   step to deliver a handful of values
   (`docs/monty-differences.md` §2.17).
   """
-  @spec status(server()) :: Monty.Experiment.RecognitionStrategy.model()
+  @spec status(server()) :: map()
   def status(server), do: GenServer.call(server, :status, :infinity)
 
   @doc """
@@ -1017,11 +1018,13 @@ defmodule Monty.Runtime.Step do
     %{
       is_done: state.done?,
       is_exploring: state.step_type == :exploratory,
+      step_type: StepType.from_runtime(state.step_type),
       matching_steps: state.matching_steps,
       processed?: state.last_processed?,
       min_train_steps: state.min_train_steps,
       min_eval_steps: state.min_eval_steps,
       num_exploratory_steps: state.num_exploratory_steps,
+      learning_modules: learning_module_views(state),
       conclusions: Enum.map(state.learning_modules, &Map.get(state.terminal_states, &1.id)),
       terminal_states: state.terminal_states,
       still_believing: state.still_believing,
@@ -1029,6 +1032,19 @@ defmodule Monty.Runtime.Step do
       settle_left: state.settle_left,
       match_criterion: state.match_criterion
     }
+  end
+
+  defp learning_module_views(%State{} = state) do
+    Enum.map(state.learning_modules, fn %{id: id} ->
+      terminal_state = Map.get(state.terminal_states, id)
+
+      %{
+        learning_module_id: id,
+        terminal_state: terminal_state,
+        conclusion: terminal_state,
+        processed?: state.last_processed?
+      }
+    end)
   end
 
   # -- the model's own decisions --------------------------------------------

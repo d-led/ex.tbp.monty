@@ -33,9 +33,13 @@ defmodule Monty.Experiment.RecognitionStrategy.NaiveScan do
   end
 
   @doc "Done when the spiral is complete."
-  @spec call(map(), Monty.Experiment.RecognitionStrategy.RecognitionContext.t(), map()) ::
-          RecognitionResult.t()
-  def call(_model, counter, %{step_limit: step_limit}) do
+  @spec call(
+          Monty.Experiment.RecognitionStrategy.RecognitionContext.t(),
+          [Monty.Experiment.RecognitionStrategy.learning_module()],
+          Monty.Experiment.RecognitionStrategy.StepType.t(),
+          map()
+        ) :: RecognitionResult.t()
+  def call(counter, _learning_modules, _step_type, %{step_limit: step_limit}) do
     %RecognitionResult{is_done: counter.step >= step_limit}
   end
 

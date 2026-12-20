@@ -40,24 +40,28 @@ defmodule Monty.Experiment.RecognitionStrategy.MontyBaseSetStepTypeAndCheckIfDon
   end
 
   @doc "The decision, from what the model is doing and how far the phase has run."
-  @spec call(map(), Monty.Experiment.RecognitionStrategy.RecognitionContext.t(), map()) ::
-          RecognitionResult.t()
-  def call(model, counter, state) do
-    if exceeded_min_steps?(model, counter, state),
-      do: decision(model, counter),
+  @spec call(
+          Monty.Experiment.RecognitionStrategy.RecognitionContext.t(),
+          [Monty.Experiment.RecognitionStrategy.learning_module()],
+          Monty.Experiment.RecognitionStrategy.StepType.t(),
+          map()
+        ) :: RecognitionResult.t()
+  def call(counter, _learning_modules, step_type, state) do
+    if exceeded_min_steps?(step_type, counter, state),
+      do: decision(step_type, counter),
       else: %RecognitionResult{}
   end
 
-  defp decision(%{is_exploring: true}, _counter), do: %RecognitionResult{is_done: true}
-  defp decision(_model, %{mode: :train}), do: %RecognitionResult{start_exploring: true}
-  defp decision(_model, %{mode: :eval}), do: %RecognitionResult{is_done: true}
+  defp decision(:exploring, _counter), do: %RecognitionResult{is_done: true}
+  defp decision(:matching, %{mode: :train}), do: %RecognitionResult{start_exploring: true}
+  defp decision(:matching, %{mode: :eval}), do: %RecognitionResult{is_done: true}
 
-  defp exceeded_min_steps?(%{is_exploring: true} = _model, counter, state),
+  defp exceeded_min_steps?(:exploring, counter, state),
     do: counter.exploring_steps > state.num_exploratory_steps
 
-  defp exceeded_min_steps?(_model, %{mode: :train} = counter, state),
+  defp exceeded_min_steps?(:matching, %{mode: :train} = counter, state),
     do: counter.matching_steps > state.min_train_steps
 
-  defp exceeded_min_steps?(_model, %{mode: :eval} = counter, state),
+  defp exceeded_min_steps?(:matching, %{mode: :eval} = counter, state),
     do: counter.matching_steps > state.min_eval_steps
 end

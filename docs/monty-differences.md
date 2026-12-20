@@ -75,7 +75,7 @@ happens on a path Monty itself never takes.
 | [2.14](#214-the-positioning-loop-is-bounded)                                                 | The positioning loop has no bound                                           | Decision                                                    | Stops after 100 steps, and says so                                                 |
 | [2.15](#215-two-recording-environments-and-only-one-of-them-is-montys)                       | Two recording environments                                                  | Decision                                                    | A recording names which interpreter made it                                        |
 | [2.16](#216-distractors-are-refused-not-placed)                                              | Distractors are placed around the target                                    | Decision                                                    | Refused — the stand-in world holds one object                                      |
-| [2.17](#217-a-recognition-policy-is-given-what-it-reads-not-the-model)                       | A policy is handed the live model                                           | Decision                                                    | Handed a view of it: four readings                                                 |
+| [2.17](#217-a-recognition-policy-is-given-what-it-reads-not-the-model)                       | A policy is handed the learning modules                                     | Decision                                                    | Handed learning-module views and a step type                                       |
 | [2.18](#218-a-memory-arrives-as-an-export-not-as-a-pickle)                                   | A memory is a torch pickle                                                  | Decision                                                    | An export (JSONL), read once and copied per run                                    |
 | [2.19](#219-back-where-it-started-is-an-angle-not-the-same-floats)                           | "Back where it started" is exact float equality                             | Decision                                                    | An angle, to a thousandth of a degree                                              |
 | [2.20](#220-a-supervised-episodes-answer-is-a-call-and-an-impossible-config-is-refused)      | An episode's answer is written into modules                                 | Decision                                                    | A call per module; impossible configs refused, not crashed                         |
@@ -1230,22 +1230,23 @@ refusal is a run that says which feature is missing.
 
 ## 2.17 A recognition policy is given what it reads, not the model
 
-**In one line:** four readings, not the live model — so a decision can be recorded
-and replayed.
+**In one line:** learning-module views and a step type, not live processes — so a
+decision can be recorded and replayed.
 
-**What Monty does.** A policy is `__call__(self, model: MontyBase, count)`: it is
-handed the model object and reads whatever it likes off it — `model.is_done`,
-`model.is_exploring`, `model.matching_steps`, and
-`lm.recognition_status.conclusion` for each learning module. It also logs and
-telemeters every terminal decision through `logger.info` and `telemeter.info`.
+**What Monty does.** A policy is `__call__(self, ctx, learning_modules, step_type)`:
+it is handed the learning modules and the step type, and reads each module's
+`terminal_state`, `recognition_status.conclusion` and
+`buffer.get_last_obs_processed()`. It also logs and telemeters every terminal
+decision through `logger.info` and `telemeter.info`.
 
 **What this port does.**
 [`Monty.Experiment.RecognitionStrategy`](../packages/ex_tbp_monty_core/lib/monty/experiment/recognition_strategy.ex)
-declares a model _view_ — a map with exactly the readings a policy takes: the
-four above, plus the modules' terminal states and the model's match criterion,
-which `MatchCriteria` asks the model for. Each policy is a `{module, state}` pair
-dispatched by `RecognitionStrategy.call/3`. Constructors answer `{:ok, policy}` or
-`{:error, message}`, carrying Monty's `ValueError` sentences.
+declares a learning-module _view_ — a map with exactly the readings a policy
+takes: `learning_module_id`, `terminal_state`, `conclusion` and `processed?` —
+and the ported `StepType`. Each policy is a `{module, state}` pair dispatched by
+`RecognitionStrategy.call/4`, with the counters, the views and the step type.
+Constructors answer `{:ok, policy}` or `{:error, message}`, carrying Monty's
+`ValueError` sentences.
 
 **Why.** The decision is what has to be compared with Monty's, and a decision
 that can reach into live processes is a decision that cannot be recorded and
@@ -1255,7 +1256,7 @@ the same way.
 
 **What is therefore not compared.** The log lines and telemetry events Monty
 emits when a policy fires. They are the experiment's reporting, not its
-arithmetic; when the episode loop is wired to these policies, what it reports is
+arithmetic; the episode loop is wired to these policies, and what it reports is
 its own concern.
 
 ## 2.18 A memory arrives as an export, not as a pickle

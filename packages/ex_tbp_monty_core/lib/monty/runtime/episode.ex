@@ -144,7 +144,8 @@ defmodule Monty.Runtime.Episode do
   # reactions before the check is what makes `start_exploring` reach the next
   # step, and what lets a policy time the lagging modules out and still end.
   defp step_until_done(model_id, environment, ctx, policy, counter, run) do
-    decision = RecognitionStrategy.call(policy, view(model_id), counter)
+    status = view(model_id)
+    decision = RecognitionStrategy.call(policy, counter, status.learning_modules, status.step_type)
     # Read before the decision's own reactions: a policy that times the laggards
     # out ends with every module concluded, so afterwards the model cannot say
     # whether it had recognised anything.

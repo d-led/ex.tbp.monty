@@ -59,16 +59,6 @@ defmodule Monty.Experiment.RecognitionStrategy.AnyTest do
     assert ask(several) == %RecognitionResult{is_done: true, start_exploring: true}
   end
 
-  defp ask(strategy) do
-    model = %{
-      is_done: false,
-      is_exploring: false,
-      matching_steps: 0,
-      conclusions: [],
-      terminal_states: %{},
-      match_criterion: {Monty.Experiment.MatchCriteria.AnyLMsMatch, nil}
-    }
-
-    RecognitionStrategy.call(strategy, model, RecognitionContext.new(:eval))
-  end
+  defp ask(strategy),
+    do: RecognitionStrategy.call(strategy, RecognitionContext.new(:eval), [], :matching)
 end

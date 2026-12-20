@@ -55,10 +55,14 @@ defmodule Monty.Experiment.RecognitionStrategy.MinEvalMaxTotalSteps do
   The wrapped answer, held back while too little has been seen, or ended at the
   ceiling.
   """
-  @spec call(map(), RecognitionStrategy.RecognitionContext.t(), map()) ::
-          RecognitionResult.t()
-  def call(model, counter, state) do
-    wrapped = RecognitionStrategy.call(state.wrapped, model, counter)
+  @spec call(
+          RecognitionStrategy.RecognitionContext.t(),
+          [RecognitionStrategy.learning_module()],
+          RecognitionStrategy.StepType.t(),
+          map()
+        ) :: RecognitionResult.t()
+  def call(counter, learning_modules, step_type, state) do
+    wrapped = RecognitionStrategy.call(state.wrapped, counter, learning_modules, step_type)
 
     cond do
       counter.step >= state.max_total_steps ->

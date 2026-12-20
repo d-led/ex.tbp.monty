@@ -33,10 +33,16 @@ defmodule Monty.Experiment.RecognitionStrategy.Any do
   end
 
   @doc "The union of the answers, stopping at the first strategy that is done."
-  @spec call(map(), RecognitionStrategy.RecognitionContext.t(), map()) :: RecognitionResult.t()
-  def call(model, counter, %{strategies: strategies}) do
+  @spec call(
+          RecognitionStrategy.RecognitionContext.t(),
+          [RecognitionStrategy.learning_module()],
+          RecognitionStrategy.StepType.t(),
+          map()
+        ) :: RecognitionResult.t()
+  def call(counter, learning_modules, step_type, %{strategies: strategies}) do
     Enum.reduce_while(strategies, %RecognitionResult{}, fn strategy, result ->
-      result = union(result, RecognitionStrategy.call(strategy, model, counter))
+      result =
+        union(result, RecognitionStrategy.call(strategy, counter, learning_modules, step_type))
 
       if result.is_done, do: {:halt, result}, else: {:cont, result}
     end)

@@ -31,8 +31,8 @@ defmodule Monty.Experiment.RecognitionStrategy.MatchCriterionTest do
              %RecognitionResult{}
   end
 
-  # A strategy answers the same way whatever the model carries, because the
-  # criterion it applies is its own — that is the change this translation pins.
+  # A strategy answers the same way whatever another strategy carries, because
+  # the criterion it applies is its own — that is the change this translation pins.
   test "the criterion it applies is the one it was built with, not the model's" do
     {:ok, one} = MatchCriterion.new(criterion: criterion(1))
     {:ok, two} = MatchCriterion.new(criterion: criterion(2))
@@ -57,22 +57,24 @@ defmodule Monty.Experiment.RecognitionStrategy.MatchCriterionTest do
     {NamedLMsMatch, criterion}
   end
 
-  # The model always carries a criterion of two modules, so a strategy whose own
-  # criterion says one is done anyway: that is what the second case is for.
+  # Two modules answer the criterion, each with the terminal state its id maps
+  # to; the step type does not matter to this policy.
   defp answer(strategy, terminal_states) do
-    model = %{
-      is_done: false,
-      is_exploring: false,
-      matching_steps: 0,
-      processed?: true,
-      min_train_steps: 0,
-      min_eval_steps: 0,
-      num_exploratory_steps: 0,
-      conclusions: [],
-      terminal_states: terminal_states,
-      match_criterion: criterion(2)
-    }
+    learning_modules =
+      Enum.map(terminal_states, fn {id, state} ->
+        %{
+          learning_module_id: id,
+          terminal_state: state,
+          conclusion: state,
+          processed?: true
+        }
+      end)
 
-    RecognitionStrategy.call(strategy, model, RecognitionContext.new(:eval))
+    RecognitionStrategy.call(
+      strategy,
+      RecognitionContext.new(:eval),
+      learning_modules,
+      :matching
+    )
   end
 end

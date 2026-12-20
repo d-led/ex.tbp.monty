@@ -54,7 +54,12 @@ defmodule Monty.Experiment.RecognitionStrategyParityTest do
           fixture["decisions"] do
       policy = Map.fetch!(policies, name)
 
-      assert RecognitionStrategy.call(policy, model_view(model), counter_view(counter)) ==
+      assert RecognitionStrategy.call(
+               policy,
+               counter_view(counter),
+               learning_modules(model),
+               step_type(model)
+             ) ==
                %RecognitionResult{
                  is_done: expected["is_done"],
                  time_out_lms: expected["time_out_lms"],
@@ -249,25 +254,25 @@ defmodule Monty.Experiment.RecognitionStrategyParityTest do
 
   # -- the recording's shapes -------------------------------------------------
 
-  # A recording of a model has three modules; `matched_lms` says how many of them
-  # concluded, `terminal_states` is the same fact keyed by module id — with a
-  # module that timed out beside those that did — and `criterion` is the
-  # criterion the model carries.
-  defp model_view(%{"is_done" => is_done, "is_exploring" => is_exploring} = model) do
-    %{
-      is_done: is_done,
-      is_exploring: is_exploring,
-      matching_steps: model["matching_steps"],
-      processed?: model["processed"],
-      conclusions:
-        Enum.map(0..2, fn index ->
-          terminal_state(Map.get(model["terminal_states"], "lm_#{index}"))
-        end),
-      terminal_states:
-        Map.new(model["terminal_states"], fn {id, state} -> {id, terminal_state(state)} end),
-      match_criterion: criterion(model["criterion"])
-    }
+  # A recording of a model has three modules; `terminal_states` is the fact
+  # keyed by module id — with a module that timed out beside those that did —
+  # and each module's conclusion is its terminal state.
+  defp learning_modules(model) do
+    for index <- 0..2 do
+      id = "lm_#{index}"
+      state = terminal_state(Map.get(model["terminal_states"], id))
+
+      %{
+        learning_module_id: id,
+        terminal_state: state,
+        conclusion: state,
+        processed?: model["processed"]
+      }
+    end
   end
+
+  defp step_type(%{"is_exploring" => true}), do: :exploring
+  defp step_type(%{"is_exploring" => false}), do: :matching
 
   defp terminal_state(nil), do: nil
 

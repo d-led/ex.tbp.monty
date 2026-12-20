@@ -28,10 +28,14 @@ defmodule Monty.Experiment.RecognitionStrategy.MinimumLMs do
   end
 
   @doc "Done when enough modules have concluded, however they concluded."
-  @spec call(map(), Monty.Experiment.RecognitionStrategy.RecognitionContext.t(), map()) ::
-          RecognitionResult.t()
-  def call(model, _counter, %{min_lms: min_lms}) do
-    concluded = Enum.count(model.conclusions, &(&1 != nil))
+  @spec call(
+          Monty.Experiment.RecognitionStrategy.RecognitionContext.t(),
+          [Monty.Experiment.RecognitionStrategy.learning_module()],
+          Monty.Experiment.RecognitionStrategy.StepType.t(),
+          map()
+        ) :: RecognitionResult.t()
+  def call(_counter, learning_modules, _step_type, %{min_lms: min_lms}) do
+    concluded = Enum.count(learning_modules, &(&1.conclusion != nil))
 
     %RecognitionResult{is_done: concluded >= min_lms}
   end

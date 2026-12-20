@@ -37,6 +37,7 @@ defmodule Monty.Experiment.RecognitionStrategy.MontyForGraphMatchingSetStepTypeA
   step past the minimum (`docs/monty-differences.md` §2.40).
   """
 
+  alias Monty.Experiment.RecognitionStrategy
   alias Monty.Experiment.RecognitionStrategy.RecognitionResult
 
   @options [:match_criterion, :min_train_steps, :min_eval_steps, :num_exploratory_steps]
@@ -58,24 +59,29 @@ defmodule Monty.Experiment.RecognitionStrategy.MontyForGraphMatchingSetStepTypeA
     end
   end
 
-  @doc "The decision, from the model's readings and the episode's counters."
-  @spec call(map(), Monty.Experiment.RecognitionStrategy.RecognitionContext.t(), map()) ::
-          RecognitionResult.t()
-  def call(%{is_exploring: true} = model, counter, state),
-    do: after_exploratory_step(model, counter, state)
+  @doc "The decision, from the learning modules and the episode's counters."
+  @spec call(
+          RecognitionStrategy.RecognitionContext.t(),
+          [RecognitionStrategy.learning_module()],
+          RecognitionStrategy.StepType.t(),
+          map()
+        ) :: RecognitionResult.t()
+  def call(counter, learning_modules, :exploring, state),
+    do: after_exploratory_step(learning_modules, counter, state)
 
-  def call(model, counter, state), do: after_matching_step(model, counter, state)
+  def call(counter, learning_modules, :matching, state),
+    do: after_matching_step(learning_modules, counter, state)
 
-  defp after_exploratory_step(%{processed?: true}, counter, state) do
-    if counter.exploring_steps >= state.num_exploratory_steps,
-      do: %RecognitionResult{is_done: true},
-      else: %RecognitionResult{}
+  defp after_exploratory_step(learning_modules, counter, state) do
+    if any_lms_updated?(learning_modules) and
+         counter.exploring_steps >= state.num_exploratory_steps,
+       do: %RecognitionResult{is_done: true},
+       else: %RecognitionResult{}
   end
 
-  defp after_exploratory_step(_model, _counter, _state), do: %RecognitionResult{}
-
-  defp after_matching_step(%{processed?: true} = model, counter, state) do
-    if terminal_conditions?(model, counter, state) do
+  defp after_matching_step(learning_modules, counter, state) do
+    if any_lms_updated?(learning_modules) and
+         terminal_conditions?(learning_modules, counter, state) do
       %RecognitionResult{
         is_done: counter.mode == :eval and counter.matching_steps > state.min_eval_steps,
         time_out_lms: true,
@@ -86,33 +92,33 @@ defmodule Monty.Experiment.RecognitionStrategy.MontyForGraphMatchingSetStepTypeA
     end
   end
 
-  defp after_matching_step(_model, _counter, _state), do: %RecognitionResult{}
+  defp any_lms_updated?(learning_modules),
+    do: Enum.any?(learning_modules, & &1.processed?)
 
   # Monty's `_check_terminal_conditions`, in its order: nothing to agree on,
   # then the mode's minimum of matching steps, then the criterion.
-  defp terminal_conditions?(model, counter, state) do
+  defp terminal_conditions?(learning_modules, counter, state) do
     cond do
-      all_modules_gave_up?(model) -> true
-      not exceeded_min_steps?(model, counter, state) -> false
-      true -> criterion_matched?(model, state)
+      all_modules_gave_up?(learning_modules) -> true
+      not exceeded_min_steps?(counter, state) -> false
+      true -> criterion_matched?(learning_modules, state)
     end
   end
 
-  defp all_modules_gave_up?(%{conclusions: conclusions}),
-    do: conclusions != [] and Enum.all?(conclusions, &(&1 == :no_match))
+  defp all_modules_gave_up?(learning_modules),
+    do:
+      learning_modules != [] and
+        Enum.all?(learning_modules, &(&1.terminal_state == :no_match))
 
-  defp criterion_matched?(model, state) do
+  defp criterion_matched?(learning_modules, state) do
     {criterion, argument} = state.match_criterion
-    criterion.matched?(model.terminal_states, argument)
+    criterion.matched?(RecognitionStrategy.terminal_states(learning_modules), argument)
   end
 
   # Monty's `_exceeded_min_steps`: strictly past the minimum, and counted in the
   # steps a module processed rather than in timesteps.
-  defp exceeded_min_steps?(model, counter, state) do
-    if model.is_exploring,
-      do: counter.exploring_steps > state.num_exploratory_steps,
-      else: counter.matching_steps > min_matching_steps(counter, state)
-  end
+  defp exceeded_min_steps?(counter, state),
+    do: counter.matching_steps > min_matching_steps(counter, state)
 
   defp min_matching_steps(%{mode: :train}, state), do: state.min_train_steps
   defp min_matching_steps(%{mode: :eval}, state), do: state.min_eval_steps

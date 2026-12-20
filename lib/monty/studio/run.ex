@@ -530,7 +530,8 @@ defmodule Monty.Studio.Run do
   def decision(%__MODULE__{policy: nil}), do: %RecognitionResult{}
 
   def decision(%__MODULE__{policy: policy, counter: counter} = run) do
-    RecognitionStrategy.call(policy, model_view(run), counter)
+    view = model_view(run)
+    RecognitionStrategy.call(policy, counter, view.learning_modules, view.step_type)
   end
 
   # The options `Setup.model_spec/3` is given. `:memory_targets` is a port

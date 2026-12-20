@@ -252,6 +252,12 @@ goal attention → motor. The graph, evidence, feature, displacement and no-rese
 evidence modules implement the new methods, and the step hands them sensor
 percepts first, learning-module percepts after, and locations separately.
 
+**`StepType` and the recognition policy signature are ported.**
+`Monty.Experiment.RecognitionStrategy.StepType` names matching and exploring,
+and recognition policies now take the counters, the learning modules' readings
+and the step type (`RecognitionStrategy.call/4`) rather than a model view. The
+parity fixture and strategy tests use the same shape.
+
 ## Still open here
 
 Each of these is a place where a later pass has to reach the same answer Monty
@@ -262,11 +268,6 @@ is worse than one you can.
   `matching_step/3` and `exploratory_step/3` remain alongside `receive` and
   `send`; Monty drives a module only through the message flow. The runtime uses
   the message flow, but module-level tests still call the old methods.
-- **`RecognitionStrategy` still receives the model.** Monty's strategies take
-  learning modules and a `StepType`; here `RecognitionStrategy.call/3` still
-  passes the model, and the strategies read it.
-- **`StepType` is not ported.** The step type travels as Monty's own string
-  (`"matching_step"` / `"exploratory_step"`) instead of an enum.
 - **`PreEpisodeResult` and `try_run_episode` are not ported.** A pre-episode that
   cannot start answers `{:error, reason}` here, and the episode is recorded as
   crashed with the object's name attached; Monty skips it from the pretraining

@@ -75,10 +75,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
           MinEvalMaxTotalSteps.new(wrapped: wrapped, min_eval_steps: 5, max_total_steps: 10)
 
         for matching_steps <- [0, 4, 5, 6, 10] do
-          assert RecognitionStrategy.call(policy, %{is_exploring: false}, %RecognitionContext{
-                   matching_steps: matching_steps,
-                   mode: :eval
-                 }) ==
+          assert RecognitionStrategy.call(
+                   policy,
+                   %RecognitionContext{matching_steps: matching_steps, mode: :eval},
+                   [],
+                   :matching
+                 ) ==
                    %RecognitionResult{
                      is_done: matching_steps >= 5,
                      time_out_lms: time_out_lms,
@@ -105,7 +107,7 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
         for step <- [0, 7, 8, 9] do
           is_done = step >= 8
 
-          assert RecognitionStrategy.call(policy, %{}, %RecognitionContext{step: step}) ==
+          assert RecognitionStrategy.call(policy, %RecognitionContext{step: step}, [], :matching) ==
                    %RecognitionResult{
                      is_done: is_done,
                      time_out_lms: is_done,
@@ -131,8 +133,8 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
         {:ok, policy} = MaxTotalSteps.new(max_total_steps: max_total_steps)
         is_done = step >= max_total_steps
 
-        # The model is not read at all: Monty's case asserts it is not called.
-        assert RecognitionStrategy.call(policy, %{}, %RecognitionContext{step: step}) ==
+        # The learning modules are not read at all: Monty's case asserts they are not called.
+        assert RecognitionStrategy.call(policy, %RecognitionContext{step: step}, [], :matching) ==
                  %RecognitionResult{is_done: is_done, time_out_lms: is_done}
       end
     end
@@ -163,9 +165,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
 
         is_done = matching_steps >= max_steps
 
-        assert RecognitionStrategy.call(policy, %{is_exploring: false}, %RecognitionContext{
-                 matching_steps: matching_steps
-               }) == %RecognitionResult{is_done: is_done, time_out_lms: is_done}
+        assert RecognitionStrategy.call(
+                 policy,
+                 %RecognitionContext{matching_steps: matching_steps},
+                 [],
+                 :matching
+               ) == %RecognitionResult{is_done: is_done, time_out_lms: is_done}
       end
     end
 
@@ -175,9 +180,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
         {:ok, policy} =
           MaximumSteps.new(max_train_steps: max_steps, max_eval_steps: max_steps)
 
-        assert RecognitionStrategy.call(policy, %{is_exploring: true}, %RecognitionContext{
-                 matching_steps: matching_steps
-               }).is_done == false
+        assert RecognitionStrategy.call(
+                 policy,
+                 %RecognitionContext{matching_steps: matching_steps},
+                 [],
+                 :exploring
+               ).is_done == false
       end
     end
 
@@ -189,10 +197,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
           matching_steps <- [0, 2, 3, 6, 7, 8] do
         is_done = matching_steps >= max_steps
 
-        assert RecognitionStrategy.call(policy, %{is_exploring: false}, %RecognitionContext{
-                 mode: mode,
-                 matching_steps: matching_steps
-               }).is_done == is_done
+        assert RecognitionStrategy.call(
+                 policy,
+                 %RecognitionContext{mode: mode, matching_steps: matching_steps},
+                 [],
+                 :matching
+               ).is_done == is_done
       end
     end
   end
@@ -236,10 +246,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
         {:ok, policy} = StepLimit.new(max_train_steps: max_steps, max_eval_steps: max_steps)
         is_done = matching_steps >= max_steps
 
-        assert RecognitionStrategy.call(policy, matching(), %RecognitionContext{
-                 matching_steps: matching_steps,
-                 mode: mode
-               }) == %RecognitionResult{
+        assert RecognitionStrategy.call(
+                 policy,
+                 %RecognitionContext{matching_steps: matching_steps, mode: mode},
+                 [],
+                 :matching
+               ) == %RecognitionResult{
                  is_done: is_done,
                  time_out_lms: is_done,
                  start_exploring: mode == :train and matching_steps >= 0
@@ -255,10 +267,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
           matching_steps <- [0, 2, 3, 6, 7, 8] do
         is_done = matching_steps >= max_steps
 
-        assert RecognitionStrategy.call(policy, matching(), %RecognitionContext{
-                 matching_steps: matching_steps,
-                 mode: mode
-               }).is_done == is_done
+        assert RecognitionStrategy.call(
+                 policy,
+                 %RecognitionContext{matching_steps: matching_steps, mode: mode},
+                 [],
+                 :matching
+               ).is_done == is_done
       end
     end
 
@@ -268,10 +282,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
         {:ok, policy} = StepLimit.new(num_exploring_steps: num_exploring_steps)
         is_done = exploring_steps >= num_exploring_steps
 
-        assert RecognitionStrategy.call(policy, %{is_exploring: true}, %RecognitionContext{
-                 exploring_steps: exploring_steps,
-                 mode: :train
-               }) == %RecognitionResult{is_done: is_done, time_out_lms: is_done}
+        assert RecognitionStrategy.call(
+                 policy,
+                 %RecognitionContext{exploring_steps: exploring_steps, mode: :train},
+                 [],
+                 :exploring
+               ) == %RecognitionResult{is_done: is_done, time_out_lms: is_done}
       end
     end
 
@@ -281,10 +297,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
 
       for matching_steps <- [3, 5, 9] do
         result =
-          RecognitionStrategy.call(policy, matching(), %RecognitionContext{
-            matching_steps: matching_steps,
-            mode: :train
-          })
+          RecognitionStrategy.call(
+            policy,
+            %RecognitionContext{matching_steps: matching_steps, mode: :train},
+            [],
+            :matching
+          )
 
         assert result.start_exploring
         assert result.is_done == matching_steps >= 10
@@ -299,8 +317,7 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
         criterion = CountingCriterion.new(self(), matched?)
         {:ok, policy} = MatchCriterion.new(criterion: criterion)
 
-        result =
-          RecognitionStrategy.call(policy, %{terminal_states: %{}}, %RecognitionContext{})
+        result = RecognitionStrategy.call(policy, %RecognitionContext{}, [], :matching)
 
         assert result.is_done == matched?
         assert result.time_out_lms == matched?
@@ -324,12 +341,13 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
     test "is done when the conclusions reach the minimum" do
       for min_lms <- [1, 2, 3], concluded <- [0, 1, 2, 3, 4] do
         {:ok, policy} = MinimumLMs.new(min_lms: min_lms)
-        conclusions = List.duplicate(:match, concluded) ++ [nil, nil]
+        learning_modules = learning_modules(concluded)
 
         assert RecognitionStrategy.call(
                  policy,
-                 %{conclusions: conclusions},
-                 %RecognitionContext{}
+                 %RecognitionContext{},
+                 learning_modules,
+                 :matching
                ).is_done ==
                  concluded >= min_lms
       end
@@ -352,7 +370,7 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
       for step <- [0, 306, 307, 400] do
         is_done = step >= 307
 
-        assert RecognitionStrategy.call(policy, matching(), %RecognitionContext{step: step}).is_done ==
+        assert RecognitionStrategy.call(policy, %RecognitionContext{step: step}, [], :matching).is_done ==
                  is_done
       end
     end
@@ -362,7 +380,7 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
       for fixed_amount <- [1, 5, 100] do
         {:ok, policy} = NaiveScan.new(fixed_amount: fixed_amount)
 
-        assert RecognitionStrategy.call(policy, matching(), %RecognitionContext{step: 10_000}).is_done
+        assert RecognitionStrategy.call(policy, %RecognitionContext{step: 10_000}, [], :matching).is_done
       end
     end
   end
@@ -413,10 +431,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
 
         is_done = matching_steps >= max_steps
 
-        assert RecognitionStrategy.call(policy, matching(), %RecognitionContext{
-                 step: 10,
-                 matching_steps: matching_steps
-               }).is_done == is_done
+        assert RecognitionStrategy.call(
+                 policy,
+                 %RecognitionContext{step: 10, matching_steps: matching_steps},
+                 [],
+                 :matching
+               ).is_done == is_done
       end
     end
 
@@ -427,16 +447,20 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
 
       for {mode, max_steps} <- [{:train, 3}, {:eval, 7}] do
         at_limit =
-          RecognitionStrategy.call(policy, matching(), %RecognitionContext{
-            mode: mode,
-            matching_steps: max_steps
-          })
+          RecognitionStrategy.call(
+            policy,
+            %RecognitionContext{mode: mode, matching_steps: max_steps},
+            [],
+            :matching
+          )
 
         before_limit =
-          RecognitionStrategy.call(policy, matching(), %RecognitionContext{
-            mode: mode,
-            matching_steps: max_steps - 1
-          })
+          RecognitionStrategy.call(
+            policy,
+            %RecognitionContext{mode: mode, matching_steps: max_steps - 1},
+            [],
+            :matching
+          )
 
         assert at_limit.is_done
         refute before_limit.is_done
@@ -458,11 +482,12 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
 
         assert RecognitionStrategy.call(
                  policy,
-                 %{is_exploring: is_exploring},
                  %RecognitionContext{
                    step: max_total_steps + extra,
                    matching_steps: matching_steps
-                 }
+                 },
+                 [],
+                 if(is_exploring, do: :exploring, else: :matching)
                ).is_done
       end
     end
@@ -475,6 +500,16 @@ defmodule Monty.Experiment.RecognitionStrategyTest do
     strategy
   end
 
-  # A model in a matching step: the one field `StepLimit` reads.
-  defp matching, do: %{is_exploring: false}
+  defp learning_modules(concluded) do
+    for index <- 0..(concluded + 1) do
+      conclusion = if index < concluded, do: :match, else: nil
+
+      %{
+        learning_module_id: "lm_#{index}",
+        terminal_state: conclusion,
+        conclusion: conclusion,
+        processed?: true
+      }
+    end
+  end
 end

@@ -7,18 +7,19 @@ defmodule Monty.Experiment.RecognitionStrategy do
   step counters, into the one decision the episode loop asks for:
   `%RecognitionResult{is_done: ..., time_out_lms: ..., start_exploring: ...}`.
 
-  ## The model, as a policy sees it
+  ## The learning modules, as a policy sees them
 
-  Monty's policies are handed the model and read a handful of things off it.
-  Rather than reach into the runtime's processes, a policy here is given those
-  readings as a map — that is what keeps the decision logic pure and comparable
-  with Monty's own answers (`scripts/record_monty_recognition_strategy.py`). The
-  episode loop is what builds the map, from the model it is holding.
+  Monty's policies are handed the learning modules and a `StepType`, and read a
+  handful of things off each module. Rather than reach into the runtime's
+  processes, a policy here is given those readings as maps — that is what keeps
+  the decision logic pure and comparable with Monty's own answers
+  (`scripts/record_monty_recognition_strategy.py`). The episode loop is what
+  builds the maps, from the model it is holding.
 
   ## Policies are `{module, state}`
 
   Each policy is a module plus the numbers it was configured with, which is how
-  the rest of this port composes behaviour (`Monty.Experiment.RecognitionStrategy.call/3`),
+  the rest of this port composes behaviour (`Monty.Experiment.RecognitionStrategy.call/4`),
   and it means `Any` can hold a list of them without knowing what any of them
   are.
 
@@ -32,45 +33,47 @@ defmodule Monty.Experiment.RecognitionStrategy do
   alias Monty.Experiment.MatchCriteria.MatchCriterion
   alias Monty.Experiment.RecognitionStrategy.RecognitionContext
   alias Monty.Experiment.RecognitionStrategy.RecognitionResult
+  alias Monty.Experiment.RecognitionStrategy.StepType
   alias Monty.Experiment.RecognitionStatus
 
   @typedoc """
-  The model, as a recognition policy may read it.
+  A learning module, as a recognition policy may read it.
 
-  `is_done` is Monty's `model.is_done` — every learning module that matters has
-  concluded. `conclusions` is each module's answer, in module order, with `nil`
-  for a module that has not concluded. `terminal_states` is the same answers
-  keyed by module id, which is the shape a match criterion reads, and
-  `match_criterion` is the criterion the model was built with. `processed?` is
-  Monty's `check_if_any_lms_updated` for the step just taken: whether a module
-  was given something to process, as opposed to only a location to buffer.
+  `terminal_state` is what the module concluded, or `nil` if it has not
+  concluded; `conclusion` is the same answer as recognition status. `processed?`
+  is Monty's `lm.buffer.get_last_obs_processed()` for the step just taken:
+  whether the module was given something to process, as opposed to only a
+  location to buffer.
   """
-  @type model :: %{
-          required(:is_done) => boolean(),
-          required(:is_exploring) => boolean(),
-          required(:matching_steps) => non_neg_integer(),
-          required(:processed?) => boolean(),
-          required(:min_train_steps) => non_neg_integer(),
-          required(:min_eval_steps) => non_neg_integer(),
-          required(:num_exploratory_steps) => non_neg_integer(),
-          required(:conclusions) => [RecognitionStatus.conclusion() | nil],
-          required(:terminal_states) => %{
-            optional(atom() | String.t()) => MatchCriterion.terminal_state()
-          },
-          required(:match_criterion) => {module(), term()}
+  @type learning_module :: %{
+          required(:learning_module_id) => atom() | String.t(),
+          required(:terminal_state) => MatchCriterion.terminal_state(),
+          required(:conclusion) => RecognitionStatus.conclusion() | nil,
+          required(:processed?) => boolean()
         }
 
   @typedoc "A policy and the numbers it was configured with."
   @type t :: {module(), term()}
 
   @doc """
-  Applies a policy to a model and the episode's counters.
+  Applies a policy to the episode's counters, learning modules and step type.
 
   The whole reason a policy is a module and a state: this is the only place that
   need know the shape.
   """
-  @spec call(t(), model(), RecognitionContext.t()) :: RecognitionResult.t()
-  def call({module, state}, model, counter), do: module.call(model, counter, state)
+  @spec call(t(), RecognitionContext.t(), [learning_module()], StepType.t()) ::
+          RecognitionResult.t()
+  def call({module, state}, counter, learning_modules, step_type),
+    do: module.call(counter, learning_modules, step_type, state)
+
+  @doc """
+  The learning modules' terminal states, keyed by module id.
+
+  This is the shape a match criterion reads.
+  """
+  @spec terminal_states([learning_module()]) :: MatchCriterion.terminal_states()
+  def terminal_states(learning_modules),
+    do: Map.new(learning_modules, &{&1.learning_module_id, &1.terminal_state})
 
   @doc """
   The step-type numbers a policy carries, wherever in its chain it holds them.
@@ -140,7 +143,12 @@ defmodule Monty.Experiment.RecognitionStrategy do
   `state` is whatever the policy's `new/1` decided to keep — Monty keeps them as
   instance attributes, which is the same thing without the object.
   """
-  @callback call(model(), RecognitionContext.t(), state :: term()) :: RecognitionResult.t()
+  @callback call(
+              RecognitionContext.t(),
+              [learning_module()],
+              StepType.t(),
+              state :: term()
+            ) :: RecognitionResult.t()
 
   # The classes of `experiment/recognition_strategy.py`, by the name a config
   # writes after `tbp.monty.experiment.recognition_strategy.`.

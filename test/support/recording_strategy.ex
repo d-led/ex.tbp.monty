@@ -16,9 +16,9 @@ defmodule Monty.Test.RecordingStrategy do
   def new(tag, answer), do: {__MODULE__, %{tag: tag, answer: answer}}
 
   @doc "Reports `{:asked, tag}` to the caller, then answers."
-  @spec call(map(), term(), %{tag: atom(), answer: RecognitionResult.t()}) ::
+  @spec call(term(), [term()], term(), %{tag: atom(), answer: RecognitionResult.t()}) ::
           RecognitionResult.t()
-  def call(_model, _counter, %{tag: tag, answer: answer}) do
+  def call(_counter, _learning_modules, _step_type, %{tag: tag, answer: answer}) do
     send(self(), {:asked, tag})
     answer
   end

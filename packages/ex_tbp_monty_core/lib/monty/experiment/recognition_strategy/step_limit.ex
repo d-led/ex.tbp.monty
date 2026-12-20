@@ -54,14 +54,18 @@ defmodule Monty.Experiment.RecognitionStrategy.StepLimit do
   end
 
   @doc "The limit that applies to what the model is doing right now."
-  @spec call(map(), Monty.Experiment.RecognitionStrategy.RecognitionContext.t(), map()) ::
-          RecognitionResult.t()
-  def call(%{is_exploring: true}, counter, state) do
+  @spec call(
+          Monty.Experiment.RecognitionStrategy.RecognitionContext.t(),
+          [Monty.Experiment.RecognitionStrategy.learning_module()],
+          Monty.Experiment.RecognitionStrategy.StepType.t(),
+          map()
+        ) :: RecognitionResult.t()
+  def call(counter, _learning_modules, :exploring, state) do
     is_done = counter.exploring_steps >= state.num_exploring_steps
     %RecognitionResult{is_done: is_done, time_out_lms: is_done}
   end
 
-  def call(_model, %{mode: :train} = counter, state) do
+  def call(%{mode: :train} = counter, _learning_modules, :matching, state) do
     is_done = counter.matching_steps >= state.max_train_steps
 
     %RecognitionResult{
@@ -71,7 +75,7 @@ defmodule Monty.Experiment.RecognitionStrategy.StepLimit do
     }
   end
 
-  def call(_model, %{mode: :eval} = counter, state) do
+  def call(%{mode: :eval} = counter, _learning_modules, :matching, state) do
     is_done = counter.matching_steps >= state.max_eval_steps
     %RecognitionResult{is_done: is_done, time_out_lms: is_done}
   end
