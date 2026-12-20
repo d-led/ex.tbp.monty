@@ -54,27 +54,10 @@ max_steps: 30)` against an empty memory and asserts both halves of what training
 - **The mode is told to the model** (`run_test.exs`, `set_experiment_mode`), and
   the epoch plan already expresses `[{:train, n}, {:eval, m}]`
   (`Setup.epoch_plan/1`).
-- **38 of the 210 shipped experiments were blocked by nothing but the missing
-  loop** — every one of them composes, has its classes ported and has its memory.
-  Now that a training phase carries its memory, they run: the
-  `test/evidence_lm/*` family (30 of them, and Monty's own tests are their
-  referee), `surf_agent_unsupervised_{10distinctobj,10distinctobj_noise,10simobj}`,
-  `test/hierarchy/two_lms_heterarchy(+_mujoco)`,
-  `test/policy/dist_hypo_driven_multi_lm(+_mujoco)` and
-  `tutorial/surf_agent_2obj_unsupervised`.
-
-The catalog's state, measured 2026-11-06 with `MIX_ENV=test` and both world
-selectors (a run of every shipped experiment, counting the ones that open with no
-`:error` finding):
-
-| world                               | runnable  | blocked by unported classes | blocked by the world |
-| ----------------------------------- | --------- | --------------------------- | -------------------- |
-| MuJoCo (`world_simulator: :mujoco`) | 40 of 210 | 80                          | 83                   |
-| the stand-in scene (`:synthetic`)   | 60 of 210 | 144                         | 0                    |
-
-Re-derive it rather than trusting a number written down here: open every shipped
-experiment with `Monty.Studio.open/2`, pass the world you care about, and count the
-ones whose findings include an `:error`.
+- **No shipped experiment is waiting for a ported class.** Every one composes,
+  has its classes ported and has its memory; `mix monty.readiness` prints the
+  live answer, and the one config built from Monty's test doubles
+  (`test/profile/base`) is the exception it names.
 
 ## 2. What was missing — and what the first step added
 
@@ -107,14 +90,13 @@ the memory back; it keeps the value it started with. That is also the cheaper
 shape for the erlang side of the house: the memory is a value, and handing the
 same one on beats re-loading it from a library every episode.
 
-## 3. What is still missing
+## 3. What remains
 
 One rule, from the no-stand-ins decision (`git log -S'no stand-ins'`): **a gap is
 refused with a sentence, never stood in for.**
 
 Training is no longer a gap. The loop carries the memory, the run writes it at the
 end (§2), `mix monty.run` does the same, and `:training_not_implemented` is gone.
-
 The referee for one config this build steps is
 `test/monty/training_replay_test.exs`: Monty's recorded
 `test/evidence_lm/evidence` training epoch and evaluation
@@ -125,12 +107,17 @@ evidence step for step, including the step it drops. Monty's own tests assert on
 configs is Monty's own numbers for a Habitat run — comparing the graphs, not the
 pictures.
 
-A loaded library now goes into the memory the config describes: the module builds
-its `EvidenceGraphMemory` and loads the library's graphs into `GridObjectModel`s
-with `use_original_graph: true`
+A loaded library goes into the memory the config describes: the module builds its
+`EvidenceGraphMemory` and loads the library's graphs into `GridObjectModel`s with
+`use_original_graph: true`
 (`test/monty/frameworks/models/evidence_matching/learning_module/evidence_graph_lm_config_test.exs`).
 Training on top of a pretrained library therefore extends the kind of model the
 config names.
+
+A run that learned keeps what it wrote for the next run: `Monty.Studio.Learned`
+writes each module's memory into the run directory and the `trained` library from
+both the queue worker and `mix monty.run`, and `Setup.memory_for/2` finds a
+library the next config asks for (`test/monty/studio/learned_test.exs`).
 
 (A debt stood here for part of 2026-11-17 — "an unsupervised run cannot report its
 own accuracy" — and it was wrong. It rested on a `graph_id_to_target` read from a
@@ -144,7 +131,8 @@ memory's names mean and how many objects one graph can carry.)
 
 1. A referee for a Habitat-only config, if one is wanted, from Monty's own
    numbers.
-2. Then let a later run find the library an earlier one wrote.
+2. The unsupervised arm's pose judgement (§10), if it is to match the supervised
+   arm's conclusions.
 
 No porting order is needed. No shipped experiment is refused for a class this port
 has not written; `mix monty.readiness` prints the counts.

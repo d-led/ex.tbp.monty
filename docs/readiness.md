@@ -3,7 +3,7 @@
 `mix monty.readiness` opens every experiment Monty ships and says what stops
 each one. This page explains how to read its answer. Re-run the command rather
 than quoting its numbers: a class that lands moves every row, and so does a pull
-from Monty (`mix monty.refresh` does the pull, the copy and this).
+from Monty (`mix monty.inputs` refreshes the copy, and this task reads it).
 
 ```
 mix monty.readiness            # the counts and the class ranking
@@ -119,35 +119,27 @@ last ones ranked here, and all are written (§2.37–§2.39, §23, §24, §31).
 
 ## What is left
 
-1. **The image world's memory.** The `*_world_image_on_scanned_model` family is
-   written: the class, its interface, the PNG decoder its colour needs and a
-   world kind that opens a config's captures (§2.37, §2.38). `mix monty.run
-world_image_on_scanned_model` steps a real capture in 80–150 ms a step. A
-   whole episode needs the decision §2.35 left open: each step keeps the
-   480 × 640 view finder as nested lists, so a 400-step run stopped at step 66 on
-   the worker's heap ceiling. Two ways out are open: frames as binaries, a
-   quarter of the cost, or poses without frames. Either turns 66 steps into
-   Monty's 387.
-2. **The cows family's speed.** The fourteen configurations run. One step of
+1. **The cows family's speed.** The fourteen configurations run. One step of
    `base_infer_cows_small_compositional` in MuJoCo, whose view is 256×256, costs
    about 5 s where Monty's costs milliseconds: `SlicMerge` 2.1 s and `Vocus2`
    2.6 s (§2.36). SLIC in a NIF, and the salience map's pyramids, would make a
    whole run of that family practical. The NIF is the way to that speed: the loop
    that agrees with `skimage` label for label is not the fastest one in Elixir.
-3. **Monty's own pytest fixture.** `test/profile/base` names a test double from
+2. **Monty's own pytest fixture.** `test/profile/base` names a test double from
    Monty's `tests/` tree, which no port can have. It cannot run here and should
    stay so unless the fixture itself is ported; the other `test/*` configs that
    name a class run here, and the `test/hierarchy/*` files without an
    experiment class are partial configs rather than experiments.
-4. **The refreshed code.** Monty pulls change a transform, a counter or a name.
+3. **The refreshed code.** Monty pulls change a transform, a counter or a name.
    The configs, the map and this survey follow the pull; the Python modules are
    the reviewer's to translate.
 
 One prerequisite is still worth knowing about. The config's two sensors keep
-every observation of an episode, which is Monty's behaviour and, in this port's
-representation, four gigabytes of heap by step 1200. The run now says so instead
-of stopping silently (§2.35). The three ways out — a raised ceiling, poses
-without frames, frames as flat binaries — are written down there.
+every observation of an episode, which is Monty's behaviour; here the raw frames
+are kept as binaries and decoded when a logger reads them (§2.40), so what a long
+episode costs is bounded rather than four gigabytes of nested lists. A run that
+does pass its heap ceiling still reports the stop rather than ending silently
+(§2.35).
 
 ## Two rules this survey is held to
 

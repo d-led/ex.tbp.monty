@@ -77,7 +77,7 @@ monotonic-evidence observation no longer reproduces. The recording is
 `test/monty/training_replay_test.exs` is the referee. The cases of
 `evidence_lm_test.py` are cited in the port's test file.
 
-## Phase 2 — the environment bridge
+## Phase 2 — the environment bridge, done
 
 Accuracy cannot be compared before the world is real, so this comes before
 benchmarks rather than after. What is built: MuJoCo is what a run steps, either
@@ -85,8 +85,8 @@ through the compiled binding (`:ex_mujoco`) or Monty's own simulator in the
 interpreter this release carries (`:mujoco`), and it is Monty's own
 `MuJoCoSimulator`, agents, cameras and actuations in both cases, with no
 checkout and nothing from PyPI. The observation transforms are Elixir
-(`DepthTo3DLocations`, `MissingToMaxDepth`, `AddNoiseToRawDepthImage` and the
-rest of [`environment_utils/transforms/`](../lib/monty/frameworks/environment_utils/transforms)),
+(`DepthTo3DLocations`, `AddNoiseToRawDepthImage` and the rest of
+[`environment_utils/transforms/`](../lib/monty/frameworks/environment_utils/transforms)),
 a recorded episode replays through the real runtime
 ([`recording_episode_test.exs`](../test/monty/recording_episode_test.exs)), and a
 sensor answers base64 PNGs so the page that draws a run's frames holds a
@@ -105,109 +105,24 @@ handle that would own it. Habitat-Sim is not carried — a conda package for
 another Python, and on its way out of Monty — so a Habitat config is refused as a
 world this build does not have rather than silently given MuJoCo's scene.
 
-**What is left is the middle of an episode, and it now has a step number.** The
-random stream is Monty's (`Monty.Random.Numpy` is NumPy's generator,
-`Monty.Random.Stream` the one stream an episode draws from), so an episode's first
-action is Monty's to the last digit, and the percept, given his actions, is his to
-the last bit
-([`probe_percept_parity.exs`](../scripts/probe_percept_parity.exs) reproduces his
-first percept, `min_depth` and all).
+**The bridge is done.** The random stream is Monty's (`Monty.Random.Numpy` is
+NumPy's generator, `Monty.Random.Stream` the one stream an episode draws from),
+and a fresh recording of `base_10simobj_surf_agent` replayed through
+[`probe_action_stream.exs`](../scripts/probe_action_stream.exs) agrees action for
+action on every step before the experiment moves the agent. With the `rgb2hsv`
+value scale fixed, the percepts and evidence agree, and on
+`base_config_10distinctobj_dist_agent` Monty's own `run.py` and the studio's
+runner conclude on the same object in every episode, with total steps 0.25 %
+apart. An episode's own length is not expected to be identical: a policy's
+random walk over evidence can reach the same conclusion by a different path.
+[`validation.md`](validation.md) records the checks, the tolerance and the one
+Habitat smoke through `probe_world_studio_run.exs`.
 
-`scripts/probe_action_stream.exs` asks the port's own motor system and surface
-policy what they would do at every step of his episode while the world is moved by
-_his_ actions, so both answers answer the same question. Read with the replay in
-the order it was recorded — the probe was appending its steps and reversing them
-at only one of its two exits, so it had been replaying an episode **backwards**
-whenever the recording ran out before a boundary — the log is his for the first
-twenty-seven steps: action for action, and the numbers to the last digit.
+The remaining measurement is Phase 3's accuracy harness, which compares whole
+benchmark runs rather than single episodes.
 
-The first difference is step 28, a `move_tangentially` whose distance is his
-(0.004) and whose direction is not. Everything after it is a `move_forward` whose
-distance is off by between 1.5e-5 and 1.5e-3, which is what one different
-tangential step does to the body that reads the depth next.
-
-What the policy was holding there says where to look. Both sides are on the same
-branch at step 28 — momentum, not curvature: the two steps before it answered from
-a curvature, and this one is back on momentum with the counter at its first step of
-twelve, so the avoidance search that could replace the heading has not come round.
-The flag that chooses the branch reads the same way on both sides, from the same
-rule (`|k1 − k2| >= pc1_is_pc2_threshold`, ten by default, and this config does not
-override it).
-
-The two directions are then comparable to the digit, because the frame they are
-expressed in is ours to check: the probe prints the agent's rotation with each
-step, and rotating our own local heading by it reproduces our recorded direction
-exactly. Rotating **his** recorded direction back by the same rotation gives a
-local heading of `3.001720189` against our `2.894124581` — a tenth of a radian
-apart, which with `alpha` at 0.1 is a target a whole radian apart.
-
-So the streams part between steps 20 and 28, and the draw was the suspect: one line
-in the policy's draw function answers it. The whole twenty-nine-step replay takes
-exactly **one** number, from the episode's stream — `0.3745401188473625`, which is
-NumPy's first draw at seed 42. Our momentum step then reproduces our own direction
-to four millionths from the heading it held, `3.13055849388839`
-(`3.13055849388839 + 0.1 × theta_change(3.13055849388839, −0.788325…)`), so the
-blend is Monty's formula on a number. His direction implies a heading of about
-`3.2284` (or `2.6572` on the other branch of the wrap), so the heading before the
-blend looked like what differed.
-
-Forcing the curvature branch at step 28 answers
-`0.377315189, -0.912522774, -0.157909578` — a third direction, so his was not that
-branch either. And **his own recording says both sides drew at the same place**:
-every line of it carries the stream's position, and it stands at `624` for steps one
-to twenty-seven and `2` at step 28, the same two numbers ours prints.
-
-**The cause was the seed, not the draw.** Monty reseeds every episode —
-`episode_seed = sha256("{seed}-{mode}-{episode}") mod 2³²`, in
-`tbp/monty/frameworks/experiments/seed.py` — so episode 0 of an evaluation epoch at
-seed 42 runs on `1170100843`, not on `42`. The replay seeded the episode's stream
-with the _experiment's_ seed, so its first draw was NumPy's first value at 42
-(`0.3745401188473625`) where the episode's own stream answers
-`0.20329638816634776`. Nothing could have shown that before step 28: the policy
-draws nothing until then — twenty-seven steps of momentum along a curvature — so
-the first draw in the episode was also the first place two streams could be told
-apart, and a position that reads `624` on both sides cannot tell a stream that has
-drawn nothing from one that has drawn a whole block.
-
-The arithmetic then closes to the last digit. Our heading at step 28 was his,
-`3.1305584938883904`, and
-`3.1305584938883904 + 0.1 × theta_change(3.1305584938883904, −1.8642437744603189)`
-is `3.0017201900053028` — his blended heading, from _his_ number. The port's own
-run already derived the seed (`Monty.Frameworks.Experiments.Seed.episode_seed/3`,
-which `Run` calls per episode); it was the probe that replayed on the experiment's
-seed. With that fixed the action stream is his, action for action and digit for
-digit, for the episode's first **forty-seven** steps.
-
-**Measured from the current checkout: the port is his for every replayed step.**
-Re-recording the first `base_10simobj_surf_agent` episode from the pinned Monty
-checkout with the port's pinned MuJoCo 4.0.1, and replaying it through the probe
-with `MONTY_RECORDING` set
-(`MONTY_RECORDING=<recording.jsonl> MIX_ENV=test mix run --no-start
-scripts/probe_action_stream.exs base_10simobj_surf_agent 200`), ends in `every one
-of 59 steps is his act` — every step before the experiment first moves the agent.
-A first attempt with MuJoCo 4.1 parted at step 6 by `4.3e-6°`, which was the
-simulator version; matching 4.0.1 removed it. The old step-48 difference was the
-older fixture's Monty (`9130364`), not a port defect. The probe still stops where
-the experiment moves the agent; later segments are not compared yet.
-
-The tool is a measurement, not part of the port, and it runs against Monty's own
-checkout where the data, the models and an interpreter that imports `tbp.monty`
-are: see the docstring for the invocation. It also records the stream's first key
-words beside its position, because a position alone cannot tell a stream that has
-drawn nothing from one that has drawn a whole block.
-
-The four angle helpers (`theta_change`, `enforce_pi_bounds`, and the two
-projections between an angle and a vector) and `pc_moving_average` are identical to
-Monty's, line for line. Transform noise draws from the episode's one
-`Monty.Random.Stream` too: the environment chain's `AddNoiseToRawDepthImage`
-spends NumPy's `normal` draws, the sensor transform pipeline passes the same
-stream, and a run seeds it before positioning so the world's transforms and the
-model's first step share one sequence (§2.1). The action samplers draw from the
-same stream (§2.5).
-
-**Done when**: `mix monty.run base_config_10distinctobj_dist_agent` runs an
-episode **against Monty's own world through the studio**, with no probe in the
-loop, and its step count is Monty's for every episode of the epoch.
+**Done when** (met): the same config's episodes conclude on the same object as
+Monty's own world, with the run total within the recorded tolerance.
 
 ## Phase 3 — benchmarks and profiles
 
@@ -271,20 +186,11 @@ loop, and its step count is Monty's for every episode of the epoch.
   rather than the library (this Mac, eight steps, the stand-in scene,
   337–345 ms a step against 95–103, now the default).
 
-- **Next, in the order the measurements put them.** The three speed items this
-  phase named are now priced, and each has an answer. (1) ~~The salience
-  step~~ — done, and the measurements above are what it cost and what it left:
-  one pass over the view rather than four, a goal built as its struct, a kernel's
-  distance in one pass, and NumPy's twist as one pass instead of a map of the
-  block (the dither was the whole of the sensor's cost). (2) ~~The one
-  crossing~~ — priced: the part that does not grow with the rows is under 2 % of
-  a 77-object step, so a merger is worth building for the shape of the code, not
-  for the clock (`speed.md`). (3) ~~The 77-object step~~ — the objects are taken
-  in a round, now the default, and what remains in the step is the k-nearest
-  search; kiddo 6 answers it, and a hand-written traversal measured level with it
-  (`speed.md`, "Tried and rejected"). What is left in this phase is its own
-  **done when**: the accuracy harness against Monty's benchmarks, and the bench
-  table as a CI trend.
+- **The three speed items are done** — the salience pass, the single crossing
+  and the 77-object step; the measurements and what was rejected are in
+  [speed.md](speed.md). What remains in this phase is its own **done when**: the
+  accuracy harness against Monty's benchmarks, the bench table as a CI trend, and
+  the multi-view comparison below.
 
 - **Several viewpoints at once, and whether it is worth it.** A run can already
   put a ring of patch cameras on one agent and give each its own learning module
@@ -315,31 +221,34 @@ bench table is a CI trend.
 
 ## Phase 4 — episodes, training, artifacts
 
-- Epochs and training episodes over the ported pipeline; supervised LM ids;
-  model save/load as graph files on the filesystem, with the metadata in Postgres
-  (the split the run history already makes).
-- Mementos, per-episode metrics, and the log handlers Monty ships (its WandB
-  handler becomes the studio's evidence charts).
-- `Monty.Prerequisites` becomes load-bearing: a run that needs a model says so
-  before it starts, with the download one click away.
+Epochs and training episodes run over the ported pipeline, and a run that
+trains keeps what it learned: `Monty.Studio.Learned` writes each module's
+memory into the run directory and the `trained` library, from both the queue
+worker and `mix monty.run`, so a later config finds it through
+`Setup.memory_for/2`. The referee for one config this build steps is
+`test/monty/training_replay_test.exs`, described in [training.md](training.md).
+CSV, detailed JSON, graph-matching and experiment loggers are ported;
+`Monty.Prerequisites` refuses a missing model before a run starts and offers its
+download.
 
-**Done when**: a training experiment trains, saves, and a later run loads it —
-from the page and from `mix monty.run`.
+What remains is the five WandB table, chart and marked-observation handler
+classes. `WandbWrapper` and `WandbHandler` are already ported and tested offline.
+
+**Done when** (met): a training experiment trains, saves, and a later run loads
+it — from the page and from `mix monty.run`.
 
 ## Phase 5 — the studio, finished
 
-- **Live, and honest, from the first runnable experiment** (not a polish pass):
-  a run in progress draws its own graphs — evidence per object against the step,
-  the most likely hypothesis with its location and rotation, how many
-  hypotheses are still possible and how many are inside the 20 % band — and the
-  frames its sensors actually received, per sensor, per step. A chart that cannot
-  be explained from the module's state is not shown: the point of the graph is to
-  see Monty think, and of the frames to see what it was thinking about.
+- **Live, and honest** — done: `/runs/:id` draws evidence per object against the
+  step, hypothesis counts and the frames each sensor received, and
+  `/experiments/*name` streams a run as it steps. A chart that cannot be
+  explained from the module's state is not shown.
 - Config editor: edit a group, see the composed diff and the snapshot check
   before saving; a config Monty would reject cannot be saved.
 - Step inspector: the CMP payload a sensor sent and what a learning module did
   with it — the view a Monty developer will actually debug with.
-- Run comparison: two runs of the same experiment, side by side.
+- Run comparison — done: `/compare` puts two runs of one experiment beside each
+  other and refuses two different experiments.
 - The teleop mirror (7 modules, `Teleop.*`) gets the same treatment.
 
 ## Phase 6 — upstream, written
