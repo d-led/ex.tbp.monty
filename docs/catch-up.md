@@ -1,10 +1,10 @@
-# Catching up with Monty 0.62
+# Catching up with Monty
 
-Monty moves, and this port has to move with it, module for module. This page is
-the record of one such move: from Monty 0.60.0 to 0.62.0, what upstream changed,
-what this tree changed with it, and what is still open here. Read it when you want
-to know why a name looks new, or which of Monty's recent decisions this port has
-already taken.
+Monty moves, and this port has to move with it, module for module. This page
+records the moves: from Monty 0.60.0 to 0.62.0, then to 0.63.0, what upstream
+changed, what this tree changed with it, and what is still open here. Read it
+when you want to know why a name looks new, or which of Monty's recent decisions
+this port has already taken.
 
 The inputs are the check of record. `priv/monty/inputs.json` names the Monty
 revision the configs and snapshots were copied from, `mix monty.inputs --check`
@@ -216,12 +216,52 @@ class or a blocked download; the `test/hierarchy/*` files without an
 No experiment needed deprecating. This tree's own sets (`dogs`, `cad`, `sharing`,
 `live`) sit beside Monty's mirror and remain; each opens without a finding.
 
+## After 0.63.0: cortical messaging, attention and `Result`
+
+Monty 0.63.0 reworks how messages travel between sensor modules, learning
+modules, attention and the motor system, and introduces a result type for
+operations that can refuse.
+
+- **`Result[T, E]` is `Ok[T] | Err[E]`.** `Monty.Result` and its `Ok`/`Err`
+  structs are ported. VOCUS2 operating limits answer a `Result`, and the
+  affected tests translate the new verdicts.
+- **The CMP gained `Location` and `HasOptionalLocation`.** `location_mean/1`
+  accepts any collection whose elements have a `location`, including a
+  `Location` message. Both are ported.
+- **Attention filters percepts and grouped goals.** `AttentionSystem` no longer
+  has `step/3`: it has `filter_sm_percepts/3` and `filter_goals/4`, which answer
+  a `FilteredGoals` with goals grouped by sender and drop a sender whose goals
+  were all filtered out. The default and no-op systems and the attention tests
+  are ported; the runtime step still folds its flat goal list through the new
+  filter until the messaging flow itself is ported.
+- **The buffer keeps one input-percept collection per step.**
+  `FeatureAtLocationBuffer.append_input_percepts/2` appends the step's
+  collection rather than one percept, `get_previous_input_percepts/1` answers
+  the previous step's collection, and the goal generator finds its channel in
+  it. `get_all_input_percepts/1` is gone. This is ported.
+- **The config renames follow upstream.** `motor_system_config` is
+  `motor_system`, `missing_depthto3d_*` is `depthto3d_*`, and
+  `noise_depthto3d_*` / `gaussianblur_depthto3d_*` follow. The copied configs,
+  snapshots, port-owned experiment sets, module map and provenance are refreshed.
+
+The messaging rework itself is not yet ported here. Monty's learning modules
+now take part through `receive/5`, `send/2` and `path_integrate/2`, exchange
+`LearningModuleMessages`, and the model runs sensor modules → percept attention →
+recurrent receive/send/vote rounds → goal attention → motor
+(`MontyBase.full_step`). `goal_generation.py` also drops its catch-all keyword
+arguments. The port still drives the old matching/exploratory methods and keeps
+their flat goals until that flow is moved.
+
 ## Still open here
 
 Each of these is a place where a later pass has to reach the same answer Monty
 reached. They are listed rather than hidden because a difference you cannot find
 is worse than one you can.
 
+- **The cortical-messaging flow is not ported yet.** Learning modules do not
+  implement `receive`/`send`/`path_integrate` or exchange
+  `LearningModuleMessages`, and the runtime step does not yet run Monty's
+  sensor → attention → recurrent LM → goal-attention → motor flow.
 - **`RecognitionStrategy` still receives the model.** Monty's strategies take
   learning modules and a `StepType`; here `RecognitionStrategy.call/3` still
   passes the model, and the strategies read it.
