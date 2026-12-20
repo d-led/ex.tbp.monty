@@ -40,14 +40,14 @@ Three kinds, and the distinction is the one to keep:
 ## A new Monty landed: one command
 
 ```
-mix monty.inputs             # fast-forward the checkout, then copy Monty's files
-mix monty.inputs --no-update  # copy the checkout exactly as it stands
+mix monty.refresh            # fast-forward the checkout, then everything below
+mix monty.refresh --no-update  # copy the checkout exactly as it stands
 ```
 
 The refresh has two halves, and both are needed. The first is the **copy** of
 Monty's files. The second is the **map** from each Python class to the Elixir
 module that answers for it, with the censuses that say which of those a config
-names. Run these in order, each as its own review:
+names. Run in this order, each a task of its own:
 
 1. `mix monty.inputs` — fast-forward, then copy `conf/`, the snapshots and the
    licence into `priv/monty/`;
@@ -63,9 +63,10 @@ names. Run these in order, each as its own review:
    saying why, no checkout past the map;
 6. `mix monty.readiness` — the numbers, because they moved.
 
-Stop at the first step that refuses; its own message says what to do. A census
-written after a failed copy would describe a tree the map disagrees with, so
-the copy has to land before the map and the census are regenerated.
+The chain stops at the first step that refuses, whose own message says what to
+do. A census written after a failed copy would describe a tree the map
+disagrees with, which is why they are one command and not six lines in a
+README.
 
 ## What deliberately does not travel
 

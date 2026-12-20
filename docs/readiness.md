@@ -3,7 +3,7 @@
 `mix monty.readiness` opens every experiment Monty ships and says what stops
 each one. This page explains how to read its answer. Re-run the command rather
 than quoting its numbers: a class that lands moves every row, and so does a pull
-from Monty (`mix monty.inputs` refreshes the copy, and this task reads it).
+from Monty (`mix monty.refresh` does the pull, the copy and this).
 
 ```
 mix monty.readiness            # the counts and the class ranking

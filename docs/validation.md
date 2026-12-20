@@ -211,11 +211,11 @@ Saying this plainly matters more than the table above:
   steps that is Monty's only up to the random-stream difference below.
 - **The path of a run, past its first steps.** The model's draws are Monty's now
   (§2.1 of `monty-differences.md`), and the first action of an episode is Monty's to the
-  last digit. From some later step the two runs part, though, and two of ten
-  episodes of the comparison above agree on their step count. Two draw sites are
-  still on their own stream (`AddNoiseToRawDepthImage` and the sensor transform
-  pipeline), and neither is in the config compared here, so that is not yet the
-  explanation.
+  last digit. No draw site keeps a stream of its own now: `AddNoiseToRawDepthImage`
+  and the sensor transform pipeline use the episode's stream too. The recorded
+  ten-episode evaluation reaches Monty's conclusion on Monty's step except the
+  dice boundary case above, and an episode's path can still differ where goal
+  selection decides differently from the same numbers.
 - **The simulator peer in CI.** Habitat and MuJoCo need Monty's pinned conda
   environment, so the peer that drives Monty's own environments runs here as a
   probe and not as a test: no CI job has that interpreter.
