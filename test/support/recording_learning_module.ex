@@ -28,14 +28,28 @@ defmodule Monty.Test.RecordingLearningModule do
   end
 
   @impl true
-  def matching_step(percepts, ctx, state) do
+  def receive(ctx, sm_percepts, lm_percepts, _lm_contexts, _lm_votes, state, compute?) do
+    if sm_percepts != nil and Monty.Runtime.location_only_step?(sm_percepts) do
+      {:ok, add_lm_processing_to_buffer_stats(state, false)}
+    else
+      percepts = if sm_percepts != nil, do: sm_percepts ++ lm_percepts, else: lm_percepts
+
+      state =
+        if compute?,
+          do: record_matching_step(percepts, ctx, state),
+          else: record_exploratory_step(percepts, ctx, state)
+
+      {:ok, add_lm_processing_to_buffer_stats(state, true)}
+    end
+  end
+
+  defp record_matching_step(percepts, ctx, state) do
     Kernel.send(state.notify, {:learning_step, state.id, percepts, ctx.mode})
 
-    {:ok,
-     state
-     |> Map.update!(:steps, &(&1 + 1))
-     |> Map.update!(:seen, &(&1 ++ percepts))
-     |> conclude_when_due()}
+    state
+    |> Map.update!(:steps, &(&1 + 1))
+    |> Map.update!(:seen, &(&1 ++ percepts))
+    |> conclude_when_due()
   end
 
   # A module that needs a few steps to decide. The cases about the time a module
@@ -56,10 +70,9 @@ defmodule Monty.Test.RecordingLearningModule do
     Map.put(state, :stepwise_target_object, label)
   end
 
-  @impl true
-  def exploratory_step(percepts, ctx, state) do
+  defp record_exploratory_step(percepts, ctx, state) do
     Kernel.send(state.notify, {:exploratory_step, state.id, percepts, ctx.mode})
-    {:ok, %{state | seen: state.seen ++ percepts}}
+    %{state | seen: state.seen ++ percepts}
   end
 
   @impl true

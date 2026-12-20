@@ -39,10 +39,16 @@ defmodule Monty.TestDoubles.FakeLearningModule do
   def new(_options \\ []), do: %__MODULE__{test_attr_1: true, test_attr_2: true}
 
   @impl true
-  def matching_step(_percepts, _ctx, %__MODULE__{} = module), do: {:ok, module}
-
-  @impl true
-  def exploratory_step(_percepts, _ctx, %__MODULE__{} = module), do: {:ok, module}
+  def receive(
+        _ctx,
+        _sm_percepts,
+        _lm_percepts,
+        _lm_contexts,
+        _lm_votes,
+        %__MODULE__{} = module,
+        _compute?
+      ),
+      do: {:ok, module}
 
   @impl true
   def send_out_vote(%__MODULE__{} = module), do: {nil, module}

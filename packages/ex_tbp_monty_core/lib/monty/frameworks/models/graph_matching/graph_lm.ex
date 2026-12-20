@@ -289,54 +289,7 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLM do
     }
   end
 
-  # -- stepping -------------------------------------------------------------
-
-  @doc """
-  Monty's `matching_step`: what the observation makes possible, and what it does
-  not.
-
-  A location-only step is nothing to match on and returns the module unchanged;
-  a step with features narrows the possible matches, concludes `:no_match` when
-  nothing is left, steps the goal generator and records the step's statistics.
-  """
-  @impl true
-  @spec matching_step([Message.t()], Monty.Context.t(), t()) :: {:ok, t()}
-  def matching_step(percepts, ctx, %__MODULE__{} = lm),
-    do: matching_step(percepts, ctx, lm, &compute_possible_matches/4)
-
-  @doc """
-  The same, narrowing with `narrow` rather than with this class's own scheme.
-
-  A matching scheme is what `DisplacementGraphLM`, `FeatureGraphLM` and the
-  evidence module each supply, so it is a callback here for the same reason the
-  pose is: Monty inherits the method and overrides it, and a class that
-  composes must be able to name what it composes.
-  """
-  @spec matching_step(
-          [Message.t()],
-          Monty.Context.t(),
-          t(),
-          (t(), Monty.Context.t(), [Message.t()], boolean() -> {:ok, t()} | {:error, term()})
-        ) :: {:ok, t()}
-  def matching_step(percepts, ctx, %__MODULE__{} = lm, narrow) do
-    if Monty.Runtime.location_only_step?(percepts) do
-      {:ok, lm}
-    else
-      first_movement_detected? = agent_moved_since_reset?(lm)
-      feature_percepts = Enum.filter(percepts, & &1.process_features_in_lm)
-      log_not_moved(lm, first_movement_detected?)
-
-      case add_displacements(lm, percepts) do
-        {:error, _reason} ->
-          {:ok, lm}
-
-        {:ok, displaced} ->
-          displaced
-          |> buffer_percepts(lm)
-          |> narrow_and_conclude(ctx, narrow, feature_percepts, first_movement_detected?)
-      end
-    end
-  end
+  # -- messages -------------------------------------------------------------
 
   # Monty logs it and matches anyway: the first step of an episode has nothing
   # behind it to have moved from, which is a zero displacement rather than a
@@ -385,20 +338,6 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLM do
   # names the module `:no_match` rather than reporting an empty hypothesis space.
   defp concluded(lm) do
     if get_possible_matches(lm) == [], do: set_individual_ts(lm, :no_match), else: lm
-  end
-
-  @doc "Monty's `exploratory_step`: buffer the observation, learn nothing yet."
-  @impl true
-  @spec exploratory_step([Message.t()], Monty.Context.t(), t()) :: {:ok, t()}
-  def exploratory_step(percepts, _ctx, %__MODULE__{} = lm) do
-    if Monty.Runtime.location_only_step?(percepts) do
-      {:ok, lm}
-    else
-      case add_displacements(lm, percepts) do
-        {:ok, displaced} -> {:ok, buffer_percepts(displaced, lm)}
-        {:error, _reason} -> {:ok, lm}
-      end
-    end
   end
 
   @doc "Monty's `path_integrate`: a graph module has no path to integrate here."

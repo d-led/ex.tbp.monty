@@ -9,9 +9,9 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
   what voting exchanges — live in `Monty.Runtime.Step` where they can be read
   and tested in one place.
 
-  `matching_step/3` updates evidence and hypotheses; `exploratory_step/3`
-  accumulates for later training. `send_out_vote/1` is called for every module
-  before any module receives votes, which is what makes a vote round a round.
+  `receive/7` ingests a message round; `send/2` emits one. `send_out_vote/1` is
+  called for every module before any module receives votes, which is what makes
+  a vote round a round.
   """
 
   alias Monty.Cmp.{AttentionRegion, Goal, Message}
@@ -21,12 +21,6 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
   @type percepts :: [Message.t()]
   @type ctx :: Monty.Context.t()
   @type vote :: term()
-
-  @doc "A step in which recognised objects are being matched against memory."
-  @callback matching_step(percepts(), ctx(), state) :: {:ok, state}
-
-  @doc "A step in which the module explores without matching."
-  @callback exploratory_step(percepts(), ctx(), state) :: {:ok, state}
 
   @doc "Integrates the locations a step brought into the module's hypotheses."
   @callback path_integrate([Monty.Cmp.Location.t()], state) :: state
@@ -138,7 +132,7 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
   What the module has concluded so far, without asking it to reconsider.
 
   Monty's `lm.terminal_state` field. A module writes it from its own step as
-  soon as it can conclude anything at all — `EvidenceGraphLM.matching_step`
+  soon as it can conclude anything at all — `EvidenceGraphLM.receive`
   concludes `:no_match` the moment nothing is possible — and the model reads it
   to decide the step (`MontyForGraphMatching.check_terminal_conditions`).
   Deciding what to conclude is `update_terminal_condition/1`, which Monty asks
@@ -280,20 +274,8 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
       def path_integrate(_messages, state), do: state
 
       @impl Monty.Frameworks.Models.AbstractMontyClasses.LearningModule
-      def receive(ctx, sm_percepts, lm_percepts, _lm_contexts, _lm_votes, state, compute?) do
-        if sm_percepts != nil and Monty.Runtime.location_only_step?(sm_percepts) do
-          {:ok, add_lm_processing_to_buffer_stats(state, false)}
-        else
-          percepts = if sm_percepts != nil, do: sm_percepts ++ lm_percepts, else: lm_percepts
-
-          with {:ok, state} <-
-                 if(compute?,
-                   do: matching_step(percepts, ctx, state),
-                   else: exploratory_step(percepts, ctx, state)
-                 ) do
-            {:ok, add_lm_processing_to_buffer_stats(state, true)}
-          end
-        end
+      def receive(_ctx, _sm_percepts, _lm_percepts, _lm_contexts, _lm_votes, state, _compute?) do
+        {:ok, state}
       end
 
       @impl Monty.Frameworks.Models.AbstractMontyClasses.LearningModule

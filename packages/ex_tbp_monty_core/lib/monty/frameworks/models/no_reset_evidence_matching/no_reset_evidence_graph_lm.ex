@@ -112,55 +112,6 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.NoResetEvidenceGraphLM
 
   # -- steps ---------------------------------------------------------------
 
-  @doc """
-  One matching step, and the difference from `EvidenceGraphLM`'s is one line.
-
-  Monty's override asks *this module* whether the agent has moved, and displaces
-  from *this module's* memory of where the sensor was; everything after that is
-  the evidence module's step, with the mixin's statistics in place of its own.
-  """
-  @impl true
-  @spec matching_step([Message.t()], Monty.Context.t(), t()) :: {:ok, t()} | {:error, term()}
-  def matching_step(percepts, ctx, %__MODULE__{} = lm) do
-    if Runtime.location_only_step?(percepts) do
-      {:ok, displace(lm, percepts)}
-    else
-      # Monty: the very first step has not moved; every step after it has,
-      # because this module has been somewhere before — an object change is a
-      # movement, not a beginning.
-      moved? = lm.last_location != nil
-      observed = feature_percepts(percepts)
-
-      with {:ok, percepts, here} <- place(lm, percepts),
-           {:ok, lm} <- store(lm, percepts, here) do
-        inner =
-          lm.lm
-          |> EvidenceGraphLM.compute_possible_matches(observed, moved?)
-          |> conclude_no_match_if_nothing_possible()
-          |> step_goal_generator(ctx, observed)
-          |> record()
-
-        {:ok, %{lm | lm: inner}}
-      end
-    end
-  end
-
-  @doc """
-  One exploratory step: buffer what was seen, move the hypotheses with the
-  sensor, test nothing.
-  """
-  @impl true
-  @spec exploratory_step([Message.t()], Monty.Context.t(), t()) :: {:ok, t()} | {:error, term()}
-  def exploratory_step(percepts, _ctx, %__MODULE__{} = lm) do
-    if Runtime.location_only_step?(percepts) do
-      {:ok, displace(lm, percepts)}
-    else
-      with {:ok, percepts, here} <- place(lm, percepts) do
-        store(lm, percepts, here)
-      end
-    end
-  end
-
   @doc "Monty's `path_integrate`: displace from this module's own last location."
   @impl true
   @spec path_integrate([Cmp.Location.t()], t()) :: t()
@@ -277,17 +228,6 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.NoResetEvidenceGraphLM
       buffer = FeatureAtLocationBuffer.append_input_percepts(buffer, percepts)
       {:ok, %{lm | lm: %{lm.lm | buffer: buffer}, last_location: here}}
     end
-  end
-
-  # Monty's `_displace_hypotheses`: nothing is tested, so evidence is untouched
-  # and the most likely hypothesis is the same one afterwards.
-  defp displace(%__MODULE__{} = lm, percepts) do
-    inner = EvidenceGraphLM.displace_hypotheses(lm.lm, percepts, lm.last_location)
-
-    # The evidence module writes the place it arrived at into the buffer, and the
-    # buffer is where this module reads it back from — `_displace_hypotheses`
-    # sets both fields.
-    %{lm | lm: inner, last_location: inner.buffer.last_location}
   end
 
   defp feature_percepts(percepts), do: Enum.filter(percepts, & &1.process_features_in_lm)

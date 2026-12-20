@@ -106,7 +106,7 @@ defmodule Monty.Frameworks.Models.FeatureLocationMatching.FeatureGraphLMTest do
   end
 
   defp step(lm, perceptions) when is_list(perceptions) do
-    {:ok, stepped} = FeatureGraphLM.matching_step(perceptions, Context.new(0), lm)
+    {:ok, stepped} = FeatureGraphLM.receive(Context.new(0), perceptions, [], [], [], lm)
     stepped
   end
 

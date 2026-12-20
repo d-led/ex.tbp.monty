@@ -141,10 +141,18 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   end
 
   # What the model does for the learning module around every step: it records
-  # whether this module was given the observation.
+  # whether this module was given the observation. A step with no sensor
+  # percepts is Monty's location-only step, and leaves the module unprocessed.
   defp step(lm, percepts, processed \\ true) do
-    {:ok, lm} = EvidenceGraphLM.matching_step(percepts, Context.new(0), lm)
-    EvidenceGraphLM.add_lm_processing_to_buffer_stats(lm, processed)
+    sm_percepts = if processed, do: percepts, else: []
+    {:ok, lm} = EvidenceGraphLM.receive(Context.new(0), sm_percepts, [], [], [], lm)
+    lm
+  end
+
+  defp move(lm, percept) do
+    lm = EvidenceGraphLM.path_integrate([percept], lm)
+    {:ok, lm} = EvidenceGraphLM.receive(Context.new(0), [percept], [], [], [], lm)
+    lm
   end
 
   # A step followed by the terminal-condition check that the model runs after
@@ -286,7 +294,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
         learning_module(mug())
         |> step([percept([0.2, 0.0, 0.0], [0.2])])
 
-      after_move = step(before, [percept([0.25, 0.0, 0.0], [0.2], with_features: false)])
+      after_move = move(before, percept([0.25, 0.0, 0.0], [0.2], with_features: false))
 
       assert Hypotheses.locations(after_move.hypotheses["mug"]) !=
                Hypotheses.locations(before.hypotheses["mug"])
@@ -303,7 +311,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
         |> step([percept([0.2, 0.0, 0.0], [0.2])])
         |> step([percept([0.2, 0.0, 0.0], [0.2])])
 
-      after_move = step(before, [percept([0.25, 0.0, 0.0], [0.2], with_features: false)])
+      after_move = move(before, percept([0.25, 0.0, 0.0], [0.2], with_features: false))
 
       assert after_move.current_mlh.mlh_id == before.current_mlh.mlh_id
       assert after_move.current_mlh.evidence == before.current_mlh.evidence

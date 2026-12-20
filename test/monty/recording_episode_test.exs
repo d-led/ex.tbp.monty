@@ -10,7 +10,7 @@ defmodule Monty.RecordingEpisodeTest do
   loop — against Monty's own pretrained memory.
 
   The other replay test (`pretrained_replay_test.exs`) hands observations
-  straight to `matching_step/3` and compares evidence step by step, which is how
+  straight to `receive/7` and compares evidence step by step, which is how
   the arithmetic is held to Monty's. This one asks the different question: does
   the runtime, deciding for itself what to do with each step, still arrive at
   Monty's conclusion?

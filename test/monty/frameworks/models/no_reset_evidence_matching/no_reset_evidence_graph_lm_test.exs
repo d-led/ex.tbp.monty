@@ -85,7 +85,13 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.NoResetEvidenceGraphLM
     message
   end
 
-  defp step(lm, percepts), do: NoResetEvidenceGraphLM.matching_step(percepts, Context.new(0), lm)
+  defp step(lm, percepts),
+    do: NoResetEvidenceGraphLM.receive(Context.new(0), percepts, [], [], [], lm)
+
+  defp move(lm, percept) do
+    lm = NoResetEvidenceGraphLM.path_integrate([percept], lm)
+    step(lm, [percept])
+  end
 
   defp locations(%NoResetEvidenceGraphLM{lm: inner}),
     do: inner.hypotheses |> Map.fetch!("mug") |> Hypotheses.locations()
@@ -97,7 +103,7 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.NoResetEvidenceGraphLM
     test "moves the hypotheses by where the sensor went, and leaves their evidence alone" do
       lm = module_in() |> seen_at([0.0, 0.0, 0.0])
 
-      assert {:ok, moved} = step(lm, [moving_to([0.1, 0.0, 0.0])])
+      assert {:ok, moved} = move(lm, moving_to([0.1, 0.0, 0.0]))
 
       assert locations(moved) == [[0.1, 0.0, 0.0], [0.2, 0.0, 0.0]]
       assert evidence(moved) == [1.0, 3.0]
@@ -111,7 +117,7 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.NoResetEvidenceGraphLM
       lm = module_in() |> seen_at([0.0, 0.0, 0.0]) |> emptied()
 
       assert lm.lm.buffer.last_location == nil
-      assert {:ok, moved} = step(lm, [moving_to([0.1, 0.0, 0.0])])
+      assert {:ok, moved} = move(lm, moving_to([0.1, 0.0, 0.0]))
 
       assert locations(moved) == [[0.1, 0.0, 0.0], [0.2, 0.0, 0.0]]
     end
@@ -119,7 +125,7 @@ defmodule Monty.Frameworks.Models.NoResetEvidenceMatching.NoResetEvidenceGraphLM
     test "leaves the hypotheses where they are when the sensor has never been seen" do
       lm = module_in()
 
-      assert {:ok, unmoved} = step(lm, [moving_to([0.1, 0.0, 0.0])])
+      assert {:ok, unmoved} = move(lm, moving_to([0.1, 0.0, 0.0]))
 
       assert locations(unmoved) == [[0.0, 0.0, 0.0], [0.1, 0.0, 0.0]]
     end

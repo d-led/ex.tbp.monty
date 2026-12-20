@@ -60,7 +60,7 @@ defmodule Monty.Frameworks.Models.DisplacementMatching.DisplacementGraphLMTest d
 
   defp step(lm, location, overrides \\ %{}) do
     {:ok, stepped} =
-      DisplacementGraphLM.matching_step([percept(location, overrides)], Context.new(0), lm)
+      DisplacementGraphLM.receive(Context.new(0), [percept(location, overrides)], [], [], [], lm)
 
     stepped
   end

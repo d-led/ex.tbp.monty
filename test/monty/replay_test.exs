@@ -48,8 +48,7 @@ defmodule Monty.ReplayTest do
 
   defp replay(lm, steps) do
     Enum.reduce(steps, lm, fn percepts, lm ->
-      {:ok, lm} = EvidenceGraphLM.matching_step(percepts, Context.new(0), lm)
-      lm = EvidenceGraphLM.add_lm_processing_to_buffer_stats(lm, true)
+      {:ok, lm} = EvidenceGraphLM.receive(Context.new(0), percepts, [], [], [], lm)
       {lm, _terminal_state} = EvidenceGraphLM.update_terminal_condition(lm)
       lm
     end)

@@ -758,52 +758,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
     }
   end
 
-  # -- steps ---------------------------------------------------------------
-
-  @doc """
-  One step of trying to recognise an object.
-
-  A location-only step moves the hypotheses and stops there; anything else is
-  buffered, matched, thresholded, and ends in either a recognition, a
-  no-match, or neither.
-  """
-  @impl true
-  @spec matching_step([Message.t()], Monty.Context.t(), t()) :: {:ok, t()} | {:error, term()}
-  def matching_step(percepts, ctx, %__MODULE__{} = lm) do
-    if Monty.Runtime.location_only_step?(percepts) do
-      {:ok, displace_all(lm, percepts)}
-    else
-      # Monty asks this before the percepts are buffered, so the first step of an
-      # episode has not "moved" yet and nothing is displaced.
-      moved? = FeatureAtLocationBuffer.size(lm.buffer) > 0
-
-      with {:ok, percepts} <- add_displacements(lm, percepts),
-           {:ok, lm} <- store_step(lm, percepts) do
-        lm = compute_possible_matches(lm, feature_percepts(percepts), moved?)
-        lm = if lm.possible_matches == [], do: set_individual_ts(lm, :no_match), else: lm
-        {:ok, log_stats(step_goal_generator(lm, ctx, feature_percepts(percepts)), ctx)}
-      end
-    end
-  end
-
-  @doc """
-  A step of learning without trying to recognise: buffer the step, move on.
-
-  Monty still displaces here for the same reason it does in a location-only
-  matching step — hypotheses must stay aligned with the sensor — but never
-  updates evidence, because in exploration nothing is being tested.
-  """
-  @impl true
-  @spec exploratory_step([Message.t()], Monty.Context.t(), t()) :: {:ok, t()} | {:error, term()}
-  def exploratory_step(percepts, _ctx, %__MODULE__{} = lm) do
-    if Monty.Runtime.location_only_step?(percepts) do
-      {:ok, displace_all(lm, percepts)}
-    else
-      with {:ok, percepts} <- add_displacements(lm, percepts) do
-        store_step(lm, percepts)
-      end
-    end
-  end
+  # -- messages ------------------------------------------------------------
 
   @doc "Monty's `path_integrate`: move every hypothesis by the sensed location."
   @impl true
@@ -1303,52 +1258,6 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
 
   defp end_step(%__MODULE__{hypotheses_updater: {module, updater}} = lm) do
     %{lm | hypotheses_updater: {module, module.end_step(updater)}}
-  end
-
-  @doc """
-  Moves every hypothesis of every object by the sensor's movement.
-
-  Used on location-only steps: the sensor travelled without looking, so the
-  hypotheses must keep up while their evidence stays exactly as it was. The
-  hypothesis ids do not change, which is why the MLH still points at the same
-  hypothesis afterwards.
-  """
-  @spec displace_all(t(), [Message.t()]) :: t()
-  def displace_all(%__MODULE__{} = lm, percepts),
-    do: displace_hypotheses(lm, percepts, lm.buffer.last_location)
-
-  @doc """
-  The same, by a displacement the caller works out from its own memory of where
-  the sensor was.
-
-  `NoResetEvidenceGraphLM` overrides Monty's `_displace_hypotheses` for the same
-  reason it overrides `_add_displacements`: the buffer is cleared between objects
-  and the sensor's place is not. A module with no previous place has nothing to
-  displace by and says so by returning itself.
-  """
-  @spec displace_hypotheses(t(), [Message.t()], [float()] | nil) :: t()
-  def displace_hypotheses(%__MODULE__{} = lm, _percepts, nil), do: lm
-
-  def displace_hypotheses(%__MODULE__{} = lm, percepts, previous_location) do
-    case Cmp.location_mean(Enum.filter(percepts, &Message.from_sensor_module?/1)) do
-      nil ->
-        Logger.warning(
-          "#{lm.learning_module_id} was moved without a sensor location; nothing to displace by"
-        )
-
-        lm
-
-      location ->
-        displacement = Geometry.subtract(location, previous_location)
-
-        hypotheses =
-          Map.new(lm.hypotheses, fn {graph_id, hypotheses} ->
-            {module, updater} = lm.hypotheses_updater
-            {graph_id, module.displace_hypotheses(updater, hypotheses, displacement)}
-          end)
-
-        %{lm | hypotheses: hypotheses, buffer: %{lm.buffer | last_location: location}}
-    end
   end
 
   # -- what is possible ----------------------------------------------------

@@ -264,10 +264,6 @@ Each of these is a place where a later pass has to reach the same answer Monty
 reached. They are listed rather than hidden because a difference you cannot find
 is worse than one you can.
 
-- **Learning modules still expose the old step entry points.**
-  `matching_step/3` and `exploratory_step/3` remain alongside `receive` and
-  `send`; Monty drives a module only through the message flow. The runtime uses
-  the message flow, but module-level tests still call the old methods.
 - **`PreEpisodeResult` and `try_run_episode` are not ported.** A pre-episode that
   cannot start answers `{:error, reason}` here, and the episode is recorded as
   crashed with the object's name attached; Monty skips it from the pretraining

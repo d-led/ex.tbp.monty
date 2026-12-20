@@ -328,50 +328,6 @@ defmodule Monty.Frameworks.Models.DisplacementMatching.DisplacementGraphLM do
 
   # -- the step -------------------------------------------------------------
 
-  @doc """
-  Monty's `matching_step`: match this step's displacement against the paths left.
-
-  A step that carried only a location is nothing to match; the rest narrow the
-  possible matches, and a module nothing is possible for any more concludes
-  `:no_match`.
-  """
-  @spec matching_step([Monty.Cmp.Message.t()], Monty.Context.t(), t()) :: {:ok, t()}
-  @impl true
-  def matching_step(percepts, ctx, %__MODULE__{} = lm) do
-    if Monty.Runtime.location_only_step?(percepts) do
-      {:ok, lm}
-    else
-      first_movement_detected? = GraphLM.agent_moved_since_reset?(lm.graph_lm)
-      feature_percepts = Enum.filter(percepts, & &1.process_features_in_lm)
-
-      # A percept with no sensor location is nothing to measure a move from, which
-      # `GraphLM` answers the same way: the module is unchanged this step.
-      case add_displacements(lm, percepts) do
-        {:error, _reason} ->
-          {:ok, lm}
-
-        {:ok, displaced} ->
-          lm = %{lm | graph_lm: GraphLM.buffer_percepts(displaced, lm.graph_lm)}
-
-          lm =
-            lm
-            |> compute_possible_matches(ctx, feature_percepts, first_movement_detected?)
-            |> step_the_goal_generator(ctx, feature_percepts)
-
-          {:ok, lm}
-      end
-    end
-  end
-
-  @doc "Monty's `exploratory_step`: keep the observation, match nothing yet."
-  @impl true
-  @spec exploratory_step([Monty.Cmp.Message.t()], Monty.Context.t(), t()) :: {:ok, t()}
-  def exploratory_step(percepts, ctx, %__MODULE__{} = lm) do
-    with {:ok, stepped} <- GraphLM.exploratory_step(percepts, ctx, lm.graph_lm) do
-      {:ok, %{lm | graph_lm: stepped}}
-    end
-  end
-
   @doc "Monty's `path_integrate`: a displacement module integrates no path here."
   @impl true
   @spec path_integrate([Monty.Cmp.Location.t()], t()) :: t()

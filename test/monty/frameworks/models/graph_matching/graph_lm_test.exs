@@ -196,7 +196,7 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLMTest do
     # that narrowed nothing would look like one that had not decided yet.
     test "a module with no matching scheme says so instead of narrowing nothing" do
       assert_raise RuntimeError, ~r/has no matching scheme/, fn ->
-        GraphLM.matching_step([percept([0.0, 0.0, 0.0])], Monty.Context.new(0), lm())
+        GraphLM.receive(Monty.Context.new(0), [percept([0.0, 0.0, 0.0])], [], [], [], lm())
       end
     end
 
@@ -206,7 +206,16 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLMTest do
       end
 
       {:ok, stepped} =
-        GraphLM.matching_step([percept([0.0, 0.0, 0.0])], Monty.Context.new(0), lm(), narrow)
+        GraphLM.receive_with_narrow(
+          Monty.Context.new(0),
+          [percept([0.0, 0.0, 0.0])],
+          [],
+          [],
+          [],
+          lm(),
+          true,
+          narrow
+        )
 
       assert Map.keys(stepped.possible_matches) == ["mug"]
       assert FeatureAtLocationBuffer.size(stepped.buffer) == 1
@@ -217,7 +226,8 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLMTest do
     test "is nothing at all when the step carried only a location" do
       only_location = percept([0.0, 0.0, 0.0], %{process_features_in_lm: false})
 
-      {:ok, stepped} = GraphLM.matching_step([only_location], Monty.Context.new(0), lm())
+      {:ok, stepped} =
+        GraphLM.receive(Monty.Context.new(0), [only_location], [], [], [], lm())
 
       assert FeatureAtLocationBuffer.size(stepped.buffer) == 0
     end
@@ -226,7 +236,7 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLMTest do
   describe "an exploratory step" do
     test "keeps the observation for the training pass that follows" do
       {:ok, stepped} =
-        GraphLM.exploratory_step([percept([0.5, 0.0, 0.0])], Monty.Context.new(0), lm())
+        GraphLM.receive(Monty.Context.new(0), [percept([0.5, 0.0, 0.0])], [], [], [], lm(), false)
 
       assert FeatureAtLocationBuffer.size(stepped.buffer) == 1
       assert FeatureAtLocationBuffer.current_location(stepped.buffer) == [0.5, 0.0, 0.0]
@@ -235,7 +245,8 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLMTest do
     test "is nothing at all when the step carried only a location" do
       only_location = percept([0.5, 0.0, 0.0], %{process_features_in_lm: false})
 
-      {:ok, stepped} = GraphLM.exploratory_step([only_location], Monty.Context.new(0), lm())
+      {:ok, stepped} =
+        GraphLM.receive(Monty.Context.new(0), [only_location], [], [], [], lm(), false)
 
       assert FeatureAtLocationBuffer.size(stepped.buffer) == 0
     end

@@ -24,13 +24,13 @@ defmodule Monty.Simulators.Synthetic.LearningModule do
   def new(id), do: %{id: id, percepts: [], votes_received: [], output: nil}
 
   @impl true
-  def matching_step(percepts, _ctx, state) do
-    {:ok, remember(state, percepts)}
-  end
-
-  @impl true
-  def exploratory_step(percepts, _ctx, state) do
-    {:ok, remember(state, percepts)}
+  def receive(_ctx, sm_percepts, lm_percepts, _lm_contexts, _lm_votes, state, _compute?) do
+    if sm_percepts != nil and Monty.Runtime.location_only_step?(sm_percepts) do
+      {:ok, add_lm_processing_to_buffer_stats(state, false)}
+    else
+      percepts = if sm_percepts != nil, do: sm_percepts ++ lm_percepts, else: lm_percepts
+      {:ok, state |> remember(percepts) |> add_lm_processing_to_buffer_stats(true)}
+    end
   end
 
   @impl true

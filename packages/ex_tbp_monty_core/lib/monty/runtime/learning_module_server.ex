@@ -12,8 +12,8 @@ defmodule Monty.Runtime.LearningModuleServer do
   things only a process has — isolation, restart, mailbox ordering.
 
   The client API below is the only way in, so call sites read as
-  `LearningModuleServer.matching_step(server, percepts, ctx)` and every entry
-  point carries a typespec.
+  `LearningModuleServer.hand_off(server, epoch, inputs, ctx, target)` and every
+  entry point carries a typespec.
   """
 
   use GenServer
@@ -53,16 +53,6 @@ defmodule Monty.Runtime.LearningModuleServer do
     }
   end
 
-  @spec matching_step(server(), percepts(), Monty.Context.t()) :: :ok
-  def matching_step(server, percepts, ctx) do
-    GenServer.call(server, {:matching_step, percepts, ctx}, :infinity)
-  end
-
-  @spec exploratory_step(server(), percepts(), Monty.Context.t()) :: :ok
-  def exploratory_step(server, percepts, ctx) do
-    GenServer.call(server, {:exploratory_step, percepts, ctx}, :infinity)
-  end
-
   @doc """
   Hands the module one step's work and answers at once.
 
@@ -77,12 +67,6 @@ defmodule Monty.Runtime.LearningModuleServer do
   `_set_stepwise_targets`, in the same order as `learn/4` in
   `Monty.Runtime.Step` had it.
   """
-  @spec hand_off(server(), non_neg_integer(), percepts() | map(), Monty.Context.t(), String.t()) ::
-          :ok
-  def hand_off(server, epoch, percepts, ctx, target) when is_list(percepts) do
-    GenServer.cast(server, {:hand_off, epoch, percepts, ctx, target})
-  end
-
   @spec hand_off(server(), non_neg_integer(), map(), Monty.Context.t(), String.t()) :: :ok
   def hand_off(server, epoch, %{} = inputs, ctx, target) do
     GenServer.cast(server, {:hand_off, epoch, inputs, ctx, target})
@@ -324,36 +308,18 @@ defmodule Monty.Runtime.LearningModuleServer do
 
   defp build_state(state), do: state
 
-  # A step handed over: the same three things `learn/4` in `Monty.Runtime.Step`
-  # used to do through three calls, done here in one, in the same order — the
-  # stepwise target, the step itself, then whether the step was one this module
-  # had something to process. An empty hand-off is a module with no input: it is
-  # not stepped, and it is told so.
-  #
-  # A module built for a lagged coordinator also says what it now believes, as a
-  # message to the coordinator, because that is the whole point of the lag: the
-  # belief of epoch `n` is readable while the module is already working on
-  # `n + 1`, which a call could not be (it would queue behind that work).
+  # A message round handed over: the stepwise target, path integration, the
+  # message itself, then what the module sends back. A module built for a lagged
+  # coordinator also says what it now believes, as a message to the coordinator,
+  # because that is the whole point of the lag: the belief of epoch `n` is
+  # readable while the module is already working on `n + 1`, which a call could
+  # not be (it would queue behind that work).
   #
   # The two halves of that message are read at the two moments the barrier round
   # reads them: the belief and the wants as the step left the module, before the
-  # previous round's votes are applied (`note_round/2`), and the top-down output
-  # after (`report/1`) — because applying votes is what settles a module's
+  # previous round's votes are applied (`note_message_round/3`), and the top-down
+  # output after (`report/1`) — because applying votes is what settles a module's
   # conclusion, and the output says `pass_message` only for a match.
-  @impl true
-  def handle_cast({:hand_off, epoch, percepts, ctx, target}, server)
-      when is_list(percepts) do
-    server =
-      server
-      |> take_step(percepts, ctx, target)
-      |> finished(epoch)
-      |> note_round()
-      |> apply_votes(epoch - 1)
-      |> report()
-
-    {:noreply, reply_waiters(server)}
-  end
-
   @impl true
   def handle_cast({:hand_off, epoch, %{} = inputs, ctx, target}, server) do
     server =
@@ -414,32 +380,6 @@ defmodule Monty.Runtime.LearningModuleServer do
     }
   end
 
-  defp take_step(%{module: module, state: state} = server, [], _ctx, _target) do
-    %{server | state: module.add_lm_processing_to_buffer_stats(state, false)}
-  end
-
-  defp take_step(%{module: module, state: state} = server, percepts, ctx, target) do
-    state = module.set_stepwise_target(state, target)
-
-    state =
-      case ctx.mode do
-        :exploratory ->
-          {:ok, state} = module.exploratory_step(percepts, ctx, state)
-          state
-
-        _matching ->
-          {:ok, state} = module.matching_step(percepts, ctx, state)
-          state
-      end
-
-    %{
-      server
-      | state: module.add_lm_processing_to_buffer_stats(state, not location_only?(percepts))
-    }
-  end
-
-  defp location_only?(percepts), do: Monty.Runtime.location_only_step?(percepts)
-
   defp finished(server, epoch), do: %{server | epoch: epoch}
 
   # Monty's `update_stats_after_vote`, at the boundary the votes for an epoch
@@ -461,21 +401,6 @@ defmodule Monty.Runtime.LearningModuleServer do
             pending_votes: pending
         }
     end
-  end
-
-  # `send_out_vote/1`, `propose_goals/1` and `propose_region/1` are what a module
-  # believes and wants, not steps of it: every module in this tree answers them
-  # with the state it was given. They are asked here only where a coordinator
-  # asked to be told, so a run that reads them the synchronous way is not given
-  # three extra calls per module per step.
-  defp note_round(%{report_votes?: false} = server), do: %{server | round: nil}
-
-  defp note_round(%{module: module, state: state} = server) do
-    {vote, state} = module.send_out_vote(state)
-    {goals, state} = module.propose_goals(state)
-    {region, state} = module.propose_region(state)
-
-    %{server | state: state, round: %{vote: vote, goals: goals, region: region}}
   end
 
   # The report itself: the round noted at the step, and the output the module
@@ -526,17 +451,6 @@ defmodule Monty.Runtime.LearningModuleServer do
   end
 
   def handle_call(:processed_through, _from, server), do: {:reply, server.epoch, server}
-
-  @impl true
-  def handle_call({:matching_step, percepts, ctx}, _from, server) do
-    {:ok, state} = server.module.matching_step(percepts, ctx, server.state)
-    {:reply, :ok, %{server | state: state}}
-  end
-
-  def handle_call({:exploratory_step, percepts, ctx}, _from, server) do
-    {:ok, state} = server.module.exploratory_step(percepts, ctx, server.state)
-    {:reply, :ok, %{server | state: state}}
-  end
 
   def handle_call(:send_out_vote, _from, server) do
     {vote, state} = server.module.send_out_vote(server.state)

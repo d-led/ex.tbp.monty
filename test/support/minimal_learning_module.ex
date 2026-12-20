@@ -16,12 +16,6 @@ defmodule Monty.Test.MinimalLearningModule do
   def new(id), do: %{id: id, processed?: false}
 
   @impl true
-  def matching_step(_percepts, _ctx, state), do: {:ok, state}
-
-  @impl true
-  def exploratory_step(_percepts, _ctx, state), do: {:ok, state}
-
-  @impl true
   def send_out_vote(state), do: {nil, state}
 
   @impl true

@@ -29,6 +29,13 @@ defmodule Monty.Runtime.LearningModuleServerTest do
     Registry.via({:learning_module, model_id, id})
   end
 
+  defp inputs(percepts), do: %{sm_percepts: percepts, lm_percepts: [], locations: []}
+
+  defp take(server, percepts, ctx \\ Context.new(1)) do
+    :ok = LearningModuleServer.hand_off(server, 0, inputs(percepts), ctx, "mug")
+    :ok = LearningModuleServer.await(server, 0)
+  end
+
   # A module that tells the coordinator what it believes after every epoch — the
   # mode a lagged run builds (`Monty.Runtime.Step.State.scheduling/1`).
   defp start_reporting_server(model_id, id) do
@@ -49,19 +56,15 @@ defmodule Monty.Runtime.LearningModuleServerTest do
       server = start_server(model_id, :lm_0)
       percept = Messages.percept()
 
-      assert :ok = LearningModuleServer.matching_step(server, [percept], Context.new(1))
+      take(server, [percept])
       assert LearningModuleServer.state(server).percepts == [percept]
     end
 
     test "an exploratory step is reported as such to the module", %{model_id: model_id} do
       server = start_server(model_id, :lm_0)
 
-      assert :ok =
-               LearningModuleServer.exploratory_step(
-                 server,
-                 [Messages.percept()],
-                 Context.new(1, mode: :exploratory)
-               )
+      take(server, [Messages.percept()], Context.new(1, mode: :exploratory))
+      assert LearningModuleServer.processed_through(server) == 0
     end
   end
 
@@ -129,7 +132,7 @@ defmodule Monty.Runtime.LearningModuleServerTest do
   describe "voting" do
     test "a module sends its vote and keeps the votes it receives", %{model_id: model_id} do
       server = start_server(model_id, :lm_0)
-      LearningModuleServer.matching_step(server, [Messages.percept()], Context.new(1))
+      take(server, [Messages.percept()])
 
       assert [count: 1, id: :lm_0] = LearningModuleServer.send_out_vote(server)
       assert :ok = LearningModuleServer.receive_votes(server, [:other_vote])
@@ -140,7 +143,7 @@ defmodule Monty.Runtime.LearningModuleServerTest do
   describe "output and goals" do
     test "a module with percepts emits a top-down output and a goal", %{model_id: model_id} do
       server = start_server(model_id, :lm_0)
-      LearningModuleServer.matching_step(server, [Messages.percept()], Context.new(1))
+      take(server, [Messages.percept()])
 
       assert %Monty.Cmp.Message{sender_type: :lm} = LearningModuleServer.get_output(server)
       assert [%Monty.Cmp.Goal{sender_type: :sm}] = LearningModuleServer.propose_goals(server)
@@ -152,7 +155,8 @@ defmodule Monty.Runtime.LearningModuleServerTest do
       server = start_server(model_id, :lm_0)
       percept = Messages.percept()
 
-      assert :ok = LearningModuleServer.hand_off(server, 3, [percept], Context.new(1), "mug")
+      assert :ok =
+               LearningModuleServer.hand_off(server, 3, inputs([percept]), Context.new(1), "mug")
 
       assert :ok = LearningModuleServer.await(server, 3)
       assert LearningModuleServer.processed_through(server) == 3
@@ -161,7 +165,14 @@ defmodule Monty.Runtime.LearningModuleServerTest do
 
     test "it is named by the object before it reads the percepts", %{model_id: model_id} do
       server = start_recording_server(model_id, :lm_0)
-      LearningModuleServer.hand_off(server, 0, [Messages.percept()], Context.new(1), "milka")
+
+      LearningModuleServer.hand_off(
+        server,
+        0,
+        inputs([Messages.percept()]),
+        Context.new(1),
+        "milka"
+      )
 
       assert :ok = LearningModuleServer.await(server, 0)
       # Mailbox order is the assertion: the name reached the module first.
@@ -186,8 +197,8 @@ defmodule Monty.Runtime.LearningModuleServerTest do
       second =
         Messages.percept(%{location: [1.0, 0.0, 0.0], sender_id: "patch_1"})
 
-      LearningModuleServer.hand_off(server, 0, [first], Context.new(1), "mug")
-      LearningModuleServer.hand_off(server, 1, [second], Context.new(1), "mug")
+      LearningModuleServer.hand_off(server, 0, inputs([first]), Context.new(1), "mug")
+      LearningModuleServer.hand_off(server, 1, inputs([second]), Context.new(1), "mug")
 
       assert :ok = LearningModuleServer.await(server, 1)
       assert LearningModuleServer.processed_through(server) == 1
@@ -198,7 +209,7 @@ defmodule Monty.Runtime.LearningModuleServerTest do
     test "a module with no input is told so rather than stepped", %{model_id: model_id} do
       server = start_server(model_id, :lm_0)
 
-      LearningModuleServer.hand_off(server, 0, [], Context.new(1), "no_label")
+      LearningModuleServer.hand_off(server, 0, inputs([]), Context.new(1), "no_label")
 
       assert :ok = LearningModuleServer.await(server, 0)
       assert LearningModuleServer.processed_through(server) == 0
@@ -217,7 +228,13 @@ defmodule Monty.Runtime.LearningModuleServerTest do
 
       server = start_reporting_server(model_id, :lm_0)
 
-      LearningModuleServer.hand_off(server, 4, [Messages.percept()], Context.new(1), "mug")
+      LearningModuleServer.hand_off(
+        server,
+        4,
+        inputs([Messages.percept()]),
+        Context.new(1),
+        "mug"
+      )
 
       assert :ok = LearningModuleServer.await(server, 4)
       # A cast, so the module never waits for the coordinator to listen. What it
@@ -241,7 +258,13 @@ defmodule Monty.Runtime.LearningModuleServerTest do
 
       server = start_server(model_id, :lm_0)
 
-      LearningModuleServer.hand_off(server, 0, [Messages.percept()], Context.new(1), "mug")
+      LearningModuleServer.hand_off(
+        server,
+        0,
+        inputs([Messages.percept()]),
+        Context.new(1),
+        "mug"
+      )
 
       assert :ok = LearningModuleServer.await(server, 0)
       refute_receive {:"$gen_cast", {:voted, :lm_0, 0, _vote}}
@@ -252,7 +275,14 @@ defmodule Monty.Runtime.LearningModuleServerTest do
     test "they wait for the module's next boundary, then apply", %{model_id: model_id} do
       server = start_server(model_id, :lm_0)
 
-      LearningModuleServer.hand_off(server, 0, [Messages.percept()], Context.new(1), "mug")
+      LearningModuleServer.hand_off(
+        server,
+        0,
+        inputs([Messages.percept()]),
+        Context.new(1),
+        "mug"
+      )
+
       assert :ok = LearningModuleServer.await(server, 0)
 
       # The module is at epoch 0, so epoch 0's votes belong to the boundary it
@@ -260,7 +290,14 @@ defmodule Monty.Runtime.LearningModuleServerTest do
       LearningModuleServer.deliver_votes(server, 0, [:votes_of_epoch_0])
       assert LearningModuleServer.state(server).votes_received == []
 
-      LearningModuleServer.hand_off(server, 1, [Messages.percept()], Context.new(1), "mug")
+      LearningModuleServer.hand_off(
+        server,
+        1,
+        inputs([Messages.percept()]),
+        Context.new(1),
+        "mug"
+      )
+
       assert :ok = LearningModuleServer.await(server, 1)
 
       assert LearningModuleServer.state(server).votes_received == [:votes_of_epoch_0]
@@ -269,9 +306,24 @@ defmodule Monty.Runtime.LearningModuleServerTest do
     test "they apply at once when that boundary is already crossed", %{model_id: model_id} do
       server = start_server(model_id, :lm_0)
 
-      LearningModuleServer.hand_off(server, 0, [Messages.percept()], Context.new(1), "mug")
+      LearningModuleServer.hand_off(
+        server,
+        0,
+        inputs([Messages.percept()]),
+        Context.new(1),
+        "mug"
+      )
+
       assert :ok = LearningModuleServer.await(server, 0)
-      LearningModuleServer.hand_off(server, 1, [Messages.percept()], Context.new(1), "mug")
+
+      LearningModuleServer.hand_off(
+        server,
+        1,
+        inputs([Messages.percept()]),
+        Context.new(1),
+        "mug"
+      )
+
       assert :ok = LearningModuleServer.await(server, 1)
 
       LearningModuleServer.deliver_votes(server, 0, [:late_but_in_time])
@@ -284,14 +336,28 @@ defmodule Monty.Runtime.LearningModuleServerTest do
       server = start_server(model_id, :lm_0)
 
       for epoch <- 0..1 do
-        LearningModuleServer.hand_off(server, epoch, [Messages.percept()], Context.new(1), "mug")
+        LearningModuleServer.hand_off(
+          server,
+          epoch,
+          inputs([Messages.percept()]),
+          Context.new(1),
+          "mug"
+        )
+
         assert :ok = LearningModuleServer.await(server, epoch)
       end
 
       LearningModuleServer.deliver_votes(server, 0, [:once])
       _ = :sys.get_state(server)
 
-      LearningModuleServer.hand_off(server, 2, [Messages.percept()], Context.new(1), "mug")
+      LearningModuleServer.hand_off(
+        server,
+        2,
+        inputs([Messages.percept()]),
+        Context.new(1),
+        "mug"
+      )
+
       assert :ok = LearningModuleServer.await(server, 2)
 
       assert LearningModuleServer.state(server).votes_received == [:once]
@@ -312,7 +378,7 @@ defmodule Monty.Runtime.LearningModuleServerTest do
     test "a question is answered against the module's own state", %{model_id: model_id} do
       server = start_server(model_id, :lm_0)
       percept = Messages.percept()
-      LearningModuleServer.matching_step(server, [percept], Context.new(1))
+      take(server, [percept])
 
       assert LearningModuleServer.query(server, & &1.percepts) == [percept]
     end

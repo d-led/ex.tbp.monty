@@ -156,10 +156,8 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
 
       {_lm, matches_after_each_step} =
         Enum.reduce(moved, {lm, []}, fn location, {lm, counts} ->
-          lm = EvidenceGraphLM.add_lm_processing_to_buffer_stats(lm, true)
-
           {:ok, lm} =
-            EvidenceGraphLM.matching_step([fixture_percept(location)], Context.new(0), lm)
+            EvidenceGraphLM.receive(Context.new(0), [fixture_percept(location)], [], [], [], lm)
 
           {lm, counts ++ [length(EvidenceGraphLM.get_possible_matches(lm))]}
         end)
@@ -180,14 +178,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
 
       displacement = [0.1, 0.2, 0.3]
 
-      lm = EvidenceGraphLM.add_lm_processing_to_buffer_stats(lm, false)
-
-      {:ok, lm} =
-        EvidenceGraphLM.matching_step(
-          [location_only_percept(add(last_location, displacement))],
-          Context.new(0),
-          lm
-        )
+      location_only = location_only_percept(add(last_location, displacement))
+      lm = EvidenceGraphLM.path_integrate([location_only], lm)
+      {:ok, lm} = EvidenceGraphLM.receive(Context.new(0), [location_only], [], [], [], lm)
 
       now = EvidenceGraphLM.get_current_mlh(lm)
 
@@ -247,8 +240,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
 
       {lm, evidences} =
         Enum.reduce(percepts, {lm, []}, fn percept, {lm, evidences} ->
-          lm = EvidenceGraphLM.add_lm_processing_to_buffer_stats(lm, true)
-          {:ok, lm} = EvidenceGraphLM.matching_step([percept], Context.new(0), lm)
+          {:ok, lm} = EvidenceGraphLM.receive(Context.new(0), [percept], [], [], [], lm)
           {lm, evidences ++ [EvidenceGraphLM.get_current_mlh(lm).evidence]}
         end)
 
@@ -281,8 +273,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
       {lm, evidences} =
         Enum.reduce(percepts, {lm, []}, fn percept, {lm, evidences} ->
           if percept.pass_message do
-            lm = EvidenceGraphLM.add_lm_processing_to_buffer_stats(lm, true)
-            {:ok, lm} = EvidenceGraphLM.matching_step([percept], Context.new(0), lm)
+            {:ok, lm} = EvidenceGraphLM.receive(Context.new(0), [percept], [], [], [], lm)
 
             assert EvidenceGraphLM.get_possible_matches(lm) == ["new_object0"],
                    "Should have exactly one possible match."
@@ -309,10 +300,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
       {lm, _steps_with_evidence} =
         Enum.reduce(0..11, {lm, 0}, fn step, {lm, steps_with_evidence} ->
           location = Enum.at(@symmetric_locations, rem(step, 4))
-          lm = EvidenceGraphLM.add_lm_processing_to_buffer_stats(lm, true)
 
           {:ok, lm} =
-            EvidenceGraphLM.matching_step([fixture_percept(location)], Context.new(0), lm)
+            EvidenceGraphLM.receive(Context.new(0), [fixture_percept(location)], [], [], [], lm)
 
           # Monty's case runs this by hand, because its coordinator is what
           # updates the symmetry count after a step.
@@ -370,8 +360,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
   defp walk(lm, percepts) do
     {lm, evidences} =
       Enum.reduce(percepts, {lm, []}, fn percept, {lm, evidences} ->
-        lm = EvidenceGraphLM.add_lm_processing_to_buffer_stats(lm, true)
-        {:ok, lm} = EvidenceGraphLM.matching_step([percept], Context.new(0), lm)
+        {:ok, lm} = EvidenceGraphLM.receive(Context.new(0), [percept], [], [], [], lm)
 
         assert EvidenceGraphLM.get_possible_matches(lm) == ["new_object0"],
                "Should have exactly one possible match."
@@ -450,9 +439,12 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
       lm = @line_locations |> learned_line("mug") |> a_new_episode()
 
       {:ok, lm} =
-        EvidenceGraphLM.matching_step(
-          [fixture_percept(hd(@line_locations))],
+        EvidenceGraphLM.receive(
           Context.new(0),
+          [fixture_percept(hd(@line_locations))],
+          [],
+          [],
+          [],
           lm
         )
 
@@ -476,7 +468,14 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
       lm = @line_locations |> learned_line("alpha") |> a_new_episode()
 
       {:ok, lm} =
-        EvidenceGraphLM.matching_step([fixture_percept(hd(@line_locations))], Context.new(0), lm)
+        EvidenceGraphLM.receive(
+          Context.new(0),
+          [fixture_percept(hd(@line_locations))],
+          [],
+          [],
+          [],
+          lm
+        )
 
       scored = lm.hypotheses["alpha"]
       blank = Hypotheses.put_evidence(scored, List.duplicate(nil, Hypotheses.count(scored)))
@@ -562,7 +561,15 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
     lm =
       Enum.reduce(locations, lm, fn location, lm ->
         {:ok, lm} =
-          EvidenceGraphLM.exploratory_step([fixture_percept(location)], Context.new(0), lm)
+          EvidenceGraphLM.receive(
+            Context.new(0),
+            [fixture_percept(location)],
+            [],
+            [],
+            [],
+            lm,
+            false
+          )
 
         lm
       end)
@@ -682,8 +689,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
 
     lm =
       Enum.reduce(Enum.take(percepts, 4), lm, fn percept, lm ->
-        lm = EvidenceGraphLM.add_lm_processing_to_buffer_stats(lm, true)
-        {:ok, lm} = EvidenceGraphLM.matching_step([percept], Context.new(0), lm)
+        {:ok, lm} = EvidenceGraphLM.receive(Context.new(0), [percept], [], [], [], lm)
         lm
       end)
 
@@ -847,7 +853,15 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
   defp sensed(lm, locations) do
     Enum.reduce(locations, lm, fn location, lm ->
       {:ok, lm} =
-        EvidenceGraphLM.exploratory_step([fixture_percept(location)], Context.new(0), lm)
+        EvidenceGraphLM.receive(
+          Context.new(0),
+          [fixture_percept(location)],
+          [],
+          [],
+          [],
+          lm,
+          false
+        )
 
       lm
     end)
