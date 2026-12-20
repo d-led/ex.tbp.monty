@@ -30,6 +30,7 @@ import numpy as np  # noqa: E402
 try:
     from tbp.monty.context import RuntimeContext  # noqa: E402
     from tbp.monty.frameworks.models.salience.strategies.vocus2 import vocus2  # noqa: E402
+    from tbp.monty.result import Ok  # noqa: E402
 except ModuleNotFoundError as error:  # pragma: no cover - the wrong interpreter
     raise SystemExit(
         f"{error.name} is missing from {sys.executable}; run this with an "
@@ -107,10 +108,10 @@ def main():
         ]
     ]
     for case in limit_cases:
-        error = limits.validate(
+        answer = limits.validate(
             case["min_image_dim_size"], case["center_sigma"], case["surround_sigma"]
         )
-        case["error"] = None if error is None else str(error)
+        case["error"] = None if isinstance(answer, Ok) else str(answer.value)
 
     fixture = {
         "color": {
