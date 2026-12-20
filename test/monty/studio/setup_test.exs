@@ -101,7 +101,7 @@ defmodule Monty.Studio.SetupTest do
 
   @base %{
     "monty" => "graph",
-    "monty/motor_system_config" => "distant_5",
+    "monty/motor_system" => "distant_5",
     "monty/learning_module" => "evidence_1lm_nn5",
     "monty/sensor_module" => "camera_dist_delta_salience",
     "monty/connectivity" => "1lm_1sm",

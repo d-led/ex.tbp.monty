@@ -163,7 +163,7 @@ def _setup(name: str, roots: dict[str, str]) -> dict:
         "supervised_lm_ids": _plain(config.get("supervised_lm_ids")),
         "sensors": sensors,
         "learning_modules": learning_modules,
-        "motor_system_config": _plain(monty_config.get("motor_system_config", {})),
+        "motor_system": _plain(monty_config.get("motor_system", {})),
         "recognition_strategy": _plain(config.get("recognition_strategy")),
         "object_names": _plain(object_names),
         "positioning": _plain(positioning),

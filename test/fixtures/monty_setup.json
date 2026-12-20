@@ -97,7 +97,7 @@
       },
       "model_name_or_path": "<MONTY_MODELS>/pretrained_ycb_v16/surf_agent_1lm_10distinctobj/pretrained/",
       "monty_class": "MontyForEvidenceGraphMatching",
-      "motor_system_config": {
+      "motor_system": {
         "_target_": "tbp.monty.frameworks.models.motor_system.MotorSystem",
         "policy_selector": {
           "_target_": "tbp.monty.frameworks.models.motor_policy_selectors.DistantPolicySelector",
@@ -610,7 +610,7 @@
       },
       "model_name_or_path": "<MONTY_MODELS>/pretrained_ycb_v16/supervised_pre_training_5lms/pretrained/",
       "monty_class": "MontyForEvidenceGraphMatching",
-      "motor_system_config": {
+      "motor_system": {
         "_target_": "tbp.monty.frameworks.models.motor_system.MotorSystem",
         "policy_selector": {
           "_target_": "tbp.monty.frameworks.models.motor_policy_selectors.DistantPolicySelector",
@@ -915,7 +915,7 @@
       },
       "model_name_or_path": "",
       "monty_class": "MontyForGraphMatching",
-      "motor_system_config": {
+      "motor_system": {
         "_target_": "tbp.monty.frameworks.models.motor_system.MotorSystem",
         "policy_selector": {
           "_target_": "tbp.monty.frameworks.models.motor_policy_selectors.SinglePolicySelector",

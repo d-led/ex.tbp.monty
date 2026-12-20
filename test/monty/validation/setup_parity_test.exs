@@ -79,7 +79,7 @@ defmodule Monty.Validation.SetupParityTest do
             "config" => module.config
           }
         end),
-      "motor_system_config" => setup.motor_system_config,
+      "motor_system" => setup.motor_system_config,
       "recognition_strategy" => setup.recognition_strategy,
       "object_names" => setup.object_names,
       "positioning" => setup.positioning,

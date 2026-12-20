@@ -56,7 +56,7 @@ defmodule ExTbpMonty.Mcp.Tools do
         "when omitted, a template — one of the experiments this studio can run), any group of " <>
         "`monty_experiment_options` as a key (`monty/learning_module`, `monty/sensor_module`, " <>
         "`environment`, `monty/connectivity`, `termination`, `telemetry`, " <>
-        "`monty/motor_system_config`), and the config values `seed`, `n_train_epochs`, " <>
+        "`monty/motor_system`), and the config values `seed`, `n_train_epochs`, " <>
         "`n_eval_epochs`, `supervised_lm_ids`, `model_name_or_path`.",
     "additionalProperties" => true
   }

@@ -61,7 +61,7 @@ data:
     source: github.com/thousandbrainsproject/tbp.monty, src/tbp/monty/conf (the commit in priv/monty/inputs.json)
     licence: MIT — Copyright 2025 Thousand Brains Project, Copyright 2021-2024 Numenta Inc.
     produced_by: mix monty.inputs
-    hash: 6ea241ca22823e90e54f2a77d0433a97964619ad6d5c2d1717dd8582317666dc
+    hash: b4ac7e841ed76a3b385ee09757639cd466be295bdbde3e32e0f5f1e167a95835
 
   - path: priv/monty/snapshots
     kind: copied
@@ -69,7 +69,7 @@ data:
     source: github.com/thousandbrainsproject/tbp.monty, tests/conf/snapshots (the commit in priv/monty/inputs.json)
     licence: MIT
     produced_by: mix monty.inputs
-    hash: 708f38a5729f16fe01f183497eccf53185cc80f07684fd57ee1f41e2ef4efbb5
+    hash: 29e7a36d084b9df79d40f646beee3191d5318722c56e32036e64ee0471e4f570
 
   - path: priv/monty/LICENSE
     kind: copied
@@ -84,14 +84,14 @@ data:
     title: which commit the Monty copy is, and how many files arrived from it
     source: the checkout in MONTY_SOURCE, else ../monty-orig
     produced_by: mix monty.inputs
-    hash: ba58a2fa1afd820879a32142419e2b2a4207f56af9ab441d000f53a63706558e
+    hash: 1215ca7ac5d640b6c49299dfb96ff04a4ad4eaa2017add707273aa21a59ca94f
 
   - path: priv/monty/port_census.json
     kind: generated
     title: what each of Monty's Python classes is in this port
     source: the checkout in MONTY_SOURCE, else ../monty-orig
     produced_by: mix monty.port_census --json
-    hash: dcc92b6d69d8c77e921d3be0777f9dbd4735c0d3cdcf1a3c253241883adb4ac4
+    hash: 22109cb15c53fccbb2dd7f5f9820e80b1018fcf24be0f44d5e22d5bf63ca09cd
 
   - path: priv/monty/target_census.json
     kind: generated
@@ -192,7 +192,7 @@ data:
     # `noresetevidencegraph_exp1000_e100_t3`, and the `*_t3e3exp*` / `*_t100e3exp*`
     # / `*_t3e100exp*` termination groups), and the tests re-pointed at the ones
     # that survived. No other file under `sets/` changed.
-    hash: 5896e452831c1e2aa9945fc4c06765686176262a45e82c6b9f12ca8715357dde
+    hash: fa93f0402cf72b938a4d01f805024b59907a6ac76cb9f914193ff697a7387b14
 
   # One termination group of ours: the union of `monty/graph_exp500_e3_t3` with
   # Monty's `any1_train_steps_3_500_tot6000`, written because v0.60.0 moved the
@@ -207,7 +207,7 @@ data:
     kind: written
     title: the CAD experiments — the part in front of the agent, its sensors, its budget
     licence: MPL-2.0
-    hash: d60bbbe44a926cbe591f85f3753a80256fa96cf4c276fb514d43115db7fef5eb
+    hash: 2188341fe1478994f46800175ae282a2730d3290ddff561727b497329a03fe4b
 
   # The geometry the CAD world steps. Four small files, and what each one is —
   # a bore plate with a riser, and blends — is what the CAD experiments'
@@ -255,4 +255,4 @@ data:
     source: a Python environment with Monty in it (scripts/setup_monty_oracle.sh builds the recorder environment), driving the scenarios in scripts/record_monty_*.py
     licence: MIT — the values are Monty's output
     produced_by: scripts/record_monty_*.py
-    hash: ad746f18ea1788f455ecf1b3341342a1aaf961224f64ab2e022be9ab39285514
+    hash: 40893a0a68cc161e2b7fb891ca1e200fd821a818620f84f53b6bba0a4e9ae519

@@ -203,7 +203,7 @@ defmodule Monty.Studio.Setup do
       cameras: cameras(config),
       scene: scene(config),
       motor_system: motor_system(monty_config),
-      motor_system_config: Map.get(monty_config, "motor_system_config", %{}),
+      motor_system_config: Map.get(monty_config, "motor_system", %{}),
       # A caller that resolved a policy (a plugin's experiment, `Monty.Studio.PluginExperiment`)
       # says which one it is; otherwise this node's `MONTY_REMOTE_POLICY`, which is
       # `nil` on every node that does not say otherwise.
@@ -2797,7 +2797,7 @@ defmodule Monty.Studio.Setup do
   defp named_object(name), do: name
 
   defp motor_system(monty_config) do
-    motor = Map.get(monty_config, "motor_system_config")
+    motor = Map.get(monty_config, "motor_system")
 
     case motor do
       %{} = motor ->

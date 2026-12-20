@@ -67,7 +67,7 @@ defmodule Monty.Studio.Cad.ExperimentConfigTest do
   end
 
   defp policy do
-    policy = compose(@experiment) |> get_in(["motor_system_config", "policy_selector", "policy"])
+    policy = compose(@experiment) |> get_in(["motor_system", "policy_selector", "policy"])
 
     policy
   end

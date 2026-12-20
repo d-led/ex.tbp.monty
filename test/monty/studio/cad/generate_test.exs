@@ -66,7 +66,7 @@ defmodule Monty.Studio.Cad.GenerateTest do
       assert {:ok, opened} = open(generated.experiment, sets)
 
       assert opened.groups["environment"] == "cad_plate_objects"
-      assert opened.groups["monty/motor_system_config"] == "surface_curvature_informed_goal1"
+      assert opened.groups["monty/motor_system"] == "surface_curvature_informed_goal1"
     end
 
     # The page, the run worker and `mix monty.run` all open by name. A generated

@@ -16,8 +16,8 @@ defmodule Monty.ModuleMap.Data do
 
   @sources %{
     "monty" => %{
-      "commit" => "fc9654db2396f7abb277ba2b8710bdf943169271",
-      "date" => "2026-12-15T09:41:11-06:00"
+      "commit" => "41993b4f1703322a77036bacca53061ae53b2c19",
+      "date" => "2026-12-18T20:25:43Z"
     },
     "teleop" => %{
       "commit" => "2476e5c06a23fb8916ccfcd015a93990316bcbdc",
@@ -33,6 +33,11 @@ defmodule Monty.ModuleMap.Data do
       package: "monty",
       python: "attention/attention_system.py",
       classes: [
+        %{
+          status: :planned,
+          elixir: "Monty.Attention.AttentionSystem.FilteredGoals",
+          python: "FilteredGoals"
+        },
         %{
           status: :implemented,
           file: "packages/ex_tbp_monty_core/lib/monty/attention/attention_system.ex",
@@ -197,6 +202,12 @@ defmodule Monty.ModuleMap.Data do
       package: "monty",
       python: "cmp.py",
       classes: [
+        %{
+          status: :planned,
+          elixir: "Monty.Cmp.HasOptionalLocation",
+          python: "HasOptionalLocation"
+        },
+        %{status: :planned, elixir: "Monty.Cmp.Location", python: "Location"},
         %{
           status: :implemented,
           file: "packages/ex_tbp_monty_core/lib/monty/cmp/message.ex",
@@ -1404,6 +1415,11 @@ defmodule Monty.ModuleMap.Data do
               why: "steps them: the matching step, the vote round, the terminal checks"
             }
           ]
+        },
+        %{
+          status: :planned,
+          elixir: "Monty.Frameworks.Models.AbstractMontyClasses.LearningModuleMessages",
+          python: "LearningModuleMessages"
         },
         %{
           status: :planned,
@@ -2873,6 +2889,17 @@ defmodule Monty.ModuleMap.Data do
       package: "monty",
       python: "path.py",
       classes: []
+    },
+    %{
+      reason: nil,
+      status: :planned,
+      elixir: "Monty.Result",
+      package: "monty",
+      python: "result.py",
+      classes: [
+        %{status: :planned, elixir: "Monty.Result.Ok", python: "Ok"},
+        %{status: :planned, elixir: "Monty.Result.Err", python: "Err"}
+      ]
     },
     %{
       reason: nil,

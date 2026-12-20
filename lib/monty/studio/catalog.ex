@@ -25,7 +25,7 @@ defmodule Monty.Studio.Catalog do
     monty/sensor_module
     monty/learning_module
     monty/connectivity
-    monty/motor_system_config
+    monty/motor_system
     termination
     telemetry
   )

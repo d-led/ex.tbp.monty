@@ -21,7 +21,7 @@ defmodule ExTbpMontyWeb.BuildLive do
   # The groups worth exposing: they change what the experiment *is*. Monty's
   # env_interface, positioning and logging groups are plumbing the base
   # experiment already gets right.
-  @choices ~w(environment monty monty/sensor_module monty/learning_module monty/connectivity monty/motor_system_config)
+  @choices ~w(environment monty monty/sensor_module monty/learning_module monty/connectivity monty/motor_system)
 
   # What each group decides, in words a person who has never opened Monty's
   # conf can act on. The group's own name stays on the page beside it, because
@@ -35,7 +35,7 @@ defmodule ExTbpMontyWeb.BuildLive do
       {"Recognising", "How what it sees is matched to what it remembers."},
     "monty/connectivity" =>
       {"Wired together", "How many sensors feed how many learning modules."},
-    "monty/motor_system_config" => {"Movement", "How the agent chooses where to look next."}
+    "monty/motor_system" => {"Movement", "How the agent chooses where to look next."}
   }
 
   @impl true
