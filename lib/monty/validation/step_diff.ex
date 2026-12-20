@@ -117,6 +117,9 @@ defmodule Monty.Validation.StepDiff do
 
         {:error, {:ok, monty_value}} ->
           %{field: field, port: :missing, monty: monty_value}
+
+        {:error, :error} ->
+          nil
       end
     end)
   end

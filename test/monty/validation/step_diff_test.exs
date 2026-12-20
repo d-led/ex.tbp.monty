@@ -66,6 +66,13 @@ defmodule Monty.Validation.StepDiffTest do
                StepDiff.first_difference(port, state())
     end
 
+    test "ignores a full-evidence field neither recording carries" do
+      port = put_in(state(), ["graphs", "mug", "max_evidence"], 1.25)
+      monty = put_in(state(), ["graphs", "mug", "max_evidence"], 1.5)
+
+      assert %{field: "graphs.mug.max_evidence"} = StepDiff.first_difference(port, monty)
+    end
+
     test "compares the possible objects rather than the order memory lists them in" do
       monty = state(%{"possible_matches" => ["spoon", "mug"]})
       port = state(%{"possible_matches" => ["mug", "spoon"]})
