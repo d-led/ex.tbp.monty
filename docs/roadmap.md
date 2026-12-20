@@ -67,10 +67,15 @@ a fresh training replay showed the step report named the step type after a
 concluding step switched the model to exploring, and newly built hypotheses
 started `possible` where Monty starts them unset, advancing the symmetry count
 a step early. Both are fixed, and the replay now follows Monty's episode
-lengths, step types and symmetry evidence; the earlier monotonic-evidence
-observation on the evaluation run still has to be re-measured before it is
-called fixed. The cases of `evidence_lm_test.py` are cited in the port's test
-file.
+lengths, step types and symmetry evidence. Re-measured on this Mac against a
+fresh Monty recording of `test/evidence_lm/evidence` (MuJoCo 4.0.1, one
+training epoch then one evaluation epoch): the evaluation follows Monty's
+hypothesis counts and evidence step for step, including the last step where
+the best hypothesis leaves the graph and the evidence drops, so the earlier
+monotonic-evidence observation no longer reproduces. The recording is
+`test/fixtures/monty_evidence_train_eval.jsonl` and
+`test/monty/training_replay_test.exs` is the referee. The cases of
+`evidence_lm_test.py` are cited in the port's test file.
 
 ## Phase 2 — the environment bridge
 

@@ -3,8 +3,9 @@
 The runtime can train an episode, Monty's learning code is ported, and the
 studio's loop hands each episode the memory the last one wrote. A config that
 trains runs here, and the guard that used to refuse it (`Setup.phase_findings/1`)
-is gone. What is missing is the referee: nothing yet compares a trained memory
-against the one Monty's own test asserts.
+is gone. The referee is `test/monty/training_replay_test.exs`: it trains on
+Monty's recorded `test/evidence_lm/evidence` epochs and holds the evaluation to
+his evidence.
 
 What decides whether a corpus is recognised is the training _policy_, not the
 number of samples. Four rotations of a surface agent leave 13 501 nodes over the
@@ -114,13 +115,15 @@ refused with a sentence, never stood in for.**
 Training is no longer a gap. The loop carries the memory, the run writes it at the
 end (§2), `mix monty.run` does the same, and `:training_not_implemented` is gone.
 
-One debt remains. It is not a refusal.
-
-1. **A referee.** "It trains" must mean "it learned what Monty learned", for one
-   config, checked like the evaluation ladder. Monty's own tests assert on
-   `test/evidence_lm/*`, and those configs compose here. Their world is
-   Habitat-Sim (§6). So the referee is either a config this build steps, or
-   Monty's own numbers for a Habitat run — comparing the graphs, not the pictures.
+The referee for one config this build steps is
+`test/monty/training_replay_test.exs`: Monty's recorded
+`test/evidence_lm/evidence` training epoch and evaluation
+(`test/fixtures/monty_evidence_train_eval.jsonl`) are replayed through the
+runtime, and the memory the training writes is held to Monty's evaluation
+evidence step for step, including the step it drops. Monty's own tests assert on
+`test/evidence_lm/*`; their world is Habitat-Sim, so what remains for those
+configs is Monty's own numbers for a Habitat run — comparing the graphs, not the
+pictures.
 
 A loaded library now goes into the memory the config describes: the module builds
 its `EvidenceGraphMemory` and loads the library's graphs into `GridObjectModel`s
@@ -139,7 +142,8 @@ memory's names mean and how many objects one graph can carry.)
 
 ## 4. Order
 
-1. A referee for one config this build steps _(§3.1)_.
+1. A referee for a Habitat-only config, if one is wanted, from Monty's own
+   numbers.
 2. Then let a later run find the library an earlier one wrote.
 
 No porting order is needed. No shipped experiment is refused for a class this port

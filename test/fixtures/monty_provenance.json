@@ -113,6 +113,20 @@
       "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
       "recorder": "scripts/record_monty_evidence_matching.py"
     },
+    "test/fixtures/monty_evidence_train_eval.jsonl": {
+      "environment": {
+        "numpy": "2.5.5",
+        "omegaconf": "2.3.1",
+        "opencv": "5.1.0",
+        "pandas": "3.1.2",
+        "python": "3.13.5",
+        "quaternion": "2024.0.13",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1"
+      },
+      "monty_revision": "fc9654db2396f7abb277ba2b8710bdf943169271",
+      "recorder": "scripts/record_monty_episode.py"
+    },
     "test/fixtures/monty_feature_evidence.json": {
       "environment": {
         "numpy": "2.4.1",
