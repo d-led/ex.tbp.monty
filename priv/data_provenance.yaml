@@ -192,7 +192,10 @@ data:
     # `noresetevidencegraph_exp1000_e100_t3`, and the `*_t3e3exp*` / `*_t100e3exp*`
     # / `*_t3e100exp*` termination groups), and the tests re-pointed at the ones
     # that survived. No other file under `sets/` changed.
-    hash: fa93f0402cf72b938a4d01f805024b59907a6ac76cb9f914193ff697a7387b14
+    #
+    # Re-hashed 2026-12-28: `sets/cad/README.md` now names `ex_monty_cad` as a
+    # Hex dependency, which it is since 0.7.0. No config changed.
+    hash: 8b2c504ea7a85e8dc199d35f7cd0800a3261baf2ff5cbeb9cb7ed7b75b900d2a
 
   # One termination group of ours: the union of `monty/graph_exp500_e3_t3` with
   # Monty's `any1_train_steps_3_500_tot6000`, written because v0.60.0 moved the

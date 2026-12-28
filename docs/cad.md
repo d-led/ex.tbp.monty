@@ -74,7 +74,7 @@ The geometry is a dependency, not code in this application:
 | library                                        | job                                                                                                                                                                                                                                                                        |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ex_quiddity` (Hex)                            | `Quiddity.open/1` reads the STEP; `Quiddity.features/1` says which face belongs to which feature; `Quiddity.samples/2` is the surface; `Quiddity.frame/2` is one camera's view of the B-rep; `Quiddity.mesh/2` is the tessellation, with the face every triangle came from |
-| `ex_monty_cad` (git dep, pinned in `mix.lock`) | `MontyCad.Training.write_library/3` turns a part into the memory a run reads; `MontyCad.Export.part_mesh/2` and `feature_meshes/2` turn exact faces into meshes; `MontyCad.Scene` is the world a B-rep run steps; `MontyCad.Library` is the memory format                  |
+| `ex_monty_cad` (Hex) | `MontyCad.Training.write_library/3` turns a part into the memory a run reads; `MontyCad.Export.part_mesh/2` and `feature_meshes/2` turn exact faces into meshes; `MontyCad.Scene` is the world a B-rep run steps; `MontyCad.Library` is the memory format                  |
 | `ExTbpMonty.Cad.Objects` (this application)    | writes one mesh as one MuJoCo object — `textured.obj`, `texture_map.png`, `metadata.json`, in metres                                                                                                                                                                       |
 
 Nothing here recomputes a feature, a sample or a triangle: ownership comes from
@@ -152,7 +152,7 @@ a part the application already ships can start at the second.
    config names, in the world that config names, with the patch's own pictures
    beside the evidence per object, step by step. A generated part's experiment
    is at `/experiments/cad/<part>_part_eval`, and its page is the same one.
-   The geometry is a git dependency pinned in `mix.lock`, so `mix deps.get` is the
+   The geometry is a Hex dependency, so `mix deps.get` is the
    whole setup — no checkout has to sit beside this one, and no build path has to be
    appended. The shipped experiments live in `priv/monty_experiments/sets/cad/conf`,
    a generated one under `$MONTY_DATA/sets/brought/conf`, and that set's own README

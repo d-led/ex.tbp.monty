@@ -81,8 +81,8 @@ concurrency:
 
 env:
   MIX_ENV: test
-  ELIXIR_VERSION: "1.20.4"
-  OTP_VERSION: "29.1.2"
+  ELIXIR_VERSION: "1.20.5"
+  OTP_VERSION: "29.2.1"
   # What the admin footer reports about this build. The two architectures are
   # one release built twice, so they say the same thing about the commit they
   # came from, and both build jobs read it from here rather than spelling it out
