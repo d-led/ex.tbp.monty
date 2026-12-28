@@ -442,8 +442,7 @@ defmodule ExTbpMontyWeb.PrerequisitesLive do
               this application, or one of <strong>two MuJoCo worlds</strong>
               — Monty's own
               simulator, stepped in Python through the interpreter above, or the same scene <strong>compiled in</strong>, stepped by the
-              <code class="font-mono text-xs">ex_mujoco</code>
-              binding with no interpreter in
+              <code class="font-mono text-xs">ex_mujoco</code> binding with no interpreter in
               the process at all. The Python one needs the interpreter above; the compiled
               one needs nothing but the application.
             </p>

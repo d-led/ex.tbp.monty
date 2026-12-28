@@ -468,12 +468,10 @@ HEX_HOME=$(mktemp -d) mix hex.outdated
 HEX_HOME=$(mktemp -d) mix deps.update <package>
 ```
 
-The dependency set is otherwise current: `rustler` is at 0.38.0 (its pin, and
-the latest), Phoenix, LiveView and Ecto are at their newest, and the only
-allowable updates in the sweep that found this were `libcluster` 3.6.0 → 3.6.1
-and `soundcheck` 0.3.0 → 0.3.2. `lazy_html` shows as updatable from 0.1.13 to
-0.1.16 and cannot be: the constraint that holds it comes from `phoenix_test`,
-which is itself at its newest.
+The dependency set is current: `rustler` is at 0.38.0 (its pin, and the latest),
+Phoenix, LiveView and Ecto are at their newest, and `mix hex.outdated` lists
+nothing to move. `lazy_html` wants `fine ~> 0.2.0` and `pythonx` accepts
+`fine ~> 0.1.2 or ~> 0.2.0`, so both resolve against fine 0.2.0.
 
 ## What a run costs
 

@@ -4,6 +4,43 @@ One number names two things: this package, and the application beside it in the
 repository, whose engine this is. Only the core is published — a version on Hex
 is this package.
 
+## 0.1.6
+
+Monty v0.63 is followed, the image world streams, and a step is measured
+against Monty's own runner.
+
+### Added
+
+- **Monty 0.62 and 0.63, module for module.** A goal is a surface point plus its
+  normal (`SurfaceNormal` replaces `GazeDirection`), the jump stand-off belongs
+  to the motor policy, `MatchCriteria` became `MatchCriterion` beside a
+  `StepType`, and `pre_episode` answers a `PreEpisodeResult` that
+  `try_run_episode` can skip on. The cortical messaging flow is ported: learning
+  modules `receive`, `send` and `path_integrate`, and a step runs sensor
+  modules → percept attention → path integration → receive/send/vote rounds →
+  goal attention → motor. Attention filters percepts and grouped goals,
+  `Monty.Result` (`Ok`/`Err`) and the CMP's `Location` and
+  `HasOptionalLocation` are ported, and VOCUS2's operating limits answer a
+  `Result`.
+- **The streamed image world.** `SaccadeOnImageFromStreamEnvironment` and its
+  interface — the one environment 0.1.5 said this port had not written.
+- **Parity evidence recorded from Monty.** Golden fixtures for setup, geometry,
+  spatial arithmetic, graph-matching utilities, attention, seeds and samplers,
+  action JSON and the edge detector, with their provenance pinned and checked;
+  a step-diff probe with restartable snapshots; a benchmark against Monty's own
+  runner.
+
+### Changed
+
+- Patches stay encoded through telemetry, concurrent sensor requests go out
+  directly, and the sensor and view-finder hot paths do less per pixel and per
+  hypothesis.
+- A memory loads into the configured grid memory, noise is drawn from the
+  episode's stream, and the semantic mask keeps its labels in the depth surface
+  mask.
+- The configs, snapshots, module map and provenance follow upstream's renames
+  (`motor_system`, `depthto3d_*`).
+
 ## 0.1.5
 
 The worlds a config can name, the salience its own sensor asks for, and a run

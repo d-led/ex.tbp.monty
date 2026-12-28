@@ -89,8 +89,7 @@ defmodule ExTbpMontyWeb.McpLive do
           <code class="font-mono text-xs">{@server_name}</code>
           when the editor offers its
           tools. A client that takes a bare URL takes
-          <code class="font-mono text-xs">{@endpoint}</code>
-          instead.
+          <code class="font-mono text-xs">{@endpoint}</code> instead.
         </p>
       </section>
 

@@ -338,8 +338,7 @@ defmodule ExTbpMontyWeb.RunCompareLive do
 
         <p :if={@from_statistics} id="compare-statistics" class="text-sm text-base-content/70">
           A part has no summary of its own, so both columns here are read from the runs'
-          <span class="font-mono">eval_stats.csv</span>
-          — the file Monty writes, one row an
+          <span class="font-mono">eval_stats.csv</span> — the file Monty writes, one row an
           episode and module — and a conclusion is the episode's own exit.
         </p>
 

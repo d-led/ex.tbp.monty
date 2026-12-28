@@ -853,39 +853,15 @@ the `rustler` crate the NIFs declare and the `rustler` hex package `mix.exs`
 depends on. They are released together, so hex's newest is the ceiling — the
 crate is one release ahead of the package.
 
-`kiddo`, the k-d tree, is on 6.3 behind an `ImmutableKdTree`: the tree is built
+`kiddo`, the k-d tree, is on 6.4 behind an `ImmutableKdTree`: the tree is built
 once and queried many times, which is what that type is for. The thing that
 judged the 5.x to 6.x move was the Elixir parity suite —
 `test/monty/frameworks/utils/kd_tree_test.exs`, plus the
 `*_native_parity_test.exs` files beside the modules that query the tree — and it
 judged it answer for answer.
 
-### The `glib` advisory, and why it is still open
-
-Dependabot reports GHSA-wrw7-89jp-8q8g — unsound `Iterator` and
-`DoubleEndedIterator` impls in `VariantStrIter`, fixed in `glib` 0.20.0, medium —
-against the lockfile of every Tauri app here. `glib` 0.18 is the last line the
-gtk3 bindings have and `gtk` 0.18.2 pins it; `gtk` arrives through `tao`, `wry`,
-`muda` and `webkit2gtk`, which is the whole Linux window. Cargo refuses the fix
-in its own words:
-
-```
-error: failed to select a version for the requirement `glib = "^0.18"`
-candidate versions found which didn't match: 0.20.0
-location searched: crates.io index
-required by package `gtk v0.18.2`
-    ... which satisfies dependency `gtk = "^0.18"` of package `tauri v2.12.7`
-```
-
-`muda` 0.21.2, the one release that might have carried the move, cannot come in
-either: `tauri` asks for `muda ^0.20`. With `tauri` at its newest 2.x, the whole
-window is one gtk-rs release behind the fix, and no crate in this repo names
-`VariantStrIter` or calls into `glib` at all.
-
-So the alerts are dismissed as a tolerable risk (2026-11-23), and this section is
-what the dismissal points at. **Exit condition:** when `tauri` moves to gtk-rs
-0.20 — a 2.x bump or `tauri` 3 — run `cargo update -p glib` in every lockfile,
-delete the dismissals, and delete this section.
+The Tauri apps carry `glib` 0.22 (gtk-rs 0.19+) since tauri 2.13.1, so
+GHSA-wrw7-89jp-8q8g, the advisory that sat in the old 0.18 lockfiles, is gone.
 
 ## What is still open
 

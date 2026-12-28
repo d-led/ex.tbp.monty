@@ -155,8 +155,7 @@ defmodule ExTbpMontyWeb.FlyLive do
           A fly's body, walked by Monty's own actions
           <:subtitle>
             The body is FlyGym's NeuroMechFly in MuJoCo. A press sends Monty's
-            <code>OrientHorizontal</code>
-            — a turn and a stride — and the body answers where it got
+            <code>OrientHorizontal</code> — a turn and a stride — and the body answers where it got
             to and what its two compound eyes read.
           </:subtitle>
         </.header>
