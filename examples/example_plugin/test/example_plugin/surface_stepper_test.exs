@@ -23,18 +23,25 @@ defmodule ExamplePlugin.SurfaceStepperTest do
 
   @surf_actions [MoveForward, MoveTangentially, OrientHorizontal, OrientVertical]
 
-  test "a step is one action the surf agent can take" do
-    {result, _policy} = step(SurfaceStepper.new())
+  setup do
+    model_id = "surface-stepper-#{System.unique_integer([:positive])}"
+    stream = start_supervised!({Monty.Random.Stream, %{model_id: model_id, seed: 0}})
+
+    %{context: %{Context.new(0) | rng: stream}}
+  end
+
+  test "a step is one action the surf agent can take", %{context: ctx} do
+    {result, _policy} = step(SurfaceStepper.new(), ctx)
 
     assert %MotorPolicyResult{actions: [action]} = result
     assert action.__struct__ in @surf_actions
   end
 
-  test "the policy comes back as it now stands, so the next step starts there" do
+  test "the policy comes back as it now stands, so the next step starts there", %{context: ctx} do
     policy = SurfaceStepper.new()
 
-    {_first, after_one} = step(policy)
-    {_second, after_two} = step(after_one)
+    {_first, after_one} = step(policy, ctx)
+    {_second, after_two} = step(after_one, ctx)
 
     # The ported policy keeps its heading between steps; a wrapper that dropped it
     # would answer the same action forever.
@@ -42,19 +49,22 @@ defmodule ExamplePlugin.SurfaceStepperTest do
     assert after_two != after_one
   end
 
-  test "starting an episode gives back a policy at the surface, not the last heading" do
-    {_result, walked} = step(SurfaceStepper.new())
+  test "starting an episode gives back a policy at the surface, not the last heading", %{
+    context: ctx
+  } do
+    {_result, walked} = step(SurfaceStepper.new(), ctx)
 
     assert %SurfaceStepper{} = SurfaceStepper.reset(walked)
   end
 
   # One step with everything the framework has at that point: a percept on a
   # surface with its two curvature directions, a sensor standing at the origin,
-  # and the step's own rng.
-  defp step(policy) do
+  # and the episode's own rng off the context, which is where a policy draws
+  # from.
+  defp step(policy, ctx) do
     SurfaceStepper.call(
       policy,
-      Context.new(0),
+      ctx,
       %{@agent => %{@sensor => %{"depth" => [[2.0, 2.0], [2.0, 2.0]]}}},
       state(),
       percept(),
