@@ -34,11 +34,11 @@ lists its objects rather than discovering them while a run is assembled.
 The geometry is not in this application. It arrives as dependencies, and each one
 does one job:
 
-| library                                        | job                                                                                                                                                                                               | called from           |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `ex_quiddity` (Hex)                            | opens the STEP, recognises features, samples the surface, ray-casts a frame, tessellates                                                                                                          | inside `ex_monty_cad` |
-| `ex_monty_cad` (Hex) | `MontyCad.Training` writes a memory from a STEP file; `MontyCad.Export` turns exact faces into meshes; `MontyCad.Scene` is the B-rep world; `MontyCad.Library` reads and writes the memory format | this application      |
-| `ExTbpMonty.Cad.Objects`                       | writes one mesh as one MuJoCo object — `textured.obj`, `texture_map.png`, `metadata.json`, in metres                                                                                              | this application      |
+| library                  | job                                                                                                                                                                                               | called from           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `ex_quiddity` (Hex)      | opens the STEP, recognises features, samples the surface, ray-casts a frame, tessellates                                                                                                          | inside `ex_monty_cad` |
+| `ex_monty_cad` (Hex)     | `MontyCad.Training` writes a memory from a STEP file; `MontyCad.Export` turns exact faces into meshes; `MontyCad.Scene` is the B-rep world; `MontyCad.Library` reads and writes the memory format | this application      |
+| `ExTbpMonty.Cad.Objects` | writes one mesh as one MuJoCo object — `textured.obj`, `texture_map.png`, `metadata.json`, in metres                                                                                              | this application      |
 
 So the ownership of a face comes from `Quiddity.Recognition`, the points and
 their features come from `MontyCad.Training`, and the triangles come from

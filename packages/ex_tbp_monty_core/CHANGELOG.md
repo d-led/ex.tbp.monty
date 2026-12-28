@@ -4,6 +4,17 @@ One number names two things: this package, and the application beside it in the
 repository, whose engine this is. Only the core is published — a version on Hex
 is this package.
 
+## 0.1.7
+
+Dependencies and toolchain only; no Monty module changed.
+
+- `ex_monty_cad` is a Hex dependency again — 0.7.0 instead of a git ref — and
+  `ex_quiddity` moves to 0.1.4.
+- `boundary` 0.12.1, `delta_crdt` 0.6.6 and `earmark_parser` 1.4.49 replace the
+  previous locks; the examples use `ex_tbp_monty_core` 0.1.6 and
+  `ex_monty_plugin` 0.1.6.
+- CI and the publish job run Elixir 1.20.5 on OTP 29.2.1.
+
 ## 0.1.6
 
 Monty v0.63 is followed, the image world streams, and a step is measured

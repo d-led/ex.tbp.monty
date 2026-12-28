@@ -194,8 +194,9 @@ data:
     # that survived. No other file under `sets/` changed.
     #
     # Re-hashed 2026-12-28: `sets/cad/README.md` now names `ex_monty_cad` as a
-    # Hex dependency, which it is since 0.7.0. No config changed.
-    hash: 8b2c504ea7a85e8dc199d35f7cd0800a3261baf2ff5cbeb9cb7ed7b75b900d2a
+    # Hex dependency, which it is since 0.7.0, and its table is aligned by
+    # prettier. No config changed.
+    hash: 91297d290c015ba7d4659e503022ca726a812fece2fe708162cb2a220c4fb2fa
 
   # One termination group of ours: the union of `monty/graph_exp500_e3_t3` with
   # Monty's `any1_train_steps_3_500_tot6000`, written because v0.60.0 moved the
