@@ -75,7 +75,7 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLM do
 
   @type graph_id :: String.t()
   @type input_channel :: String.t()
-  @type terminal_state :: :match | :no_match | :time_out | :pose_time_out | nil
+  @type terminal_state :: :match | :no_match | :time_out | nil
   # A pose as a recognition reports it: where, which way, and how large.
   @type pose :: [float()]
 
@@ -795,14 +795,20 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLM do
 
   defp detected_object(%__MODULE__{}, nil), do: nil
 
-  defp detected_object(%__MODULE__{} = lm, terminal_state)
-       when terminal_state == :no_match or lm.possible_matches == %{} do
-    "new_object#{GraphMemory.size(lm.graph_memory)}"
+  defp detected_object(%__MODULE__{} = lm, terminal_state) do
+    matches = get_possible_matches(lm)
+
+    cond do
+      terminal_state == :no_match or matches == [] ->
+        "new_object#{GraphMemory.size(lm.graph_memory)}"
+
+      terminal_state == :match ->
+        hd(matches)
+
+      true ->
+        nil
+    end
   end
-
-  defp detected_object(%__MODULE__{} = lm, :match), do: hd(get_possible_matches(lm))
-
-  defp detected_object(%__MODULE__{}, _terminal_state), do: nil
 
   @doc """
   Monty's `set_individual_ts`: conclude, and record the pose if it was a match.
@@ -816,16 +822,25 @@ defmodule Monty.Frameworks.Models.GraphMatching.GraphLM do
     lm = set_detected_object(lm, terminal_state)
 
     buffer =
-      if terminal_state == :match,
-        do:
-          FeatureAtLocationBuffer.set_individual_ts(
-            lm.buffer,
-            lm.detected_object,
-            lm.detected_pose
-          ),
-        else: FeatureAtLocationBuffer.set_individual_ts(lm.buffer, nil, nil)
+      if terminal_state == :match do
+        detect(lm)
+        FeatureAtLocationBuffer.set_individual_ts(lm.buffer, lm.detected_object, lm.detected_pose)
+      else
+        FeatureAtLocationBuffer.set_individual_ts(lm.buffer, nil, nil)
+      end
 
     %{lm | buffer: buffer}
+  end
+
+  # Monty's info line for a recognition: what it was, where, how it was turned
+  # and at what scale.
+  defp detect(%__MODULE__{} = lm) do
+    Monty.Trace.trace(fn ->
+      "#{lm.learning_module_id}: Detected #{lm.detected_object} at location " <>
+        "#{inspect(Enum.take(lm.detected_pose, 3))}, rotation " <>
+        "#{inspect(Enum.slice(lm.detected_pose, 3, 3))}, and scale " <>
+        "#{inspect(Enum.at(lm.detected_pose, 6))}"
+    end)
   end
 
   @doc "Monty's `set_experiment_mode`: whether this episode trains or evaluates."

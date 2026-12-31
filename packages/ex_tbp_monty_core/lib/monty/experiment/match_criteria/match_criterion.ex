@@ -7,11 +7,11 @@ defmodule Monty.Experiment.MatchCriteria.MatchCriterion do
   answers whether the system has recognised the object.
 
   Monty's terminal states are strings; here they are atoms
-  (`:match`, `:no_match`, `:time_out`, `:pose_time_out`), and a module that has
-  not concluded yet is `nil`.
+  (`:match`, `:no_match`, `:time_out`), and a module that has not concluded yet
+  is `nil`.
   """
 
-  @type terminal_state :: :match | :no_match | :time_out | :pose_time_out | nil
+  @type terminal_state :: :match | :no_match | :time_out | nil
   @type terminal_states :: %{optional(String.t()) => terminal_state()}
 
   @doc """

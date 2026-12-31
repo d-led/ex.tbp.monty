@@ -1288,22 +1288,22 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
 
   # Monty decides this in numpy, where one NaN in the field of evidence makes
   # every comparison against it false: the spread is not `> 0.1`, the best is
-  # not `< 0`, and no hypothesis is `>= 0` — so the answer falls through to "no
-  # object is ruled out" rather than to a threshold that cannot be computed.
-  # This port's NaN is `nil` (a kernel's column reads one back as `nil`, and so
-  # does an unscored node's evidence), and Elixir's term order would have
-  # answered *true* to each of those comparisons, so each one asks for a number
-  # first.
+  # not `< 0`, and no hypothesis is `> threshold` — so the answer falls through
+  # to "no object is ruled out" rather than to a threshold that cannot be
+  # computed. This port's NaN is `nil` (a kernel's column reads one back as
+  # `nil`, and so does an unscored node's evidence), and Elixir's term order
+  # would have answered *true* to each of those comparisons, so each one asks
+  # for a number first.
   defp possible_of(%__MODULE__{} = lm, graph_ids, evidences, x_percent_scale_factor) do
     max_evidence = Enum.max(evidences)
 
     cond do
-      spread_out?(evidences) or negative?(max_evidence) ->
+      negative?(max_evidence) ->
+        []
+
+      spread_out?(evidences) ->
         threshold = threshold(lm, max_evidence, x_percent_scale_factor)
         keep_where(graph_ids, evidences, &(number?(&1) and &1 > threshold))
-
-      GraphMemory.size(lm.graph_memory) == 1 ->
-        keep_where(graph_ids, evidences, &(number?(&1) and &1 >= 0))
 
       true ->
         graph_ids
@@ -1321,11 +1321,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   defp number?(value), do: is_number(value)
 
   defp threshold(lm, max_evidence, x_percent_scale_factor) do
-    if number?(max_evidence) and max_evidence > 0 do
-      max_evidence - max_evidence / 100 * lm.x_percent_threshold * x_percent_scale_factor
-    else
-      0.0
-    end
+    max_evidence - max_evidence / 100 * lm.x_percent_threshold * x_percent_scale_factor
   end
 
   defp keep_where(graph_ids, evidences, keep?) do
@@ -1716,67 +1712,60 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   what a training episode stores its graph against. Any other conclusion clears
   the pose, so a module that takes a match back does not keep claiming it.
   """
-  @spec set_individual_ts(t(), :match | :no_match | :time_out | :pose_time_out | nil) :: t()
+  @spec set_individual_ts(t(), :match | :no_match | nil) :: t()
   def set_individual_ts(%__MODULE__{} = lm, terminal_state) do
+    Monty.Trace.trace("Setting terminal state of #{lm.learning_module_id} to #{terminal_state}")
     lm = set_detected_object(lm, terminal_state)
 
     buffer =
       if terminal_state == :match do
+        detect(lm)
         FeatureAtLocationBuffer.set_individual_ts(lm.buffer, lm.detected_object, lm.detected_pose)
       else
         FeatureAtLocationBuffer.set_individual_ts(lm.buffer, nil, nil)
       end
 
-    lm = %{lm | buffer: buffer}
-
-    if terminal_state == :match do
-      Monty.Trace.trace(fn ->
-        "#{lm.learning_module_id} detected #{lm.detected_object} at " <>
-          "#{inspect(Enum.take(lm.detected_pose, 3))} rotated " <>
-          "#{inspect(Enum.slice(lm.detected_pose, 3, 3))}"
-      end)
-    end
-
-    lm
+    %{lm | buffer: buffer}
   end
 
   @doc """
   Names the object this episode is about, from the conclusion and the memory.
 
-  A match names the single possible object; a no-match names a new object, so a
-  training episode has somewhere to store what it saw; a time-out names
-  nothing, because a guess is not worth storing. In evaluation a time-out names
-  the most likely object when its evidence is convincing — an evaluation wants
-  to know what the module believed when the clock ran out, while training must
-  not learn from it.
+  Monty's `set_detected_object`, inherited from the graph module since 0.64: a
+  match names the single possible object, and anything else — a no-match, or
+  nothing left possible — names a new one, so a training episode has somewhere
+  to store what it saw. A time-out names nothing: a guess is not worth storing.
   """
-  @spec set_detected_object(t(), :match | :no_match | :time_out | :pose_time_out | nil) :: t()
+  @spec set_detected_object(t(), :match | :no_match | nil) :: t()
   def set_detected_object(%__MODULE__{} = lm, terminal_state) do
     %{lm | terminal_state: terminal_state, detected_object: detected_object(lm, terminal_state)}
   end
 
   defp detected_object(%__MODULE__{}, nil), do: nil
 
-  defp detected_object(%__MODULE__{} = lm, terminal_state)
-       when terminal_state == :no_match or lm.possible_matches == [] do
-    if terminal_state in [:time_out, :pose_time_out] do
-      # A timed-out module without possible matches has nothing to add to
-      # memory, and several modules on one object can time out independently.
-      nil
-    else
-      "new_object#{GraphMemory.size(lm.graph_memory)}"
+  defp detected_object(%__MODULE__{} = lm, terminal_state) do
+    cond do
+      terminal_state == :no_match or lm.possible_matches == [] ->
+        "new_object#{GraphMemory.size(lm.graph_memory)}"
+
+      terminal_state == :match ->
+        hd(lm.possible_matches)
+
+      true ->
+        nil
     end
   end
 
-  defp detected_object(%__MODULE__{} = lm, :match), do: hd(lm.possible_matches)
-
-  defp detected_object(%__MODULE__{mode: :eval} = lm, terminal_state)
-       when terminal_state in [:time_out, :pose_time_out] do
-    mlh = get_current_mlh(lm)
-    if mlh.evidence > lm.object_evidence_threshold, do: mlh.graph_id
+  # Monty's info line for a recognition: what it was, where, how it was turned
+  # and at what scale.
+  defp detect(%__MODULE__{} = lm) do
+    Monty.Trace.trace(fn ->
+      "#{lm.learning_module_id}: Detected #{lm.detected_object} at location " <>
+        "#{inspect(Enum.take(lm.detected_pose, 3))}, rotation " <>
+        "#{inspect(Enum.slice(lm.detected_pose, 3, 3))}, and scale " <>
+        "#{inspect(Enum.at(lm.detected_pose, 6))}"
+    end)
   end
-
-  defp detected_object(%__MODULE__{}, _terminal_state), do: nil
 
   # -- is one pose left? ---------------------------------------------------
 

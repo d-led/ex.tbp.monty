@@ -108,10 +108,9 @@ defmodule Monty.Frameworks.Models.AbstractMontyClasses.LearningModule do
   What a module has concluded, or `nil` while it is still deciding.
 
   `:no_match` means nothing in memory explains what it saw; `:time_out` that
-  the episode ended before it made up its mind; `:pose_time_out` that it chose
-  an object but never settled on a pose.
+  the episode ended before it made up its mind.
   """
-  @type terminal_state :: :match | :no_match | :time_out | :pose_time_out | nil
+  @type terminal_state :: :match | :no_match | :time_out | nil
 
   @typedoc "Monty's `ExperimentMode`: training writes memory, evaluation does not."
   @type mode :: :train | :eval | nil

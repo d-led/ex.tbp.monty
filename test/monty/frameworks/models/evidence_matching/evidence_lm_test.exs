@@ -914,12 +914,11 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
     # with the one condition it fails.
     test "a message is withheld when any of the three conditions fails" do
       families = [
-        {"the sensor is off the object", false,
-         [nil, :match, :no_match, :time_out, :pose_time_out], hd(@line_locations)},
-        {"the object is not recognised", true, [nil, :no_match, :time_out, :pose_time_out],
+        {"the sensor is off the object", false, [nil, :match, :no_match, :time_out],
          hd(@line_locations)},
+        {"the object is not recognised", true, [nil, :no_match, :time_out], hd(@line_locations)},
         {"the hypothesis left the object's stored points", true,
-         [nil, :match, :no_match, :time_out, :pose_time_out], [5.0, 5.0, 5.0]}
+         [nil, :match, :no_match, :time_out], [5.0, 5.0, 5.0]}
       ]
 
       for {family, on_object, terminal_states, location} <- families,
