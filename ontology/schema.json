@@ -3,6 +3,10 @@
   "description": "Monty on the BEAM: where each kind of question is answered, which command proves what, the rules that bind a change, where Monty's Python files and classes live here, and what a Monty refresh writes.",
   "classes": {
     "Area": {"description": "A directory of the tree and what lives in it."},
+    "Difference": {
+      "description": "One entry of docs/monty-differences.md: a suspected defect in Monty (§1) or a deliberate difference this port made (§2).",
+      "source_of_truth": "docs/monty-differences.md"
+    },
     "DocPage": {
       "description": "A documentation page. Every page is one of the four kinds docs/README.md names, or a guide for working on the code.",
       "source_of_truth": "docs/README.md"
@@ -17,10 +21,20 @@
       "source_of_truth": "the command that writes it"
     },
     "Generator": {"description": "A mix task or script that writes a committed file or tree."},
+    "MethodStep": {
+      "description": "One step of the loop a Monty module is ported by (docs/contributing-a-module.md).",
+      "source_of_truth": "docs/contributing-a-module.md"
+    },
     "MontyPull": {
       "description": "A move of the Monty checkout this repository has to catch up with."
     },
+    "NotBuilt": {
+      "description": "Something this port does not build (docs/features.md, 'Not built — do not assume these')."
+    },
     "Package": {"description": "A package of this repository."},
+    "Phase": {
+      "description": "A phase of docs/roadmap.md: the order the rest of Monty arrives in."
+    },
     "PythonClass": {
       "description": "A Python class in a Monty file, and where this port put it — or why it is not here."
     },
@@ -28,11 +42,19 @@
       "description": "A Python file as it stands in Monty's checkout, and the Elixir module this port maps it to.",
       "source_of_truth": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex"
     },
+    "ReadinessOutcome": {
+      "description": "One of the four answers `mix monty.readiness` gives an experiment (docs/readiness.md).",
+      "source_of_truth": "docs/readiness.md"
+    },
     "Rule": {
       "description": "A rule that binds a change in this tree, from AGENTS.md or docs/developers.md."
     },
     "UpstreamPackage": {
       "description": "A Monty package this port is mapped against: the Python checkout the map and the copy come from."
+    },
+    "ValidationKind": {
+      "description": "One of the three kinds of check against Monty, strongest first (docs/validation.md).",
+      "source_of_truth": "docs/validation.md"
     },
     "WayIn": {
       "description": "One of the three ways into the port: the studio, an assistant over /mcp, the terminal."
@@ -56,6 +78,12 @@
       "description": "A Monty pull that touched this Python file.",
       "domain": "PythonFile",
       "range": "MontyPull"
+    },
+    "changes_numbers": {
+      "description": "Whether this entry changes a run's numbers against Monty.",
+      "domain": "Difference",
+      "range": "boolean",
+      "max": 1
     },
     "checked_by": {
       "description": "The gate whose answer proves the path is what its writer would write.",
@@ -148,6 +176,19 @@
       "range": "boolean",
       "max": 1
     },
+    "note": {
+      "description": "The table note: the status for a suspected defect, or the port's decision for a deliberate difference.",
+      "domain": "Difference",
+      "range": "string",
+      "max": 1
+    },
+    "order": {
+      "description": "Its position in the roadmap or in the porting loop.",
+      "domain": ["Phase", "MethodStep"],
+      "range": "integer",
+      "max": 1,
+      "required": true
+    },
     "proves": {
       "description": "What the command proves, or fails on.",
       "domain": "Gate",
@@ -161,6 +202,13 @@
       "range": "string",
       "max": 1
     },
+    "rank": {
+      "description": "The strength of the check, 1 strongest.",
+      "domain": "ValidationKind",
+      "range": "integer",
+      "max": 1,
+      "required": true
+    },
     "reason": {
       "description": "Why it is excluded or partial.",
       "domain": ["PythonFile", "PythonClass"],
@@ -172,6 +220,13 @@
       "domain": "Workflow",
       "range": "string"
     },
+    "section": {
+      "description": "Its number in docs/monty-differences.md, e.g. 2.1.",
+      "domain": "Difference",
+      "range": "string",
+      "max": 1,
+      "required": true
+    },
     "serves_at": {"description": "Where it answers.", "domain": "WayIn", "range": "string", "max": 1},
     "stated_by": {
       "description": "A file that states the version.",
@@ -180,8 +235,8 @@
       "inverse_of": "states_version"
     },
     "statement": {
-      "description": "The rule, in one sentence.",
-      "domain": "Rule",
+      "description": "The rule or step, in one sentence.",
+      "domain": ["Rule", "MethodStep"],
       "range": "string",
       "max": 1,
       "required": true
@@ -205,12 +260,19 @@
       "range": "integer",
       "max": 1
     },
+    "suspected_upstream": {
+      "description": "Whether the entry suspects Monty rather than this port.",
+      "domain": "Difference",
+      "range": "boolean",
+      "max": 1
+    },
     "tag": {
       "description": "A tag the pull carries.",
       "domain": "MontyPull",
       "range": "string",
       "max": 1
     },
+    "title": {"description": "Its short name.", "domain": "Phase", "range": "string", "max": 1},
     "to_commit": {
       "description": "The Monty commit the pull moved to.",
       "domain": "MontyPull",

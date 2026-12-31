@@ -258,7 +258,6 @@
 {"s": "publish", "p": "runs", "o": "mix hex.publish --yes (HEX_API_KEY secret)", "at": "2026-12-31", "source": ".github/workflows/publish.yml:1-110"}
 {"s": "publish", "p": "publishes", "o": "ex_tbp_monty_core to Hex and a GitHub release with generated notes; a version Hex already carries is skipped, so a failed run is re-run rather than re-tagged", "at": "2026-12-31", "source": ".github/workflows/publish.yml:1-110"}
 {"s": "monty", "p": "is_a", "o": "UpstreamPackage", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:17-26 (@sources)"}
-{"s": "monty", "p": "commit", "o": "41993b4f1703322a77036bacca53061ae53b2c19", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:17-26 (@sources)"}
 {"s": "monty", "p": "description", "o": "Monty's src/tbp/monty — the reference the port follows; MONTY_SOURCE names a checkout (any checkout works)", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:17-26 (@sources)"}
 {"s": "teleop", "p": "is_a", "o": "UpstreamPackage", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:17-26 (@sources)"}
 {"s": "teleop", "p": "commit", "o": "2476e5c06a23fb8916ccfcd015a93990316bcbdc", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:17-26 (@sources)"}
@@ -2592,3 +2591,324 @@
 {"s": "monty-pull-refresh", "p": "is_a", "o": "Rule", "at": "2026-12-31", "source": "docs/from-monty.md:40-67 (A new Monty landed: one command)"}
 {"s": "monty-pull-refresh", "p": "statement", "o": "A Monty pull is caught up with mix monty.refresh, one chain: inputs, module_map.gen, target_census, config.snapshots, module_map.verify, readiness — the chain stops at the first step that refuses.", "at": "2026-12-31", "source": "docs/from-monty.md:40-67 (A new Monty landed: one command)"}
 {"s": "monty-pull-refresh", "p": "about", "o": "catching up with a Monty pull", "at": "2026-12-31", "source": "docs/from-monty.md:40-67 (A new Monty landed: one command)"}
+{"s": "difference-1.1", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.1", "p": "section", "o": "1.1", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.1", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.1", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.2", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.2", "p": "section", "o": "1.2", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.2", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.2", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.3", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.3", "p": "section", "o": "1.3", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.3", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.3", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.4", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.4", "p": "section", "o": "1.4", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.4", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.4", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.5", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.5", "p": "section", "o": "1.5", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.5", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.5", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.6", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.6", "p": "section", "o": "1.6", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.6", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.6", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.7", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.7", "p": "section", "o": "1.7", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.7", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.7", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.8", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.8", "p": "section", "o": "1.8", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.8", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.8", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.9", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.9", "p": "section", "o": "1.9", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.9", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.9", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.10", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.10", "p": "section", "o": "1.10", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.10", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.10", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.11", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.11", "p": "section", "o": "1.11", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.11", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.11", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.12", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.12", "p": "section", "o": "1.12", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.12", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.12", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.13", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.13", "p": "section", "o": "1.13", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.13", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.13", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.14", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.14", "p": "section", "o": "1.14", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.14", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.14", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.15", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.15", "p": "section", "o": "1.15", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.15", "p": "suspected_upstream", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-1.15", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.1", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.1", "p": "section", "o": "2.1", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.1", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.1", "p": "changes_numbers", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.2", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.2", "p": "section", "o": "2.2", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.2", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.2", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.3", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.3", "p": "section", "o": "2.3", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.3", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.3", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.4", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.4", "p": "section", "o": "2.4", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.4", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.4", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.5", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.5", "p": "section", "o": "2.5", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.5", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.5", "p": "changes_numbers", "o": true, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.6", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.6", "p": "section", "o": "2.6", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.6", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.6", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.7", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.7", "p": "section", "o": "2.7", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.7", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.7", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.8", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.8", "p": "section", "o": "2.8", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.8", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.8", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.9", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.9", "p": "section", "o": "2.9", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.9", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.9", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.10", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.10", "p": "section", "o": "2.10", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.10", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.10", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.11", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.11", "p": "section", "o": "2.11", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.11", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.11", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.12", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.12", "p": "section", "o": "2.12", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.12", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.12", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.13", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.13", "p": "section", "o": "2.13", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.13", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.13", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.14", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.14", "p": "section", "o": "2.14", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.14", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.14", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.15", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.15", "p": "section", "o": "2.15", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.15", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.15", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.16", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.16", "p": "section", "o": "2.16", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.16", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.16", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.17", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.17", "p": "section", "o": "2.17", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.17", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.17", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.18", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.18", "p": "section", "o": "2.18", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.18", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.18", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.19", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.19", "p": "section", "o": "2.19", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.19", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.19", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.20", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.20", "p": "section", "o": "2.20", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.20", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.20", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.21", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.21", "p": "section", "o": "2.21", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.21", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.21", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.22", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.22", "p": "section", "o": "2.22", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.22", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.22", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.23", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.23", "p": "section", "o": "2.23", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.23", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.23", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.24", "p": "is_a", "o": "Difference", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.24", "p": "section", "o": "2.24", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.24", "p": "suspected_upstream", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "difference-2.24", "p": "changes_numbers", "o": false, "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance); §2.1 and §2.5 named in 'Read this first' (12-20)"}
+{"s": "replayed", "p": "is_a", "o": "ValidationKind", "at": "2026-12-31", "source": "docs/validation.md:12-20 (Three kinds of check, strongest first)"}
+{"s": "replayed", "p": "rank", "o": 1, "at": "2026-12-31", "source": "docs/validation.md:12-20 (Three kinds of check, strongest first)"}
+{"s": "replayed", "p": "description", "o": "Monty's own code ran in this environment and its answers were written to a committed fixture; a test feeds the port the same input and compares — the only kind that says the same numbers", "at": "2026-12-31", "source": "docs/validation.md:12-20 (Three kinds of check, strongest first)"}
+{"s": "recorded", "p": "is_a", "o": "ValidationKind", "at": "2026-12-31", "source": "docs/validation.md:12-20 (Three kinds of check, strongest first)"}
+{"s": "recorded", "p": "rank", "o": 2, "at": "2026-12-31", "source": "docs/validation.md:12-20 (Three kinds of check, strongest first)"}
+{"s": "recorded", "p": "description", "o": "Monty ran a whole episode; the percepts and conclusions were written down; the port is fed the percepts and must reach the conclusion", "at": "2026-12-31", "source": "docs/validation.md:12-20 (Three kinds of check, strongest first)"}
+{"s": "counted", "p": "is_a", "o": "ValidationKind", "at": "2026-12-31", "source": "docs/validation.md:12-20 (Three kinds of check, strongest first)"}
+{"s": "counted", "p": "rank", "o": 3, "at": "2026-12-31", "source": "docs/validation.md:12-20 (Three kinds of check, strongest first)"}
+{"s": "counted", "p": "description", "o": "the configuration and the naming agree, so the same experiment is described the same way on both sides — numbers are not involved", "at": "2026-12-31", "source": "docs/validation.md:12-20 (Three kinds of check, strongest first)"}
+{"s": "validation-check", "p": "is_a", "o": "Gate", "at": "2026-12-31", "source": "docs/validation.md:36-41; scripts/record_monty_*.py"}
+{"s": "validation-check", "p": "command", "o": "mix monty.validation.check", "at": "2026-12-31", "source": "docs/validation.md:36-41; scripts/record_monty_*.py"}
+{"s": "validation-check", "p": "proves", "o": "every fixture's provenance is of the commit priv/monty/inputs.json and the module map's @sources name; fails on a fixture with no revision or when two pins disagree", "at": "2026-12-31", "source": "docs/validation.md:36-41; scripts/record_monty_*.py"}
+{"s": "record-monty", "p": "is_a", "o": "Generator", "at": "2026-12-31", "source": "docs/validation.md:36-41; scripts/record_monty_*.py"}
+{"s": "record-monty", "p": "command", "o": "scripts/record_monty_*.py", "at": "2026-12-31", "source": "docs/validation.md:36-41; scripts/record_monty_*.py"}
+{"s": "test/fixtures", "p": "is_a", "o": "GeneratedPath", "at": "2026-12-31", "source": "docs/from-monty.md:16; docs/validation.md:36-40"}
+{"s": "test/fixtures", "p": "generated_by", "o": "record-monty", "at": "2026-12-31", "source": "docs/from-monty.md:16; docs/validation.md:36-40"}
+{"s": "test/fixtures", "p": "checked_by", "o": "data-check", "at": "2026-12-31", "source": "docs/from-monty.md:16; docs/validation.md:36-40"}
+{"s": "test/fixtures/monty_provenance.json", "p": "is_a", "o": "GeneratedPath", "at": "2026-12-31", "source": "docs/from-monty.md:16; docs/validation.md:36-40"}
+{"s": "test/fixtures/monty_provenance.json", "p": "generated_by", "o": "record-monty", "at": "2026-12-31", "source": "docs/from-monty.md:16; docs/validation.md:36-40"}
+{"s": "test/fixtures/monty_provenance.json", "p": "checked_by", "o": "validation-check", "at": "2026-12-31", "source": "docs/from-monty.md:16; docs/validation.md:36-40"}
+{"s": "runs here", "p": "is_a", "o": "ReadinessOutcome", "at": "2026-12-31", "source": "docs/readiness.md:22-30 (Four answers)"}
+{"s": "runs here", "p": "description", "o": "no finding stops it", "at": "2026-12-31", "source": "docs/readiness.md:22-30 (Four answers)"}
+{"s": "waiting for prerequisites", "p": "is_a", "o": "ReadinessOutcome", "at": "2026-12-31", "source": "docs/readiness.md:22-30 (Four answers)"}
+{"s": "waiting for prerequisites", "p": "description", "o": "every finding is a file a download fills — nothing about this port is in the way", "at": "2026-12-31", "source": "docs/readiness.md:22-30 (Four answers)"}
+{"s": "cannot run here", "p": "is_a", "o": "ReadinessOutcome", "at": "2026-12-31", "source": "docs/readiness.md:22-30 (Four answers)"}
+{"s": "cannot run here", "p": "description", "o": "something this port is missing: a class, a library, a setting it cannot resolve", "at": "2026-12-31", "source": "docs/readiness.md:22-30 (Four answers)"}
+{"s": "not planned", "p": "is_a", "o": "ReadinessOutcome", "at": "2026-12-31", "source": "docs/readiness.md:22-30 (Four answers)"}
+{"s": "not planned", "p": "description", "o": "its world is one this build does not carry", "at": "2026-12-31", "source": "docs/readiness.md:22-30 (Four answers)"}
+{"s": "phase-1", "p": "is_a", "o": "Phase", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-1", "p": "order", "o": 1, "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-1", "p": "title", "o": "the numeric core", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-1", "p": "description", "o": "the numeric core, done", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-2", "p": "is_a", "o": "Phase", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-2", "p": "order", "o": 2, "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-2", "p": "title", "o": "the environment bridge", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-2", "p": "description", "o": "the environment bridge, done", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-3", "p": "is_a", "o": "Phase", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-3", "p": "order", "o": 3, "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-3", "p": "title", "o": "benchmarks and profiles", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-3", "p": "description", "o": "benchmarks and profiles", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-4", "p": "is_a", "o": "Phase", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-4", "p": "order", "o": 4, "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-4", "p": "title", "o": "episodes, training, artifacts", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-4", "p": "description", "o": "episodes, training, artifacts", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-5", "p": "is_a", "o": "Phase", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-5", "p": "order", "o": 5, "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-5", "p": "title", "o": "the studio", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-5", "p": "description", "o": "the studio, finished", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-6", "p": "is_a", "o": "Phase", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-6", "p": "order", "o": 6, "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-6", "p": "title", "o": "upstream", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "phase-6", "p": "description", "o": "upstream, written", "at": "2026-12-31", "source": "docs/roadmap.md:58-262 (the phase headings)"}
+{"s": "not-built-mujoco-classes", "p": "is_a", "o": "NotBuilt", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-mujoco-classes", "p": "description", "o": "An Elixir port of MuJoCo's classes — simulators/mujoco/* is planned in the map; priv/monty_py/world.py mirrors that Python rather than mapping onto it", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-signed-desktop", "p": "is_a", "o": "NotBuilt", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-signed-desktop", "p": "description", "o": "A signed desktop build — scripts/package.sh refuses a platform other than the machine it runs on; each OS is packaged by its own runner, none signed", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-wandb-stats", "p": "is_a", "o": "NotBuilt", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-wandb-stats", "p": "description", "o": "The five WandB table, chart and marked-observation handler classes (mark_obs frame marking)", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-parallel-episodes", "p": "is_a", "o": "NotBuilt", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-parallel-episodes", "p": "description", "o": "Stepping a live world is designed, not built — the run page queues one run per episode", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-teleop", "p": "is_a", "o": "NotBuilt", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-teleop", "p": "description", "o": "tbp.teleop — all seven of its mapped files are excluded; the matplotlib GUI is LiveView components and events here", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-habitat", "p": "is_a", "o": "NotBuilt", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "not-built-habitat", "p": "description", "o": "Habitat-Sim and tacto are excluded with the reason; a Habitat config is postponed rather than refused", "at": "2026-12-31", "source": "docs/features.md:213-250 (Not built — do not assume these)"}
+{"s": "port-1", "p": "is_a", "o": "MethodStep", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-1", "p": "order", "o": 1, "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-1", "p": "statement", "o": "Find the module's name and place: read it from the module map (packages/ex_tbp_monty_core/lib/monty/module_map/data.ex); never rename a mapped module; read Monty's source and its tests first", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-2", "p": "is_a", "o": "MethodStep", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-2", "p": "order", "o": 2, "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-2", "p": "statement", "o": "State the behaviour in a test first, in test/monty/ at the path that mirrors the module's namespace — a parity test replays a Monty recording, a monty_test translates a Monty case case for case", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-3", "p": "is_a", "o": "MethodStep", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-3", "p": "order", "o": 3, "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-3", "p": "statement", "o": "Write the module like its neighbours: pure functions over plain data, Monty's units and vocabulary, one RNG stream from the episode, configs read not invented, a private helper unless a public one has a reason", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-4", "p": "is_a", "o": "MethodStep", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-4", "p": "order", "o": 4, "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-4", "p": "statement", "o": "Record a fixture when the numbers come from Monty: a scripts/record_monty_<topic>.py recorder, its output under test/fixtures/ with its provenance; never hand-edit a fixture or priv/monty", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-5", "p": "is_a", "o": "MethodStep", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-5", "p": "order", "o": 5, "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "port-5", "p": "statement", "o": "Run the gates — mix test, scripts/reformat.sh, scripts/quality.sh --fast, scripts/quality.sh, mix dialyzer — and update the page (validation, readiness, features) whose claim the change touched", "at": "2026-12-31", "source": "docs/contributing-a-module.md:7-118 (the five numbered sections)"}
+{"s": "docs/config-to-modules.md", "p": "is_a", "o": "DocPage", "at": "2026-12-31", "source": "docs/README.md:37 (the docs index row)"}
+{"s": "docs/config-to-modules.md", "p": "kind", "o": "Look up a fact", "at": "2026-12-31", "source": "docs/README.md:37 (the docs index row)"}
+{"s": "docs/config-to-modules.md", "p": "description", "o": "which module does a config's class name become, and where does it run?", "at": "2026-12-31", "source": "docs/README.md:37 (the docs index row)"}
+{"s": "src/tbp/monty/frameworks/utils/sensor_processing.py::PrincipalCurvatures", "p": "is_a", "o": "PythonClass", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:28-3420 (refreshed map); @sources 17-26"}
+{"s": "src/tbp/monty/frameworks/utils/sensor_processing.py::PrincipalCurvatures", "p": "in_file", "o": "src/tbp/monty/frameworks/utils/sensor_processing.py", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:28-3420 (refreshed map); @sources 17-26"}
+{"s": "src/tbp/monty/frameworks/utils/sensor_processing.py::PrincipalCurvatures", "p": "status", "o": "planned", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:28-3420 (refreshed map); @sources 17-26"}
+{"s": "src/tbp/monty/frameworks/utils/sensor_processing.py::PrincipalCurvatures", "p": "maps_to", "o": "Monty.Frameworks.Utils.SensorProcessing.PrincipalCurvatures", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:28-3420 (refreshed map); @sources 17-26"}
+{"s": "monty", "p": "commit", "o": "379594ed1ebdec8a25c2235c137a27ec1d97f34e", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:17-26 (@sources, refreshed after the 41993b4f..379594ed pull)"}
+{"s": "difference-1.1", "p": "description", "o": "A sanity check that compares a value with itself", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.1", "p": "note", "o": "Confirmed — Ports the transform, drops the check", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.2", "p": "description", "o": "`np.all` over the three Euler angles", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.2", "p": "note", "o": "Confirmed, `np.any` is what the comments describe — Reproduced on purpose, pinned by a test", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.3", "p": "description", "o": "Same, over the top-two ids", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.3", "p": "note", "o": "Confirmed, and Monty's TODO names the fix — Reproduced on purpose, pinned by a test", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.4", "p": "description", "o": "`argsort(...)[-2]` on one hypothesis", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.4", "p": "note", "o": "Latent — Answers `{best, nil}` instead", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.5", "p": "description", "o": "A name bound after its first read", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.5", "p": "note", "o": "Latent — Answers a value, not an unbound name", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.6", "p": "description", "o": "A checkpoint saves one attribute and restores a different one", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.6", "p": "note", "o": "Confirmed, only bites a resumed run — No checkpoint loading here", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.7", "p": "description", "o": "A depth of 0 (nothing there) read as \"object within a metre\"", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.7", "p": "note", "o": "Suspected, masked by the configured transform — Ports the transform that masks it, and applies it before any module reads", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.8", "p": "description", "o": "Unprojection samples the image's edges, not its pixel centres", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.8", "p": "note", "o": "Suspected, sub-millimetre at Monty's scale — Reproduced, and the stand-in world renders the same grid", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.9", "p": "description", "o": "A mean divided by the count twice inflates the plane fit's scatter matrix", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.9", "p": "note", "o": "Suspected, nil for a centred neighbourhood — Reproduced on purpose, recorded at the code site", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.10", "p": "description", "o": "A \"pose not defined\" flag written to the wrong features dict", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.10", "p": "note", "o": "Suspected, needs a percept to be visible — Reproduced on purpose, pinned by a test", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.11", "p": "description", "o": "A comment says OpenCV picks `6*sigma + 1`; measured, it picks `8*sigma + 1`", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.11", "p": "note", "o": "Confirmed by measurement — Follows the code (OpenCV), not the comment", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.12", "p": "description", "o": "`cvtColor` on a `uint8` image answers 8-bit Lab, so it quantises", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.12", "p": "note", "o": "Confirmed by measurement over every 8-bit colour — Floats; agrees to 2.67 of 255", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.13", "p": "description", "o": "`INTER_AREA` with one axis enlarging is neither area nor linear", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.13", "p": "note", "o": "Confirmed by measurement; unreachable from Monty's pyramids — Answers the area average", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.14", "p": "description", "o": "A depth of zero, mapped to log-depth zero, is _above_ every real depth", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.14", "p": "note", "o": "Suspected; masked by the depth transforms real configs use — Reproduced on purpose, pinned by a test", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.15", "p": "description", "o": "OpenCV's Gaussian and SciPy's are one function truncated two ways", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-1.15", "p": "note", "o": "Confirmed by measurement — Each where Monty uses it: OpenCV for salience, SciPy for the positioning procedure", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.1", "p": "description", "o": "One mutable RNG threaded through every module", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.1", "p": "note", "o": "Decision — One stream per episode, held in a process", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.2", "p": "description", "o": "A policy sets a flag on the motor system", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.2", "p": "note", "o": "Decision — The flag travels in the result", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.3", "p": "description", "o": "The motor system mutates itself", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.3", "p": "note", "o": "Decision — It answers with its next version", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.4", "p": "description", "o": "`get_output` answers a bare `Message`", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.4", "p": "note", "o": "Decision — `{message, module}`, like every step", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.5", "p": "description", "o": "A sampler needs the stream it just used", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.5", "p": "note", "o": "Decision — Samplers answer `{action, rng}`", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.6", "p": "description", "o": "The top-two lookup raises", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.6", "p": "note", "o": "Decision — Answers `{best, nil}`", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.7", "p": "description", "o": "A 530-line module for one centre pixel", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.7", "p": "note", "o": "Decision — The read lives in the policy namespace", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.8", "p": "description", "o": "Python's strings, objects, units", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.8", "p": "note", "o": "Decision — Atoms, tuples, Monty's units", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.9", "p": "description", "o": "Subclassing", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.9", "p": "note", "o": "Decision — Public function + module-dispatched hook", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.10", "p": "description", "o": "`features[\"object_coverage\"]` raises when it was not asked for", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.10", "p": "note", "o": "Decision — A missing coverage is zero", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.11", "p": "description", "o": "A sensor's step always answers a percept", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.11", "p": "note", "o": "Decision — No surface to see is `nil`, not a made-up location", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.12", "p": "description", "o": "Two classes compose a sensor's world pose", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.12", "p": "note", "o": "Decision — One function, two callers", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.13", "p": "description", "o": "Protocols for `isinstance`, and transforms that mutate themselves", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.13", "p": "note", "o": "Decision — The port's one sensor behaviour; a transform answers itself", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.14", "p": "description", "o": "The positioning loop has no bound", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.14", "p": "note", "o": "Decision — Stops after 100 steps, and says so", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.15", "p": "description", "o": "Two recording environments", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.15", "p": "note", "o": "Decision — A recording names which interpreter made it", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.16", "p": "description", "o": "Distractors are placed around the target", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.16", "p": "note", "o": "Decision — Refused — the stand-in world holds one object", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.17", "p": "description", "o": "A policy is handed the learning modules", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.17", "p": "note", "o": "Decision — Handed learning-module views and a step type", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.18", "p": "description", "o": "A memory is a torch pickle", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.18", "p": "note", "o": "Decision — An export (JSONL), read once and copied per run", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.19", "p": "description", "o": "\"Back where it started\" is exact float equality", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.19", "p": "note", "o": "Decision — An angle, to a thousandth of a degree", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.20", "p": "description", "o": "An episode's answer is written into modules", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.20", "p": "note", "o": "Decision — A call per module; impossible configs refused, not crashed", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.21", "p": "description", "o": "An orientation channel's evidence", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.21", "p": "note", "o": "Ported, not dispatched — Computed and answerable; nothing asks it yet", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.22", "p": "description", "o": "`run_parallel.py` runs one config per episode", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.22", "p": "note", "o": "Decision — Parts of one run and one record", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.23", "p": "description", "o": "A surface agent reads on one step in four", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.23", "p": "note", "o": "Same rule; ours is named where it is read — Three gates, and the cheapest run wins by the filter, not the model", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.24", "p": "description", "o": "The vote round's three nearest votes", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
+{"s": "difference-2.24", "p": "note", "o": "A scan, not a k-d tree — Same neighbours, same arithmetic, more distance computations", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
