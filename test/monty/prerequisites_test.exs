@@ -35,8 +35,8 @@ defmodule Monty.PrerequisitesTest do
     test "lists the archives a run of a current config reads, and no others" do
       ids = Enum.map(Prerequisites.all(), & &1.id)
 
-      assert "pretrained_ycb_v16" in ids
-      assert "pretrained_compositional_objects_v17" in ids
+      assert "pretrained_ycb_v18" in ids
+      assert "pretrained_compositional_objects_v19" in ids
       assert "ycb_objects_1_0" in ids
       refute Enum.any?(ids, &String.contains?(&1, "pretrained_ycb_v13"))
     end
@@ -55,12 +55,12 @@ defmodule Monty.PrerequisitesTest do
 
       assert Enum.any?(entries, fn entry ->
                entry.root == "MONTY_MODELS" and
-                 String.starts_with?(entry.target, "pretrained_ycb_v16")
+                 String.starts_with?(entry.target, "pretrained_ycb_v18")
              end)
 
       assert Enum.any?(entries, fn entry ->
                entry.root == "MONTY_MODELS" and
-                 String.starts_with?(entry.target, "pretrained_compositional_objects_v17")
+                 String.starts_with?(entry.target, "pretrained_compositional_objects_v19")
              end)
     end
 

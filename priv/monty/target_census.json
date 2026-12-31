@@ -784,16 +784,13 @@
       "randrot_noise_10distinctobj_dist_agent",
       "randrot_noise_10distinctobj_surf_agent",
       "supervised_pre_training_10distinctobj_vocus2",
-      "surf_agent_unsupervised_10distinctobj",
-      "surf_agent_unsupervised_10distinctobj_noise",
-      "surf_agent_unsupervised_10simobj",
       "tutorial/first_experiment",
       "tutorial/omniglot_training",
       "tutorial/surf_agent_2obj_train",
       "unsupervised_inference_distinctobj_dist_agent",
       "unsupervised_inference_distinctobj_surf_agent"
     ],
-    "snapshots": 15
+    "snapshots": 12
   },
   "tbp.monty.frameworks.models.salience.strategies.vocus2.NoOperatingLimits": {
     "status": "implemented",
@@ -977,14 +974,11 @@
     "experiments": [
       "randrot_noise_10distinctobj_dist_agent",
       "randrot_noise_10distinctobj_surf_agent",
-      "surf_agent_unsupervised_10distinctobj",
-      "surf_agent_unsupervised_10distinctobj_noise",
-      "surf_agent_unsupervised_10simobj",
       "tutorial/first_experiment",
       "unsupervised_inference_distinctobj_dist_agent",
       "unsupervised_inference_distinctobj_surf_agent"
     ],
-    "snapshots": 8
+    "snapshots": 5
   },
   "${monty.class:tbp.monty.frameworks.models.salience.motor_policy.LookAtGoal}": {
     "status": "unknown",
@@ -1357,6 +1351,9 @@
       "supervised_pre_training_cows_large_monolithic",
       "supervised_pre_training_cows_small_compositional",
       "supervised_pre_training_cows_small_monolithic",
+      "surf_agent_unsupervised_10distinctobj",
+      "surf_agent_unsupervised_10distinctobj_noise",
+      "surf_agent_unsupervised_10simobj",
       "tutorial/dist_agent_5lm_2obj_eval",
       "tutorial/monty_meets_world_2dimage_inference",
       "tutorial/omniglot_inference",
@@ -1365,7 +1362,7 @@
       "world_image_from_stream_on_scanned_model",
       "world_image_on_scanned_model"
     ],
-    "snapshots": 41
+    "snapshots": 44
   },
   "tbp.monty.frameworks.experiments.pretraining_experiments.MontySupervisedObjectPretrainingExperiment": {
     "status": "implemented",

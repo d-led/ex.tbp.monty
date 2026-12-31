@@ -49,19 +49,21 @@ data:
   # the same task writes: re-running `mix monty.inputs --check` asks whether this
   # tree is what a checkout at that commit would give.
   #
-  # This copy is 0.63.0's. What moved in it — the learning-module renames, the
-  # compositional termination's fourth module, the stand-off leaving the goal
+  # This copy is 0.65.0's. What moved up to 0.63.0 — the learning-module renames,
+  # the compositional termination's fourth module, the stand-off leaving the goal
   # generators, the compositional models' release, the JumpToObserveGoal rename
   # and the disabled shadow maps and MSAA — is set out once in
   # `docs/catch-up.md`, which also says what 0.63.0 changed and which changes
-  # this port has taken.
+  # this port has taken. The 0.64.0 moves (the goal generator's
+  # `location_tolerance` key, the renamed termination group, the retrained ycb
+  # v18 and compositional v19 models) are not in that page yet.
   - path: priv/monty/conf
     kind: copied
     title: Monty's Hydra config tree
     source: github.com/thousandbrainsproject/tbp.monty, src/tbp/monty/conf (the commit in priv/monty/inputs.json)
     licence: MIT — Copyright 2025 Thousand Brains Project, Copyright 2021-2024 Numenta Inc.
     produced_by: mix monty.inputs
-    hash: b4ac7e841ed76a3b385ee09757639cd466be295bdbde3e32e0f5f1e167a95835
+    hash: ad1e6a02076d6023de2d1857a7a7070e272cbd08ca3bd56dff9f3a8d47b4975d
 
   - path: priv/monty/snapshots
     kind: copied
@@ -69,7 +71,7 @@ data:
     source: github.com/thousandbrainsproject/tbp.monty, tests/conf/snapshots (the commit in priv/monty/inputs.json)
     licence: MIT
     produced_by: mix monty.inputs
-    hash: 29e7a36d084b9df79d40f646beee3191d5318722c56e32036e64ee0471e4f570
+    hash: 497d3a97b32de8fd7f3f0745bb110d31dba5d1f578566a87c80bbc7767b5d554
 
   - path: priv/monty/LICENSE
     kind: copied
@@ -84,7 +86,7 @@ data:
     title: which commit the Monty copy is, and how many files arrived from it
     source: the checkout in MONTY_SOURCE, else ../monty-orig
     produced_by: mix monty.inputs
-    hash: 1215ca7ac5d640b6c49299dfb96ff04a4ad4eaa2017add707273aa21a59ca94f
+    hash: 321bcf558e6116121d1bf1ab03ab410a1cbd00a9a14562299b3ff0bec435e4af
 
   - path: priv/monty/port_census.json
     kind: generated
@@ -98,7 +100,7 @@ data:
     title: which of Monty's classes its own configs name
     source: priv/monty/conf, and the checkout in MONTY_SOURCE
     produced_by: mix monty.target_census --json
-    hash: 8c68136bc2c22634b2cb6376a159a768e4e0045c5cdc7f79273db473169d9c42
+    hash: 151b99ab7643289406141df57c1eb46b081575251cc51d874aaf62c1eb1ea355
 
   # This port's own experiments. They are authored here, so their provenance is
   # the commit that wrote them; the hash is here so that a change to a config
@@ -196,7 +198,13 @@ data:
     # Re-hashed 2026-12-28: `sets/cad/README.md` now names `ex_monty_cad` as a
     # Hex dependency, which it is since 0.7.0, and its table is aligned by
     # prettier. No config changed.
-    hash: 91297d290c015ba7d4659e503022ca726a812fece2fe708162cb2a220c4fb2fa
+    #
+    # Re-hashed on the 0.64.0 catch-up (2026-12-31): the pull renamed Monty's
+    # `any1_min_mfgm_t100e3exp1000_maxt4000e500tot4000` termination group to
+    # `any1_any_mfgm_t100e3exp1000_t4000e500tot4000`, and the three
+    # `dogs/surf_unsupervised*` configs named the old group. They now name the
+    # new one — the group Monty's own `surf_agent_unsupervised_*` configs use.
+    hash: 01c713452de302186d30524fb6a50a9cba3fcf0a885cd3cb93b659bb22f688c0
 
   # One termination group of ours: the union of `monty/graph_exp500_e3_t3` with
   # Monty's `any1_train_steps_3_500_tot6000`, written because v0.60.0 moved the
@@ -259,4 +267,7 @@ data:
     source: a Python environment with Monty in it (scripts/setup_monty_oracle.sh builds the recorder environment), driving the scenarios in scripts/record_monty_*.py
     licence: MIT — the values are Monty's output
     produced_by: scripts/record_monty_*.py
-    hash: b98ca25274d62e6fa36b6fd5d88d9182d8d8a4223eb367f6a28f479b7c39bfe4
+    # Re-recorded on the 0.64.0 catch-up (2026-12-31): `monty_setup.json` from
+    # the checkout at v0.65.0 — the goal generator's `location_tolerance` key
+    # and the ycb v18 models its `constants.pretrained_dir` now names.
+    hash: fea61b81814d47b43a40e49d2afdb7edac9f4e3e93dd8baced95c6a6d23617cd
