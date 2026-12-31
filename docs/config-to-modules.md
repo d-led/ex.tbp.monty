@@ -26,7 +26,7 @@ flowchart TB
     direction LR
     f["tutorial/first_experiment.yaml<br/>plus the groups its defaults pull in"]
     c["Monty.Config.Composer.compose/2<br/>→ one experiment.config.* tree"]
-    t["the lookup<br/>Monty.Config.Target.class!/1<br/>Monty.ModuleMap.resolve/1<br/>each Python class → its Elixir module + status"]
+    t["the lookup<br/>Monty.Config.Target.class!/1<br/>Monty.ModuleMap.resolve/1<br/>each Monty Python class → the Elixir module written here for it, and its status"]
     f -->|"the defaults lists collect the group files into one tree"| c
     c -->|"every class the tree names goes through this lookup"| t
   end
@@ -50,7 +50,7 @@ flowchart TB
     s -->|"builds the scene and places the agent at the object"| wd
   end
 
-  t -->|"each Monty Python class resolves to the Elixir module written for it here"| e & m & w & k
+  t --> e & m & w & k
   c -->|"the whole tree is read into one setup for the run"| s
   m -->|"the modules, how they are wired and the motor chain become the model"| rm
   w -->|"builds the scene, its objects and where the agent starts"| wd
