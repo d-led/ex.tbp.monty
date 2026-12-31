@@ -15,6 +15,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyTest do
   alias Monty.Frameworks.Actions.ActionSamplers.ConstantSampler
   alias Monty.Frameworks.Models.MotorPolicies.{MotorPolicyResult, SurfacePolicy}
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
+  alias Monty.Frameworks.Utils.SpatialArithmetics.TangentFrame
   alias Monty.Geometry.{Rotation, SurfacePoseVectors}
 
   @agent "agent_id_0"
@@ -26,15 +27,18 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyTest do
   # A percept a surface sensor would send: how much of the view the object
   # covers, how far away its surface is, and which way that surface faces.
   defp percept(options \\ []) do
+    normal = Keyword.get(options, :normal, [0.0, 0.0, 1.0])
+    frame = TangentFrame.new(normal)
+
     {:ok, message} =
       Message.new(
         location: [0.0, 0.0, 0.0],
         morphological_features: %{
           "pose_vectors" =>
             SurfacePoseVectors.new(
-              Keyword.get(options, :normal, [0.0, 0.0, 1.0]),
-              [1.0, 0.0, 0.0],
-              [0.0, 1.0, 0.0]
+              normal,
+              TangentFrame.basis_u(frame),
+              TangentFrame.basis_v(frame)
             ),
           "pose_fully_defined" => true,
           "on_object" => Keyword.get(options, :on_object, true)
@@ -191,7 +195,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyTest do
     end
 
     test "a surface edge-on to the sensor is a right angle, not a division by zero" do
-      {action, _policy} = action_of(policy(), percept: percept(normal: [0.5, 0.0, 0.0]))
+      {action, _policy} = action_of(policy(), percept: percept(normal: [1.0, 0.0, 0.0]))
 
       assert %OrientHorizontal{} = action
       assert_in_delta action.rotation_degrees, -90.0, 1.0e-12

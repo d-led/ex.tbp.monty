@@ -2799,7 +2799,9 @@ defmodule Monty.ModuleMap.Data do
       package: "monty",
       classes: [
         %{
-          status: :planned,
+          status: :implemented,
+          file:
+            "packages/ex_tbp_monty_core/lib/monty/frameworks/utils/sensor_processing/principal_curvatures.ex",
           elixir: "Monty.Frameworks.Utils.SensorProcessing.PrincipalCurvatures",
           python: "PrincipalCurvatures"
         }

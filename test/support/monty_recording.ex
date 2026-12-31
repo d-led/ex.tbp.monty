@@ -372,7 +372,11 @@ defmodule Monty.Test.MontyRecording do
   end
 
   # The pose vectors arrive as the three rows Monty stores, in the three-row
-  # form a message carries them in.
+  # form a message carries them in. They were recorded before Monty 0.64, whose
+  # constructor refuses a frame that is not a proper rotation — a pre-0.64 frame
+  # could be one, since the two curvature directions were fitted separately and
+  # need not have been square to each other — so the recording's rows are taken
+  # as they are rather than put through `SurfacePoseVectors.new/1`.
   defp morphological_features(features) do
     [normal, curvature_1, curvature_2] = Map.fetch!(features, "pose_vectors")
 
@@ -380,7 +384,7 @@ defmodule Monty.Test.MontyRecording do
     |> Map.take(["pose_fully_defined", "on_object"])
     |> Map.put(
       "pose_vectors",
-      Monty.Geometry.SurfacePoseVectors.new(normal, curvature_1, curvature_2)
+      %Monty.Geometry.SurfacePoseVectors{value: [normal, curvature_1, curvature_2]}
     )
   end
 

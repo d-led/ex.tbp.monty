@@ -2,9 +2,11 @@ defmodule Monty.GeometryMontyTest do
   @moduledoc """
   Translations of `tests/unit/geometry_test.py`.
 
-  Four of its twelve cases are here: the two quaternion order conversions, read
-  on one quaternion and on a list of them. Monty's `setUp` gives both orders of
-  `(0, 1, 2, 3)`, and the same numbers are used.
+  Four of its cases are here: the two quaternion order conversions, read on one
+  quaternion and on a list of them. Monty's `setUp` gives both orders of
+  `(0, 1, 2, 3)`, and the same numbers are used. The `SurfacePoseVectors` cases
+  Monty added in 0.64 are in
+  `test/monty/geometry/surface_pose_vectors_monty_test.exs`.
 
   ## What could not be translated
 

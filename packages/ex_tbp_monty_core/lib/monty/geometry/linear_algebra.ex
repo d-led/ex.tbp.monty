@@ -93,6 +93,37 @@ defmodule Monty.Geometry.LinearAlgebra do
     end
   end
 
+  @doc """
+  The eigenvalues and eigenvectors of the generalized problem
+  `second · x = λ · first · x`, ascending.
+
+  Monty's `scipy.linalg.eigh(second, first)` for the two fundamental forms of a
+  fitted surface: `first` is symmetric and positive definite and `second`
+  symmetric, so the problem has real eigenvalues and a basis of real
+  eigenvectors. Its Cholesky factor `first = L·Lᵀ` reduces the problem to the
+  symmetric `L⁻¹ second L⁻ᵀ y = λ y`, with `x = L⁻ᵀ y` the eigenvector that
+  goes with it.
+
+  `:singular` when `first` is not positive definite — a fitted surface whose
+  first form has collapsed is not a surface.
+
+  The eigenvector is a direction, not a length: it is scaled as the reduction
+  leaves it, not to `first`-unit length as scipy normalises it.
+  """
+  @spec generalized_symmetric_eigen(matrix(), matrix()) :: {:ok, [{float(), [float()]}]} | :singular
+  def generalized_symmetric_eigen(second, first) do
+    with {:ok, lower} <- cholesky(first) do
+      inverse = inverse_of_lower(lower)
+      inverse_transposed = transpose(inverse)
+      reduced = multiply(inverse, multiply(second, inverse_transposed))
+
+      {:ok,
+       Enum.map(symmetric_eigen(reduced), fn {value, vector} ->
+         {value, multiply_vector(inverse_transposed, vector)}
+       end)}
+    end
+  end
+
   @doc "The `count`×`count` identity matrix."
   @spec identity(pos_integer()) :: matrix()
   def identity(count) do
@@ -100,6 +131,36 @@ defmodule Monty.Geometry.LinearAlgebra do
       for column <- 0..(count - 1), do: if(row == column, do: 1.0, else: 0.0)
     end
   end
+
+  # -- the generalized problem -----------------------------------------------
+
+  # The lower triangular `lower` with `lower · lowerᵀ = matrix`, for a
+  # two-by-two symmetric matrix. `:singular` when the matrix is not positive
+  # definite, which is what scipy raises on.
+  defp cholesky([[a11, _], [a21, a22]]) do
+    rest = a22 - a21 * a21 / a11
+
+    cond do
+      a11 <= 0.0 -> :singular
+      rest <= 0.0 -> :singular
+      true -> {:ok, [[:math.sqrt(a11), 0.0], [a21 / :math.sqrt(a11), :math.sqrt(rest)]]}
+    end
+  end
+
+  defp inverse_of_lower([[l11, _zero], [l21, l22]]) do
+    [[1.0 / l11, 0.0], [-l21 / (l11 * l22), 1.0 / l22]]
+  end
+
+  defp multiply(left, right) do
+    columns = transpose(right)
+    Enum.map(left, fn row -> Enum.map(columns, &dot(row, &1)) end)
+  end
+
+  defp multiply_vector(matrix, vector), do: Enum.map(matrix, &dot(&1, vector))
+
+  defp dot(left, right), do: Enum.zip_with([left, right], fn [a, b] -> a * b end) |> Enum.sum()
+
+  defp transpose([[a, b], [c, d]]), do: [[a, c], [b, d]]
 
   # -- solving ---------------------------------------------------------------
 
@@ -301,8 +362,12 @@ defmodule Monty.Geometry.LinearAlgebra do
     @pivot_tolerance * max(largest, 1.0)
   end
 
+  # How small an off-diagonal entry counts as zero, relative to the matrix's own
+  # size. Relative and not absolute: a covariance of a patch a tenth of a
+  # millimetre wide is all ten powers of ten below one, and an absolute
+  # tolerance would stop the sweeps before an eigenvector was resolved.
   defp eigen_tolerance(matrix) do
     largest = matrix |> List.flatten() |> Enum.map(&abs/1) |> Enum.max(fn -> 0.0 end)
-    @eigen_tolerance * max(largest, 1.0)
+    @eigen_tolerance * largest
   end
 end

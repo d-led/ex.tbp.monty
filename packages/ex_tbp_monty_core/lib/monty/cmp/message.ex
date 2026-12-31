@@ -195,7 +195,7 @@ defmodule Monty.Cmp.Message do
   defp rotate(%__MODULE__{morphological_features: features} = message, rotation) do
     case Map.fetch(features, "pose_vectors") do
       {:ok, %SurfacePoseVectors{} = pose_vectors} ->
-        rotated = %SurfacePoseVectors{pose_vectors | value: Geometry.mul(rotation, pose_vectors.value)}
+        rotated = SurfacePoseVectors.new(Geometry.mul(rotation, pose_vectors.value))
         {:ok, %{message | morphological_features: Map.put(features, "pose_vectors", rotated)}}
 
       {:ok, %OrientationMatrix{} = pose_vectors} ->

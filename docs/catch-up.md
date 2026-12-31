@@ -265,3 +265,69 @@ parity fixture and strategy tests use the same shape.
 `skip_on_object_not_visible` from the experiment config, logs and skips a
 training pose whose target is not visible, and still treats an evaluation pose
 as an error.
+
+## After 0.64.0: a validated frame, and a curvature fit that answers nothing
+
+Monty 0.64.0 rewrites two things this port had carefully reproduced: the
+sensor's fit of a surface normal and its principal curvatures, and the shape the
+evidence module concludes in. The inputs, configs and snapshots were pulled
+first (`mix monty.inputs --check`, `mix monty.config.snapshots`); the code
+followed, and this is it.
+
+- **`Goal.location_tolerance` replaces `Goal.goal_tolerances`.** A goal carries
+  the one distance within which two places count as the same, and
+  `GraphGoalGenerator` answers whether two messages have distinct locations by
+  comparing the distance between them with it. A message with no location has no
+  location to compare, so it is distinct from nothing and equal to nothing;
+  `EvidenceGoalGenerator` passes the config's `location_tolerance` on, and
+  a goal always says which distance it means.
+- **`RecognitionResult` loses `global_time_out`.** A result is the three
+  booleans that remain — `is_done`, `time_out_lms`, `start_exploring` — and the
+  strategies that build one say only those. `monty_recognition_strategy.json`
+  was re-recorded.
+- **`SurfacePoseVectors` is validated.** The constructor refuses a frame that is
+  not a proper rotation: wrong shape, rows that are not orthonormal within
+  `Monty.Math.default_tolerance/0`, or a left-handed frame. Every construction
+  in the port goes through it — a decoded message, a rotated message, a rotated
+  pose, the constant 2-D frame of edge detection — because a frame is what a
+  hypothesis is turned by, and a left-handed one matches an object to its mirror
+  image without any number looking wrong. Monty's `SurfacePoseVectorsTest` is
+  translated into `test/monty/geometry/surface_pose_vectors_monty_test.exs`.
+- **The surface normal comes from the covariance.** `np.cov(...,
+rowvar=False, bias=True)` replaces the scatter matrix that divided the mean by
+  the count twice (§1.9 of [`monty-differences.md`](monty-differences.md) is
+  closed), and the normal is `nil` — not a placeholder with a flag — when the
+  patch does not determine one: the middle pixel is off the object, or the
+  least-spread direction is not separated from the middle eigenvalue
+  (`_is_degenerate_patch`).
+- **The principal curvatures come from a weighted quadratic fit.** The patch is
+  fitted in units of its own largest offset, in the tangent frame of the given
+  normal, over the six terms `1, u, v, u²/2, uv, v²/2`; the first and second
+  fundamental forms of the fitted surface are built from the coefficients and
+  the curvatures are the eigenvalues of one against the other
+  (`scipy.linalg.eigh(second, first)`). `pc2_direction` is the cross product
+  that completes the frame, so the frame is orthonormal by construction — where
+  before the two directions were fitted independently and need not have been
+  square to each other. `PrincipalCurvatures` is ported as a struct, and the
+  function answers it or `nil`. The fit runs in Elixir: the native kernel
+  `MatcherNif.principal_curvatures/6` still computes the pre-0.64 quadric and is
+  not called — it is left in place until it is rewritten or removed.
+- **The sensor's percept follows.** `ObservationProcessor` fits curvatures only
+  when it has a normal; without curvatures the percept carries a `SurfaceNormal`
+  and `pose_fully_defined: false` rather than a degenerate frame, and with them
+  `pose_fully_defined` is `pc1_curvature - pc2_curvature >=
+pc1_is_pc2_threshold` — the signed gap, so a patch that bends the same way in
+  every direction is not fully posed.
+- **The evidence module concludes as its parent does.** `set_detected_object`
+  names `new_object{n}` whenever nothing is possible, a match or not, and
+  `terminal_state` loses `pose_time_out`; the possible-matches rule answers no
+  object at all when the best evidence is negative, before it looks at the
+  spread. The evaluation-time naming a timed-out module used to do is gone with
+  it.
+- **What this tree has not taken.** Monty's two new cases for `use_multithreading`
+  — that an error raised inside a per-object update thread reaches the caller —
+  are not translated: the port's concurrency is a `Task` round rather than a
+  thread pool, and a failing task already ends the round. The acceptance ladder
+  (`test/fixtures/acceptance_ladder.json`) was re-recorded because the stand-in
+  world's percepts go through `ObservationProcessor`, and they are Monty's 0.64
+  percepts now.

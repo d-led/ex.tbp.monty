@@ -16,32 +16,32 @@
     {
       "step": 2,
       "goals": 1634,
-      "module": "spoon ev 2.405 (2304 hyps, 4 possible)"
+      "module": "spoon ev 2.407 (2304 hyps, 4 possible)"
     },
     {
       "step": 3,
       "goals": 1618,
-      "module": "spoon ev 3.311 (3072 hyps, 1 possible)"
+      "module": "spoon ev 3.316 (3072 hyps, 1 possible)"
     },
     {
       "step": 4,
       "goals": 1714,
-      "module": "spoon ev 3.931 (3840 hyps, 3 possible)"
+      "module": "spoon ev 3.922 (3840 hyps, 3 possible)"
     },
     {
       "step": 5,
       "goals": 1629,
-      "module": "spoon ev 3.824 (3100 hyps, 4 possible)"
+      "module": "spoon ev 3.81 (3100 hyps, 5 possible)"
     },
     {
       "step": 6,
       "goals": 1627,
-      "module": "spoon ev 4.712 (2311 hyps, 3 possible)"
+      "module": "spoon ev 4.697 (2310 hyps, 3 possible)"
     },
     {
       "step": 7,
       "goals": 1855,
-      "module": "spoon ev 5.557 (2309 hyps, 3 possible)"
+      "module": "spoon ev 5.545 (2309 hyps, 3 possible)"
     }
   ],
   "summary": {

@@ -8,13 +8,17 @@ defmodule Monty.Frameworks.Utils.SensorProcessing do
 
     * `log_sign/1` — **ported**: a signed logarithm, which is how a curvature
       becomes a feature a learning module can average;
-    * `pixel_dist_to_center/3`, `weight_matrix/3`, `center_neighbors/3` —
-      **ported**: which pixels of a patch take part in a fit, and how much;
+    * `pixel_dist_to_center/3`, `weight_matrix/3`,
+      `on_object_points_near_center/3` — **ported**: which pixels of a patch take
+      part in a fit, and how much;
     * `surface_normal_total_least_squares/4` — **ported**: the plane through
-      those pixels, whose least-spread direction is the surface normal;
+      those pixels, whose least-spread direction is the surface normal, or `nil`
+      when the patch does not determine one;
     * `principal_curvatures/4` — **ported**: the quadric fitted to the same
-      pixels, whose shape operator answers the two principal curvatures and
-      their directions.
+      pixels, whose first and second fundamental forms answer the two principal
+      curvatures and their directions — a
+      `Monty.Frameworks.Utils.SensorProcessing.PrincipalCurvatures`, or `nil`
+      when the patch does not determine them (the 0.64 fit).
 
     * `arc_from_projection/3`, `directional_curvature/5`,
       `arc_length_corrected_displacement/6`, `unit_vector?/2` and
@@ -54,9 +58,9 @@ defmodule Monty.Frameworks.Utils.SensorProcessing do
       iex> Monty.Frameworks.Utils.SensorProcessing.log_sign(-1.0)
       -0.6931471805599453
   """
-  alias ExTbpMonty.Core.MatcherNif
-
+  alias Monty.Frameworks.Utils.SensorProcessing.PrincipalCurvatures
   alias Monty.Frameworks.Utils.SpatialArithmetics
+  alias Monty.Frameworks.Utils.SpatialArithmetics.TangentFrame
   alias Monty.Geometry.LinearAlgebra
   alias Monty.Geometry.Rotation
 
@@ -64,6 +68,15 @@ defmodule Monty.Frameworks.Utils.SensorProcessing do
   # own defaults, 3.2 for the plane and 2.13 for the quadric.
   @neighbor_patch_frac 3.2
   @curvature_patch_frac 2.13
+
+  # How far the least-spread direction has to stand apart from the middle one to
+  # be a surface normal at all, relative to the largest: Monty's
+  # `MIN_RELATIVE_EIGENVALUE_GAP`.
+  @min_relative_eigenvalue_gap 1.0e-6
+
+  # The relative size below which an eigenvalue of the fit's normal equations
+  # counts as zero when the rank is taken: Monty's `MIN_RELATIVE_EIGENVALUE`.
+  @min_relative_eigenvalue 1.0e-12
 
   @spec log_sign(number() | [number()]) :: float() | [float()]
   def log_sign(value) when is_number(value) do
@@ -301,95 +314,100 @@ defmodule Monty.Frameworks.Utils.SensorProcessing do
   defp wrap(hue), do: hue
 
   @doc """
-  The surface normal at the middle of a patch, and whether it is worth having.
+  The surface normal at the middle of a patch, or `nil` when there is none to
+  have.
 
-  Total least squares: the plane the neighbourhood's points lie in least badly,
-  whose normal direction is the one with the least spread. The viewing direction
-  only decides which way along that line the answer points — Monty aligns it
-  with the camera, so a normal always faces the sensor that saw it.
+  Total least squares: the plane the neighbourhood's points lie in least badly.
+  Its normal is the direction of least spread — the eigenvector of their
+  covariance with the smallest eigenvalue. `direction_to_sensor` only decides
+  which way along that line the answer points: an eigenvector's sign is
+  arbitrary, so the answer is flipped to face the sensor that saw it.
 
   Options: `:neighbor_patch_frac`, how wide the neighbourhood is as a fraction
   of the patch's width.
 
-  Answers `{[0.0, 0.0, 1.0], false}` when the middle pixel is not on the object,
-  or when the neighbourhood is too small or too degenerate to fit.
+  `nil` when the middle pixel is not on the object, or when the points have no
+  unique least-spread direction — Monty's `_is_degenerate_patch`: fewer than
+  three points, points on one line, or points all in one place.
   """
   @spec surface_normal_total_least_squares(
           [[float()]],
           non_neg_integer(),
           [float()],
           keyword()
-        ) :: {[float()], boolean()}
-  def surface_normal_total_least_squares(point_cloud, center_id, view_direction, options \\ []) do
-    neighbors =
-      center_neighbors(
+        ) :: [float()] | nil
+  def surface_normal_total_least_squares(
         point_cloud,
         center_id,
-        Keyword.get(options, :neighbor_patch_frac, @neighbor_patch_frac)
-      )
+        direction_to_sensor,
+        options \\ []
+      ) do
+    if on_object?(point_cloud, center_id) do
+      neighbors =
+        on_object_points_near_center(
+          point_cloud,
+          center_id,
+          Keyword.get(options, :neighbor_patch_frac, @neighbor_patch_frac)
+        )
 
-    with true <- on_object?(point_cloud, center_id),
-         [_, _, _ | _rest] <- neighbors,
-         {normal, true} <- plane_normal(neighbors) do
-      {align_with_view(normal, view_direction), true}
-    else
-      _not_defined -> {[0.0, 0.0, 1.0], false}
+      eigen = covariance_eigen(neighbors)
+
+      if degenerate_patch?(Enum.map(eigen, &elem(&1, 0))) do
+        nil
+      else
+        {_smallest, normal} = hd(eigen)
+        align_with_view(normal, direction_to_sensor)
+      end
     end
   end
 
-  # The least-spread direction of the neighbourhood.
-  #
-  # Monty's scatter matrix is reproduced as it stands: `p_mean` is the mean
-  # divided by the count a second time, so the mean's outer product is
-  # under-subtracted and the matrix is inflated along the neighbourhood's own
-  # offset (`docs/monty-differences.md` §1.9). The points are already relative to the
-  # middle pixel, so that offset is small and the estimate is barely moved; a
-  # one-sided neighbourhood is where the difference shows.
-  #
-  # One walk, not nine. Every cell of `Xᵀ X` used to be its own pass over the
-  # neighbourhood, and each of those passes reached into a point by index — a
-  # walk of the row to pick a coordinate out of it, twice per point per cell. All
-  # nine sums are accumulated here together, in the points' own order, so each one
-  # adds the same numbers in the same order as its own walk did and the answer is
-  # unchanged.
-  defp plane_normal(points) do
-    count = length(points)
+  # The covariance of the neighbourhood, and its eigen decomposition ascending —
+  # `np.cov(neighbors, rowvar=False, bias=True)`: the deviations from the mean,
+  # divided by the count, so the answer is the same for a patch of any size.
+  defp covariance_eigen([]), do: []
 
-    {xx, xy, xz, yy, yz, zz, sum_x, sum_y, sum_z} =
-      Enum.reduce(points, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}, fn
-        [x, y, z | _rest], {xx, xy, xz, yy, yz, zz, sum_x, sum_y, sum_z} ->
-          {xx + x * x, xy + x * y, xz + x * z, yy + y * y, yz + y * z, zz + z * z, sum_x + x,
-           sum_y + y, sum_z + z}
+  defp covariance_eigen(points) do
+    count = length(points)
+    {sum_x, sum_y, sum_z} = sum_of(points)
+
+    centered =
+      Enum.map(points, fn [x, y, z | _rest] ->
+        [x - sum_x / count, y - sum_y / count, z - sum_z / count]
       end)
 
-    offset_x = sum_x / count / count
-    offset_y = sum_y / count / count
-    offset_z = sum_z / count / count
+    {xx, xy, xz, yy, yz, zz} =
+      Enum.reduce(centered, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}, fn [x, y, z], {xx, xy, xz, yy, yz, zz} ->
+        {xx + x * x, xy + x * y, xz + x * z, yy + y * y, yz + y * z, zz + z * z}
+      end)
 
-    # `1/n · Xᵀ X − p_mean · p_meanᵀ`, with the six distinct products.
-    scatter = [
-      [
-        xx / count - offset_x * offset_x,
-        xy / count - offset_x * offset_y,
-        xz / count - offset_x * offset_z
-      ],
-      [
-        xy / count - offset_y * offset_x,
-        yy / count - offset_y * offset_y,
-        yz / count - offset_y * offset_z
-      ],
-      [
-        xz / count - offset_z * offset_x,
-        yz / count - offset_z * offset_y,
-        zz / count - offset_z * offset_z
-      ]
+    covariance = [
+      [xx / count, xy / count, xz / count],
+      [xy / count, yy / count, yz / count],
+      [xz / count, yz / count, zz / count]
     ]
 
-    case LinearAlgebra.symmetric_eigen(scatter) do
-      [{_value, normal} | _rest] -> {normal, true}
-      [] -> {[0.0, 0.0, 1.0], false}
+    LinearAlgebra.symmetric_eigen(covariance)
+  end
+
+  defp sum_of(points) do
+    Enum.reduce(points, {0.0, 0.0, 0.0}, fn [x, y, z | _rest], {sum_x, sum_y, sum_z} ->
+      {sum_x + x, sum_y + y, sum_z + z}
+    end)
+  end
+
+  # Monty's `_is_degenerate_patch`: the least-spread direction is the surface
+  # normal only when it is separated from the middle eigenvalue, relative to the
+  # largest. A patch with no spread at all, or whose points lie on one line, has
+  # no unique normal.
+  defp degenerate_patch?([smallest, middle, largest]) do
+    if largest <= 0.0 do
+      true
+    else
+      (middle - smallest) / largest <= @min_relative_eigenvalue_gap
     end
   end
+
+  defp degenerate_patch?(_not_three_eigenvalues), do: true
 
   defp align_with_view(normal, view_direction) do
     if SpatialArithmetics.dot(view_direction, normal) < 0.0,
@@ -398,136 +416,231 @@ defmodule Monty.Frameworks.Utils.SensorProcessing do
   end
 
   @doc """
-  The two principal curvatures at the middle of a patch, and their directions.
+  The principal curvatures at the middle of a patch, and their directions, or
+  `nil` when the patch does not determine them.
 
-  A quadric is fitted to the patch's points in the frame of the surface normal —
-  `n = a u² + b v² + c u v + d u + e v + f` — and the shape operator that falls
-  out of it answers the curvatures. Negative means convex, as Monty's are, and
-  the largest is answered first.
+  A quadric is fitted to the patch's on-object points, in the tangent plane of
+  the surface normal, measured from the middle of the patch:
 
-  Options: `:neighbor_patch_frac` (the width of the Gaussian that weights the
-  fit), `:weighted` and `:fit_intercept`, as Monty's own are.
+      h(u, v) = h₀ + h_u·u + h_v·v + h_uu·u²/2 + h_uv·u·v + h_vv·v²/2
 
-  Answers `{k1, k2, dir1, dir2, valid?}`: zeros and zero vectors when the middle
-  pixel is not on the object or the fit has too little to work with.
+  Its first and second fundamental forms answer the curvatures: the two
+  eigenvalues of the shape operator between them are the principal curvatures,
+  `pc1` the larger, and `pc2_direction` is the cross product that completes
+  `(surface_normal, pc1_direction, pc2_direction)` to a right-handed frame.
+
+  The fit is in units of the patch's own size — the offsets are divided by the
+  largest of them, and the curvatures by it again at the end — so the same
+  surface at two distances reads the same.
+
+  Options: `:neighbor_patch_frac` (how wide the Gaussian that weights the fit
+  is) and `:weighted`.
+
+  `nil` when the middle pixel is not on the object, when the on-object points
+  all coincide, or when they do not pin a unique quadric down: fewer than six
+  of them, or all on one conic.
   """
   @spec principal_curvatures([[float()]], non_neg_integer(), [float()], keyword()) ::
-          {float(), float(), [float()], [float()], boolean()}
-  def principal_curvatures(point_cloud, center_id, normal, options \\ []) do
-    curvatures =
-      case native_curvatures(point_cloud, center_id, normal, options) do
-        {:ok, curvatures} -> curvatures
-        :read_the_reference -> reference_curvatures(point_cloud, center_id, normal, options)
-      end
-
-    numpy_eigenvector_sign(curvatures)
-  end
-
-  # The sign numpy's `eig` answers with, which is the sign Monty's directions
-  # carry — and the kernel's is the opposite one.
-  #
-  # `np.linalg.eig` hands Monty a pair of eigenvectors, and a pair and its
-  # negation describe the same surface: only the sign of the product
-  # `(dir1, dir2, normal)` is fixed, and Monty fixes it himself by flipping
-  # `dir2` when the triple is left-handed. The *remaining* sign is numpy's, and
-  # a port has to have it too, because a surface policy steers by `dir1`: two
-  # ports with opposite signs walk round an object in opposite directions, read a
-  # different number of percepts and pay different amounts for the same episode
-  # (`scripts/probe_action_stream.exs`, and Monty's own recording settles it —
-  # see `test/monty/frameworks/utils/principal_direction_sign_test.exs`).
-  defp numpy_eigenvector_sign({k1, k2, dir1, dir2, true}) do
-    {k1, k2, negate(dir1), negate(dir2), true}
-  end
-
-  defp numpy_eigenvector_sign(curvatures), do: curvatures
-
-  defp negate([x, y, z]), do: [-x, -y, -z]
-
-  # The same fit, one native call for the whole patch.
-  #
-  # The patch is four numbers a pixel — where it is and whether it is on the
-  # object — and the answer is the two curvatures and their directions. What a
-  # step pays in Elixir for this is a list per point and a list per row of the
-  # design matrix; what it pays here is the bytes it was read from.
-  defp native_curvatures(point_cloud, center_id, normal, options) do
-    with true <- MatcherNif.loaded?(),
-         {points, stride} when is_binary(points) <- cloud_bytes(point_cloud) do
-      width = patch_width(length(point_cloud))
-
-      answer =
-        MatcherNif.principal_curvatures(
-          points,
-          stride,
-          width,
-          center_id,
-          params_bytes(normal),
-          params_bytes([
-            Keyword.get(options, :neighbor_patch_frac, @curvature_patch_frac),
-            if(Keyword.get(options, :weighted, true), do: 1.0, else: 0.0),
-            if(Keyword.get(options, :fit_intercept, true), do: 1.0, else: 0.0)
-          ])
-        )
-
-      {:ok, read_curvatures(answer)}
-    else
-      _read_the_reference -> :read_the_reference
-    end
-  end
-
-  defp reference_curvatures(point_cloud, center_id, normal, options) do
+          PrincipalCurvatures.t() | nil
+  def principal_curvatures(point_cloud, center_id, surface_normal, options \\ []) do
     if on_object?(point_cloud, center_id) do
-      case curvature_fit(point_cloud, center_id, normal, options) do
-        {:ok, k1, k2, direction_1, direction_2} -> {k1, k2, direction_1, direction_2, true}
-        :not_defined -> undefined_curvatures()
-      end
-    else
-      undefined_curvatures()
+      fit_curvatures(point_cloud, center_id, surface_normal, options)
     end
   end
 
-  # The patch as the bytes a kernel reads, or `nil` when its rows are not all the
-  # same length — a kernel reads one row after another, and rows of different
-  # widths would have it read one pixel's numbers as another's.
-  defp cloud_bytes([]), do: nil
+  defp fit_curvatures(point_cloud, center_id, surface_normal, options) do
+    [center_x, center_y, center_z | _rest] = Enum.at(point_cloud, center_id)
 
-  defp cloud_bytes([first | _rest] = point_cloud) do
-    stride = length(first)
+    offsets =
+      point_cloud
+      |> Enum.filter(&on_surface?/1)
+      |> Enum.map(fn [x, y, z | _rest] -> [x - center_x, y - center_y, z - center_z] end)
 
-    if Enum.all?(point_cloud, &(length(&1) == stride)) do
-      {encode_cloud(point_cloud, stride), stride}
-    else
+    length_scale = largest_offset(offsets)
+
+    if length_scale == 0.0 do
       nil
+    else
+      offsets = Enum.map(offsets, fn point -> SpatialArithmetics.scale(point, 1.0 / length_scale) end)
+      curvatures(offsets, point_cloud, center_id, surface_normal, length_scale, options)
     end
   end
 
-  # A pixel row is four numbers, and matching them in the row keeps one binary
-  # per row: the nested comprehension this replaces built a binary a value at a
-  # time and measured five times the reductions and twice the wall time of one
-  # 64×64 patch. A row of another width still takes the general encoder.
-  defp encode_cloud(point_cloud, 4) do
-    for [x, y, z, mask] <- point_cloud, into: <<>> do
-      <<x * 1.0::float-64-little, y * 1.0::float-64-little, z * 1.0::float-64-little,
-        mask * 1.0::float-64-little>>
+  defp largest_offset(offsets) do
+    offsets
+    |> List.flatten()
+    |> Enum.map(&abs/1)
+    |> Enum.max(fn -> 0.0 end)
+  end
+
+  defp curvatures(offsets, point_cloud, center_id, surface_normal, length_scale, options) do
+    frame = TangentFrame.new(surface_normal)
+    across = TangentFrame.basis_u(frame)
+    down = TangentFrame.basis_v(frame)
+
+    u = Enum.map(offsets, &SpatialArithmetics.dot(&1, across))
+    v = Enum.map(offsets, &SpatialArithmetics.dot(&1, down))
+    height = Enum.map(offsets, &SpatialArithmetics.dot(&1, surface_normal))
+    weights = fit_weights(point_cloud, center_id, options)
+
+    with {:ok, [_h0, h_u, h_v, h_uu, h_uv, h_vv]} <-
+           fit_quadratic_surface(u, v, height, weights),
+         {first_form, second_form} <- fundamental_forms(h_u, h_v, h_uu, h_uv, h_vv),
+         {:ok, eigen} <-
+           LinearAlgebra.generalized_symmetric_eigen(second_form, first_form) do
+      [{pc2, _direction_2}, {pc1, [pc1_u, pc1_v]}] = eigen
+
+      pc1_direction =
+        [across, down]
+        |> Enum.zip([pc1_u, pc1_v])
+        |> Enum.reduce([0.0, 0.0, 0.0], fn {basis, coefficient}, sum ->
+          SpatialArithmetics.add(sum, SpatialArithmetics.scale(basis, coefficient))
+        end)
+        |> SpatialArithmetics.normalize()
+
+      %PrincipalCurvatures{
+        pc1_curvature: pc1 / length_scale,
+        pc2_curvature: pc2 / length_scale,
+        pc1_direction: pc1_direction,
+        pc2_direction: SpatialArithmetics.cross(surface_normal, pc1_direction)
+      }
+    else
+      _not_defined -> nil
     end
   end
 
-  defp encode_cloud(point_cloud, _stride) do
-    for row <- point_cloud, value <- row, into: <<>>, do: <<value * 1.0::float-64-little>>
+  # A Gaussian weight per pixel of the whole patch, kept for the pixels the fit
+  # uses — or the same weight for each of them, when the fit is unweighted.
+  defp fit_weights(point_cloud, center_id, options) do
+    if Keyword.get(options, :weighted, true) do
+      weight_matrix(length(point_cloud), center_id,
+        neighbor_patch_frac: Keyword.get(options, :neighbor_patch_frac, @curvature_patch_frac)
+      )
+      |> Enum.zip(point_cloud)
+      |> Enum.filter(fn {_weight, row} -> on_surface?(row) end)
+      |> Enum.map(fn {weight, _row} -> weight end)
+    else
+      point_cloud
+      |> Enum.filter(&on_surface?/1)
+      |> Enum.map(fn _row -> 1.0 end)
+    end
   end
 
-  defp params_bytes(values) do
-    for value <- values, into: <<>>, do: <<value * 1.0::float-64-little>>
+  # The six terms of the quadric — `h₀ + h_u·u + h_v·v + h_uu·u²/2 + h_uv·u·v +
+  # h_vv·v²/2` — as the monomial each one is: its exponents in `u` and `v`, and
+  # the half the second derivatives bring.
+  @quadric_terms [{0, 0, 1.0}, {1, 0, 1.0}, {0, 1, 1.0}, {2, 0, 0.5}, {1, 1, 1.0}, {0, 2, 0.5}]
+
+  # The weighted least-squares fit of the quadric's six coefficients:
+  # `Xᵀ W X c = Xᵀ W h`, solved when `Xᵀ W X` has full rank. Monty asks for the
+  # numerical rank of that matrix — a patch of fewer than six on-object points,
+  # or one whose points lie on a conic, leaves it short — and refuses the fit
+  # when it is short rather than solving for something that is not there.
+  #
+  # Both sides are weighted moments of the patch: every `Σ w·uⁱ·vʲ` with
+  # `i + j ≤ 4`, and every `Σ w·h·uⁱ·vʲ` with `i + j ≤ 2`. Every cell of the
+  # normal matrix is one of those moments — the product of two terms is a
+  # monomial — so one walk over the points sums them all, where building the
+  # design matrix and multiplying it out walked the patch thirty-six times.
+  defp fit_quadratic_surface(u, v, height, weights) do
+    {moments, right} = weighted_moments(u, v, height, weights)
+
+    normal_matrix =
+      for {u_exponent, v_exponent, scale} <- @quadric_terms do
+        for {other_u, other_v, other_scale} <- @quadric_terms do
+          scale * other_scale *
+            Map.fetch!(moments, {u_exponent + other_u, v_exponent + other_v})
+        end
+      end
+
+    right =
+      for {u_exponent, v_exponent, scale} <- @quadric_terms do
+        scale * Map.fetch!(right, {u_exponent, v_exponent})
+      end
+
+    if full_rank?(normal_matrix) do
+      LinearAlgebra.solve(normal_matrix, right)
+    else
+      :undetermined
+    end
   end
 
-  defp read_curvatures(
-         <<k1::float-64-little, k2::float-64-little, d1x::float-64-little, d1y::float-64-little,
-           d1z::float-64-little, d2x::float-64-little, d2y::float-64-little, d2z::float-64-little,
-           valid::float-64-little>>
-       ) do
-    {k1, k2, [d1x, d1y, d1z], [d2x, d2y, d2z], valid != 0.0}
+  defp weighted_moments(u, v, height, weights) do
+    {m00, m10, m01, m20, m11, m02, m30, m21, m12, m03, m40, m31, m22, m13, m04, r00, r10, r01,
+     r20, r11, r02} =
+      Enum.zip([u, v, height, weights])
+      |> Enum.reduce(
+        {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+         0.0, 0.0, 0.0, 0.0},
+        fn {u, v, h, w},
+           {m00, m10, m01, m20, m11, m02, m30, m21, m12, m03, m40, m31, m22, m13, m04, r00, r10,
+            r01, r20, r11, r02} ->
+          wu = w * u
+          wv = w * v
+          wu2 = wu * u
+          wuv = wu * v
+          wv2 = wv * v
+          wu3 = wu2 * u
+          wu2v = wu2 * v
+          wuv2 = wuv * v
+          wv3 = wv2 * v
+          wh = w * h
+
+          {m00 + w, m10 + wu, m01 + wv, m20 + wu2, m11 + wuv, m02 + wv2, m30 + wu3, m21 + wu2v,
+           m12 + wuv2, m03 + wv3, m40 + wu3 * u, m31 + wu3 * v, m22 + wu2v * v, m13 + wuv2 * v,
+           m04 + wv3 * v, r00 + wh, r10 + wh * u, r01 + wh * v, r20 + wh * u * u, r11 + wh * u * v,
+           r02 + wh * v * v}
+        end
+      )
+
+    {%{
+       {0, 0} => m00,
+       {1, 0} => m10,
+       {0, 1} => m01,
+       {2, 0} => m20,
+       {1, 1} => m11,
+       {0, 2} => m02,
+       {3, 0} => m30,
+       {2, 1} => m21,
+       {1, 2} => m12,
+       {0, 3} => m03,
+       {4, 0} => m40,
+       {3, 1} => m31,
+       {2, 2} => m22,
+       {1, 3} => m13,
+       {0, 4} => m04
+     },
+     %{
+       {0, 0} => r00,
+       {1, 0} => r10,
+       {0, 1} => r01,
+       {2, 0} => r20,
+       {1, 1} => r11,
+       {0, 2} => r02
+     }}
   end
 
-  defp undefined_curvatures, do: {0.0, 0.0, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], false}
+  # Full rank by the same test numpy makes: no eigenvalue of `Xᵀ W X` is within
+  # a relative 1e-12 of the largest.
+  defp full_rank?(normal_matrix) do
+    eigenvalues = normal_matrix |> LinearAlgebra.symmetric_eigen() |> Enum.map(&elem(&1, 0))
+    largest = eigenvalues |> Enum.map(&abs/1) |> Enum.max(fn -> 0.0 end)
+
+    Enum.count(eigenvalues, &(abs(&1) > largest * @min_relative_eigenvalue)) ==
+      length(eigenvalues)
+  end
+
+  # The first and second fundamental forms, from the six coefficients: the
+  # first measures lengths on the fitted surface and the second how it bends,
+  # and the principal curvatures and directions are the eigenpairs of one
+  # against the other.
+  defp fundamental_forms(h_u, h_v, h_uu, h_uv, h_vv) do
+    first_form = [[1.0 + h_u * h_u, h_u * h_v], [h_u * h_v, 1.0 + h_v * h_v]]
+    curvature = 1.0 / :math.sqrt(1.0 + h_u * h_u + h_v * h_v)
+    second_form = [[h_uu * curvature, h_uv * curvature], [h_uv * curvature, h_vv * curvature]]
+
+    {first_form, second_form}
+  end
 
   @doc """
   A value clipped into a range and square-rooted, keeping its sign.
@@ -593,86 +706,32 @@ defmodule Monty.Frameworks.Utils.SensorProcessing do
   end
 
   @doc """
-  The points of the patch within a neighbourhood of its middle, as coordinates.
+  The on-object points of the patch within a pixel radius of its middle.
 
-  They are answered relative to the middle pixel, and only the ones on the
-  object: a normal fitted across points that are not on it is a normal of
-  nothing. `neighbor_patch_frac` is how wide the neighbourhood is, as a fraction
-  of the patch's width.
+  The radius is the patch's width divided by `neighbor_patch_frac`, so the
+  neighbourhood is a disc of the patch — a normal fitted across points that are
+  not on the object is a normal of nothing. The points are answered where they
+  are, not relative to the middle.
   """
-  @spec center_neighbors([[float()]], non_neg_integer(), float()) :: [Rotation.vector()]
-  def center_neighbors(point_cloud, center_id, neighbor_patch_frac) do
-    [center_x, center_y, center_z | _rest] = Enum.at(point_cloud, center_id)
-    n_points = length(point_cloud)
-    width = patch_width(n_points)
+  @spec on_object_points_near_center([[float()]], non_neg_integer(), float()) :: [Rotation.vector()]
+  def on_object_points_near_center(point_cloud, center_id, neighbor_patch_frac) do
+    width = patch_width(length(point_cloud))
     radius = width / neighbor_patch_frac
-    center_row = div(center_id, width)
-    center_column = rem(center_id, width)
 
     point_cloud
-    |> neighbors(
-      0,
-      0,
-      width,
-      center_row,
-      center_column,
-      radius,
-      {center_x, center_y, center_z},
-      []
-    )
-    |> Enum.reverse()
+    |> Enum.with_index()
+    |> Enum.filter(fn {row, index} ->
+      on_surface?(row) and pixel_distance(index, center_id, width) <= radius
+    end)
+    |> Enum.map(fn {row, _index} -> Enum.take(row, 3) end)
   end
 
-  # One walk keeps the neighbour and its distance together: zipping every
-  # pixel with a distance list and filtering a tuple per pixel spent most of its
-  # reductions on the lists, and the walk answers the same points in the same
-  # order with the same distance arithmetic.
-  defp neighbors([], _row, _column, _width, _center_row, _center_column, _radius, _center, acc),
-    do: acc
-
-  defp neighbors(
-         [pixel | pixels],
-         row,
-         column,
-         width,
-         center_row,
-         center_column,
-         radius,
-         center,
-         acc
-       ) do
-    distance =
-      :math.sqrt(
-        (row - center_row) * (row - center_row) +
-          (column - center_column) * (column - center_column)
-      )
-
-    acc =
-      if distance <= radius and on_surface?(pixel) do
-        [x, y, z | _rest] = pixel
-        {center_x, center_y, center_z} = center
-        [[x - center_x, y - center_y, z - center_z] | acc]
-      else
-        acc
-      end
-
-    {next_row, next_column} = next_position(row, column, width)
-
-    neighbors(
-      pixels,
-      next_row,
-      next_column,
-      width,
-      center_row,
-      center_column,
-      radius,
-      center,
-      acc
-    )
+  # How far a pixel is from the patch's middle, in pixels.
+  defp pixel_distance(index, center_id, width) do
+    row = div(index, width) - div(center_id, width)
+    column = rem(index, width) - rem(center_id, width)
+    :math.sqrt(row * row + column * column)
   end
-
-  defp next_position(row, column, width) when column + 1 == width, do: {row + 1, 0}
-  defp next_position(row, column, _width), do: {row, column + 1}
 
   # A row is a pixel's place and whether it is on the object: the mask is its
   # last number, and a patch's rows are four numbers, so it is matched rather
@@ -687,148 +746,4 @@ defmodule Monty.Frameworks.Utils.SensorProcessing do
   defp on_object?(point_cloud, center_id) do
     List.last(Enum.at(point_cloud, center_id)) > 0.0
   end
-
-  defp curvature_fit(point_cloud, center_id, normal, options) do
-    center = Enum.at(point_cloud, center_id)
-    [center_x, center_y, center_z | _rest] = center
-
-    relative =
-      Enum.map(point_cloud, fn [x, y, z, mask | tail] ->
-        [x - center_x, y - center_y, z - center_z, mask | tail]
-      end)
-
-    on_object = Enum.filter(relative, fn row -> List.last(row) > 0.0 end)
-    points = Enum.map(on_object, &Enum.take(&1, 3))
-
-    {u_direction, v_direction} = tangent_frame(normal)
-    u = Enum.map(points, &SpatialArithmetics.dot(&1, u_direction))
-    v = Enum.map(points, &SpatialArithmetics.dot(&1, v_direction))
-    heights = Enum.map(points, &SpatialArithmetics.dot(&1, normal))
-
-    design = design_matrix(u, v, Keyword.get(options, :fit_intercept, true))
-    weights = fit_weights(point_cloud, center_id, options)
-
-    with {:ok, params} <- fit(design, weights, heights),
-         {:ok, k1, k2, first, second} <- curvatures(params) do
-      direction_1 = combine(first, u_direction, v_direction)
-      direction_2 = combine(second, u_direction, v_direction)
-      {:ok, k1, k2, direction_1, right_hand_partner(direction_1, direction_2, normal)}
-    else
-      _not_defined -> :not_defined
-    end
-  end
-
-  # Two directions square to the normal. Monty picks the x axis crossed with the
-  # normal, unless the normal is along z, in which case it takes z itself.
-  defp tangent_frame(normal) do
-    [normal_x, _normal_y, normal_z] = normal
-
-    u_direction =
-      if normal_z != 0.0,
-        do: SpatialArithmetics.normalize([1.0, 0.0, -normal_x / normal_z]),
-        else: [0.0, 0.0, 1.0]
-
-    v_direction = SpatialArithmetics.cross(normal, u_direction) |> SpatialArithmetics.normalize()
-    {u_direction, v_direction}
-  end
-
-  defp combine([across, down], u_direction, v_direction) do
-    SpatialArithmetics.add(
-      SpatialArithmetics.scale(u_direction, across),
-      SpatialArithmetics.scale(v_direction, down)
-    )
-    |> SpatialArithmetics.normalize()
-  end
-
-  # Monty always has the second direction to the right of the first about the
-  # normal, so the pair is a right-handed frame.
-  defp right_hand_partner(direction_1, direction_2, normal) do
-    if SpatialArithmetics.get_right_hand_angle(direction_1, direction_2, normal) < 0.0,
-      do: SpatialArithmetics.scale(direction_2, -1.0),
-      else: direction_2
-  end
-
-  defp design_matrix(u, v, fit_intercept?) do
-    Enum.zip_with([u, v], fn [across, down] ->
-      basis = [across * across, down * down, across * down, across, down]
-      if fit_intercept?, do: basis ++ [1.0], else: basis
-    end)
-  end
-
-  # A Gaussian weight per pixel, by how far it is from the middle of the patch:
-  # what makes the fit a local one. Monty builds the weights for the whole patch
-  # and keeps the ones on the object; so does this.
-  defp fit_weights(point_cloud, center_id, options) do
-    if Keyword.get(options, :weighted, true) do
-      full =
-        weight_matrix(length(point_cloud), center_id,
-          neighbor_patch_frac: Keyword.get(options, :neighbor_patch_frac, @curvature_patch_frac)
-        )
-
-      point_cloud
-      |> Enum.map(fn row -> List.last(row) > 0.0 end)
-      |> Enum.zip(full)
-      |> Enum.filter(fn {on_object?, _weight} -> on_object? end)
-      |> Enum.map(fn {_on_object?, weight} -> weight end)
-    else
-      :all
-    end
-  end
-
-  # The weighted least-squares fit: `A = Xᵀ W X` and `b = Xᵀ W n`, solved.
-  #
-  # Monty asks whether `A` can be inverted at all — by its condition number —
-  # before solving. Here a system that cannot be solved answers `:singular`,
-  # which is the same decision for the case that happens: a patch with too few
-  # pixels on the object to fit six parameters.
-  defp fit(design, weights, heights) do
-    transposed = transpose(design)
-
-    a_matrix = multiply(transposed, scale_rows(design, weights))
-    b = Enum.map(transposed, &inner(&1, scale_values(heights, weights)))
-
-    LinearAlgebra.solve(a_matrix, b)
-  end
-
-  defp scale_rows(rows, :all), do: rows
-
-  defp scale_rows(rows, weights) do
-    Enum.zip_with([rows, weights], fn [row, weight] -> Enum.map(row, &(&1 * weight)) end)
-  end
-
-  defp scale_values(values, :all), do: values
-
-  defp scale_values(values, weights) do
-    Enum.zip_with([values, weights], fn [value, weight] -> value * weight end)
-  end
-
-  # `guv` and `buv`, the first and second fundamental forms of the fitted
-  # quadric, and the shape operator `guv⁻¹ buv` between them. Its eigenvalues are
-  # the principal curvatures, and its eigenvectors their directions in the `(u,
-  # v)` frame.
-  defp curvatures([a, b, c, d, e | _rest]) do
-    guv = [[1.0 + d * d, d * e], [d * e, 1.0 + e * e]]
-    buv = [[2.0 * a, c], [c, 2.0 * b]]
-
-    with {:ok, first} <- LinearAlgebra.solve(guv, column(buv, 0)),
-         {:ok, second} <- LinearAlgebra.solve(guv, column(buv, 1)) do
-      [{k1, direction_1}, {k2, direction_2}] = LinearAlgebra.eigen_2x2(rows_of([first, second]))
-      {:ok, k1, k2, direction_1, direction_2}
-    end
-  end
-
-  defp column(matrix, index), do: Enum.map(matrix, &Enum.at(&1, index))
-
-  defp rows_of([first, second]), do: Enum.zip_with([first, second], & &1)
-
-  defp multiply(left, right) do
-    columns = transpose(right)
-    Enum.map(left, fn row -> Enum.map(columns, &inner(row, &1)) end)
-  end
-
-  # A dot product of any length: the fit's rows are five or six numbers, not
-  # three, so `SpatialArithmetics.dot/2` does not reach.
-  defp inner(left, right), do: Enum.zip_with([left, right], fn [a, b] -> a * b end) |> Enum.sum()
-
-  defp transpose(matrix), do: Enum.zip_with(matrix, & &1)
 end

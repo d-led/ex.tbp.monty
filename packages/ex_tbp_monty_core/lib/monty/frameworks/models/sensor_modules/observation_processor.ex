@@ -34,7 +34,7 @@ defmodule Monty.Frameworks.Models.SensorModules.ObservationProcessor do
   alias Monty.Cmp.Message
   alias Monty.Frameworks.Models.SensorModules.SurfaceNormalMethod
   alias Monty.Frameworks.Utils.SensorProcessing
-  alias Monty.Geometry.SurfacePoseVectors
+  alias Monty.Geometry.{SurfaceNormal, SurfacePoseVectors}
 
   # Monty's list of the features that come from the curvature fit.
   @curvature_features [
@@ -239,30 +239,58 @@ defmodule Monty.Frameworks.Models.SensorModules.ObservationProcessor do
   # -- the fitted surface ----------------------------------------------------
 
   defp extract(processor, observation, points, center_id, features, depths) do
-    {normal, valid_normal?} =
+    fitted =
       SensorProcessing.surface_normal_total_least_squares(
         points,
         center_id,
         view_direction(observation)
       )
 
-    {first, second, direction_1, direction_2, valid_curvatures?} =
-      SensorProcessing.principal_curvatures(points, center_id, normal,
-        weighted: processor.weight_curvature
-      )
+    valid_normal? = fitted != nil
+
+    # A patch with no normal to fit still needs one to report: the motor
+    # policies read it, and `pose_fully_defined` is what says not to trust it.
+    normal = fitted || [0.0, 0.0, 1.0]
+
+    curvatures =
+      if valid_normal? do
+        SensorProcessing.principal_curvatures(points, center_id, normal,
+          weighted: processor.weight_curvature
+        )
+      end
+
+    {pose_vectors, pose_fully_defined} = pose_vectors(normal, curvatures, processor)
 
     morphological_features = %{
-      "pose_vectors" => SurfacePoseVectors.new(normal, direction_1, direction_2),
-      "pose_fully_defined" => abs(first - second) >= processor.pc1_is_pc2_threshold
+      "pose_vectors" => pose_vectors,
+      "pose_fully_defined" => pose_fully_defined
     }
 
     features =
       features
       |> Map.merge(depth_features(processor, depths))
       |> with_colour(processor, observation)
-      |> with_curvatures(processor, first, second, valid_normal?, valid_curvatures?)
+      |> with_curvatures(processor, curvatures, valid_normal?)
 
-    {features, morphological_features, valid_normal? and valid_curvatures?}
+    {features, morphological_features, curvatures != nil}
+  end
+
+  # The frame the curvatures complete, when there are curvatures to complete it
+  # with: three directions, of which only the normal means anything without
+  # them. `pose_fully_defined` is the gap between the two curvatures, so a
+  # patch the surface bends evenly — a sphere, a plane — is not fully posed.
+  defp pose_vectors(normal, nil, _processor), do: {%SurfaceNormal{value: normal}, false}
+
+  defp pose_vectors(normal, curvatures, processor) do
+    frame =
+      SurfacePoseVectors.new(
+        normal,
+        curvatures.pc1_direction,
+        curvatures.pc2_direction
+      )
+
+    gap = curvatures.pc1_curvature - curvatures.pc2_curvature
+    {frame, gap >= processor.pc1_is_pc2_threshold}
   end
 
   defp with_colour(features, processor, observation) do
@@ -282,13 +310,18 @@ defmodule Monty.Frameworks.Models.SensorModules.ObservationProcessor do
   # `pose_fully_defined` of false — in the features rather than among the
   # morphological ones, which is reproduced as it stands
   # (`docs/monty-differences.md` §1.10).
-  defp with_curvatures(features, processor, first, second, valid_normal?, valid_curvatures?) do
+  defp with_curvatures(features, processor, curvatures, valid_normal?) do
     cond do
       not wants_curvatures?(processor) or not valid_normal? ->
         Map.put(features, "pose_fully_defined", false)
 
-      valid_curvatures? ->
-        curvature_features(features, processor, first, second)
+      curvatures != nil ->
+        curvature_features(
+          features,
+          processor,
+          curvatures.pc1_curvature,
+          curvatures.pc2_curvature
+        )
 
       true ->
         features

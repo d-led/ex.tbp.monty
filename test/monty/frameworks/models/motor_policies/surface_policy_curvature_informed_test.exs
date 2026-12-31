@@ -8,7 +8,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformedTe
   alias Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformed
   alias Monty.Frameworks.Models.MotorSystemState.{AgentState, SensorState}
   alias Monty.Frameworks.Utils.SpatialArithmetics
-  alias Monty.Geometry.{Rotation, SurfacePoseVectors}
+  alias Monty.Geometry.{Rotation, SurfaceNormal, SurfacePoseVectors}
 
   @agent "agent_id_0"
   @sensor "view_finder"
@@ -148,8 +148,15 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformedTe
 
     test "a curvature that points out of the surface is ignored" do
       # The first curvature's direction is along the agent's z axis, which says
-      # more about the re-orienting than about the object.
-      percept = percept(direction_1: [0.0, 0.0, 1.0])
+      # more about the re-orienting than about the object. A direction square to
+      # the normal is what a real percept carries, so the surface here faces the
+      # agent's y axis.
+      percept =
+        percept(
+          normal: [0.0, 1.0, 0.0],
+          direction_1: [0.0, 0.0, 1.0],
+          direction_2: [1.0, 0.0, 0.0]
+        )
 
       {direction, policy} =
         tangential_direction(after_orienting_vertically(policy()), percept: percept)
@@ -220,7 +227,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformedTe
           prev_angle: 0.0
       }
 
-      percept = percept(direction_1: [0.0, 1.0, 0.0], direction_2: [1.0, 0.0, 0.0])
+      percept = percept(direction_1: [0.0, 1.0, 0.0], direction_2: [-1.0, 0.0, 0.0])
 
       {_direction, policy} = tangential_direction(policy, percept: percept)
 
@@ -256,7 +263,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformedTe
           tangential_vec: [0.0, 1.0, 0.0]
       }
 
-      percept = percept(direction_1: [0.0, 1.0, 0.0], direction_2: [1.0, 0.0, 0.0])
+      percept = percept(direction_1: [0.0, 1.0, 0.0], direction_2: [-1.0, 0.0, 0.0])
 
       {direction, _policy} = tangential_direction(policy, percept: percept)
 
@@ -274,7 +281,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformedTe
           prev_angle: 0.0
       }
 
-      percept = percept(direction_1: [0.0, 1.0, 0.0], direction_2: [1.0, 0.0, 0.0])
+      percept = percept(direction_1: [0.0, 1.0, 0.0], direction_2: [-1.0, 0.0, 0.0])
 
       {direction, policy} = tangential_direction(policy, percept: percept)
 
@@ -413,6 +420,7 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformedTe
     end
 
     # test_does_not_append_to_tangent_locs_and_tangent_norms_if_last_action_is_not_orient_vertical
+    # test_does_not_append_to_tangent_locs_and_tangent_norms_if_last_action_is_not_orient_vertical
     test "and remembers nothing when the last action was not the orienting vertical" do
       looking_up = %{
         policy()
@@ -423,6 +431,26 @@ defmodule Monty.Frameworks.Models.MotorPolicies.SurfacePolicyCurvatureInformedTe
 
       assert policy.tangent_locs == []
       assert policy.tangent_norms == []
+    end
+
+    # test_appends_surface_normal_to_tangent_norms_if_percept_has_no_curvature_directions
+    test "and remembers the normal alone when the percept carries no curvature directions" do
+      # A patch whose curvature could not be fitted carries a normal and nothing
+      # else. Monty stubs the parent step out, so the flag that sends this one
+      # down the plain path goes with it: what this case is about is the normal
+      # recorded in front of the step.
+      normal_only = %{
+        percept()
+        | morphological_features:
+            percept().morphological_features
+            |> Map.put("pose_vectors", %SurfaceNormal{value: [0.0, 1.0, 0.0]})
+            |> Map.put("pose_fully_defined", false)
+      }
+
+      {_result, policy} = step(after_orienting_vertically(policy()), percept: normal_only)
+
+      assert policy.tangent_locs == [[0.0, 0.0, 0.0]]
+      assert policy.tangent_norms == [[0.0, 1.0, 0.0]]
     end
   end
 end

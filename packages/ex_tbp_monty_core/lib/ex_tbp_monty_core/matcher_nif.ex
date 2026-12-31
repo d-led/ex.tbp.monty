@@ -167,6 +167,13 @@ defmodule ExTbpMonty.Core.MatcherNif do
   the Gaussian that weights the fit, whether to weight it, and whether to fit an
   intercept. The answer is nine f64: the two curvatures, their directions (three
   values each) and whether they were defined.
+
+  This kernel fits Monty's *pre-0.64* quadric — the design matrix of five or six
+  terms and the shape operator `guv⁻¹·buv` — and is no longer called:
+  `Monty.Frameworks.Utils.SensorProcessing.principal_curvatures/4` is the 0.64
+  fit (weighted moments, the first and second fundamental forms, a generalized
+  eigenvalue problem), which answers a `PrincipalCurvatures` or `nil`. The kernel
+  is here until it is rewritten to match or removed.
   """
   def principal_curvatures(_points, _stride, _width, _center_id, _normal, _params),
     do: :erlang.nif_error(:nif_not_loaded)

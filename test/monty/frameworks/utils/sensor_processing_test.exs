@@ -72,7 +72,7 @@ defmodule Monty.Frameworks.Utils.SensorProcessingTest do
 
   describe "a patch's surface normal" do
     test "is the normal of the plane its points lie in" do
-      assert {normal, true} = normal(plane())
+      assert normal = normal(plane())
 
       assert_in_delta abs(dot(normal, [0.0, 0.0, 1.0])), 1.0, 1.0e-6
     end
@@ -80,8 +80,8 @@ defmodule Monty.Frameworks.Utils.SensorProcessingTest do
     test "and faces the camera that saw it" do
       # Monty aligns the normal with the viewing direction, so the answer is not
       # the plane's two-sided normal but the side the sensor is on.
-      {from_above, true} = normal(plane(), [0.0, 0.0, 1.0])
-      {from_below, true} = normal(plane(), [0.0, 0.0, -1.0])
+      from_above = normal(plane(), [0.0, 0.0, 1.0])
+      from_below = normal(plane(), [0.0, 0.0, -1.0])
 
       assert_in_delta dot(from_above, [0.0, 0.0, 1.0]), 1.0, 1.0e-6
       assert_in_delta dot(from_below, [0.0, 0.0, -1.0]), 1.0, 1.0e-6
@@ -90,13 +90,13 @@ defmodule Monty.Frameworks.Utils.SensorProcessingTest do
     test "and ignores the pixels that are not on the object" do
       # The pixels off the object are five metres away: a normal fitted across
       # them is a normal of nothing.
-      assert {normal, true} = normal(Patch.with_top_off_object(plane()))
+      assert normal = normal(Patch.with_top_off_object(plane()))
 
       assert_in_delta abs(dot(normal, [0.0, 0.0, 1.0])), 1.0, 1.0e-6
     end
 
     test "and a middle pixel off the object has no normal at all" do
-      assert {[0.0, 0.0, 1.0], false} = normal(Patch.with_middle_off_object(plane()))
+      assert normal(Patch.with_middle_off_object(plane())) == nil
     end
   end
 
@@ -105,12 +105,12 @@ defmodule Monty.Frameworks.Utils.SensorProcessingTest do
       # A five-centimetre sphere: -1/r is -20 in Monty's units, and a sphere bends
       # the same amount in every direction. The fit sees a finite patch, so the
       # quartic terms move it a little off the exact figure.
-      assert {first, second, direction_1, direction_2, true} = curvatures(sphere())
+      result = curvatures(sphere())
 
-      assert_in_delta first, -20.0, 0.4
-      assert_in_delta second, -20.0, 0.4
-      assert length(direction_1) == 3
-      assert length(direction_2) == 3
+      assert_in_delta result.pc1_curvature, -20.0, 0.4
+      assert_in_delta result.pc2_curvature, -20.0, 0.4
+      assert length(result.pc1_direction) == 3
+      assert length(result.pc2_direction) == 3
     end
 
     test "and a saddle's are opposite, largest first" do
@@ -119,83 +119,82 @@ defmodule Monty.Frameworks.Utils.SensorProcessingTest do
       radius = 0.1
       saddle = Patch.grid(41, 0.01, fn x, y -> (x * x - y * y) / (2.0 * radius) end)
 
-      assert {first, second, _direction_1, _direction_2, true} = curvatures(saddle)
+      result = curvatures(saddle)
 
-      assert_in_delta first, 10.0, 0.2
-      assert_in_delta second, -10.0, 0.2
+      assert_in_delta result.pc1_curvature, 10.0, 0.2
+      assert_in_delta result.pc2_curvature, -10.0, 0.2
     end
 
     test "and a flat patch has none" do
-      assert {first, second, _direction_1, _direction_2, true} = curvatures(plane())
+      result = curvatures(plane())
 
-      assert_in_delta first, 0.0, 1.0e-6
-      assert_in_delta second, 0.0, 1.0e-6
+      assert_in_delta result.pc1_curvature, 0.0, 1.0e-6
+      assert_in_delta result.pc2_curvature, 0.0, 1.0e-6
     end
 
     test "and the directions are square to the normal and to each other" do
-      {normal, true} = normal(sphere())
-      assert {_first, _second, direction_1, direction_2, true} = curvatures(sphere())
+      normal = normal(sphere())
+      result = curvatures(sphere())
 
-      assert_in_delta dot(direction_1, normal), 0.0, 1.0e-6
-      assert_in_delta dot(direction_2, normal), 0.0, 1.0e-6
-      assert_in_delta dot(direction_1, direction_2), 0.0, 1.0e-6
+      assert_in_delta dot(result.pc1_direction, normal), 0.0, 1.0e-6
+      assert_in_delta dot(result.pc2_direction, normal), 0.0, 1.0e-6
+      assert_in_delta dot(result.pc1_direction, result.pc2_direction), 0.0, 1.0e-6
     end
 
     test "and a middle pixel off the object has none" do
-      assert {0.0, 0.0, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], false} =
-               SensorProcessing.principal_curvatures(
-                 Patch.with_middle_off_object(plane()),
-                 Patch.center_id(plane()),
-                 [0.0, 0.0, 1.0]
-               )
+      assert SensorProcessing.principal_curvatures(
+               Patch.with_middle_off_object(plane()),
+               Patch.center_id(plane()),
+               [0.0, 0.0, 1.0]
+             ) == nil
     end
 
-    # numpy's answer, from Monty's own interpreter
+    # scipy's answer, from Monty's own interpreter
     # (`tbp.monty.frameworks.utils.sensor_processing.principal_curvatures` on
-    # these 25 points with `weighted=False`): `dir1 = [1, 0, 0]` and
-    # `dir2 = [0, -1, 0]` for a bowl that is steeper along y. The *pair* is what
-    # the answer is; a pair and its negation describe the same surface, and which
-    # one comes out is numpy's choice — but it is not a free one, because a surface
-    # policy steers by `dir1`: a port whose `dir1` points the other way walks round
-    # an object in the opposite direction and reads a different number of percepts
-    # on the way (`scripts/probe_action_stream.exs`, §2.23 in
-    # `docs/monty-differences.md`).
-    test "and the pair carries numpy's sign, which is the one a policy steers by" do
+    # these 25 points with `weighted=False`): `pc1_direction = [-1, 0, 0]` and
+    # `pc2_direction = [0, 1, 0]` for a bowl that is steeper along y. A direction
+    # and its negation are both correct, and which one comes out is the
+    # eigendecomposition's choice — but it is not a free one, because a surface
+    # policy steers by `pc1_direction`: a port whose direction points the other
+    # way walks round an object in the opposite direction and reads a different
+    # number of percepts on the way (`scripts/probe_action_stream.exs`, §2.23 in
+    # `docs/monty-differences.md`). Monty's own policy detects a flipped
+    # direction, so what this pins is that the port agrees with scipy on the same
+    # patches rather than that the sign means anything.
+    test "and the pair carries the sign scipy answers with" do
       points = for y <- xs(), x <- xs(), do: [x, y, 0.5 * (x * x + 2.0 * y * y), 1.0]
 
-      assert {_first, _second, direction_1, direction_2, true} =
-               SensorProcessing.principal_curvatures(points, 12, [0.0, 0.0, -1.0],
-                 weighted: false
-               )
+      result =
+        SensorProcessing.principal_curvatures(points, 12, [0.0, 0.0, -1.0], weighted: false)
 
-      assert_in_delta Enum.at(direction_1, 0), 1.0, 1.0e-9
-      assert_in_delta Enum.at(direction_1, 1), 0.0, 1.0e-9
-      assert_in_delta Enum.at(direction_2, 1), -1.0, 1.0e-9
+      assert_in_delta Enum.at(result.pc1_direction, 0), -1.0, 1.0e-9
+      assert_in_delta Enum.at(result.pc1_direction, 1), 0.0, 1.0e-9
+      assert_in_delta Enum.at(result.pc2_direction, 1), 1.0, 1.0e-9
     end
   end
 
   describe "the neighbourhood a fit uses" do
     test "is every pixel within a fraction of the patch's width, and its own middle" do
       # A three-by-three patch whose neighbourhood is the whole of it: nine
-      # points, relative to the middle one.
+      # points, where they are, the middle one among them.
       patch = Patch.grid(3, 0.01)
 
-      neighbors = SensorProcessing.center_neighbors(patch, Patch.center_id(patch), 1.0)
+      neighbours =
+        SensorProcessing.on_object_points_near_center(patch, Patch.center_id(patch), 1.0)
 
-      assert length(neighbors) == 9
-      assert Enum.all?(neighbors, fn point -> length(point) == 3 end)
-
-      assert [0.0, 0.0, 0.0] in Enum.map(neighbors, fn [x, y, z] ->
-               [Float.round(x, 12), Float.round(y, 12), Float.round(z, 12)]
-             end)
+      assert length(neighbours) == 9
+      assert Enum.all?(neighbours, fn point -> length(point) == 3 end)
+      assert Enum.take(Enum.at(patch, Patch.center_id(patch)), 3) in neighbours
     end
 
     test "and only the pixels that are on the object" do
       patch = Patch.with_top_off_object(plane())
-      neighbors = SensorProcessing.center_neighbors(patch, Patch.center_id(patch), 3.2)
 
-      assert neighbors != []
-      assert length(neighbors) < length(patch)
+      neighbours =
+        SensorProcessing.on_object_points_near_center(patch, Patch.center_id(patch), 3.2)
+
+      assert neighbours != []
+      assert length(neighbours) < length(patch)
     end
   end
 
@@ -233,7 +232,7 @@ defmodule Monty.Frameworks.Utils.SensorProcessingTest do
   end
 
   defp curvatures(patch) do
-    {normal, true} = normal(patch)
+    normal = normal(patch)
     SensorProcessing.principal_curvatures(patch, Patch.center_id(patch), normal)
   end
 

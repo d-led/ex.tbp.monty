@@ -180,7 +180,7 @@ defmodule Monty.Cmp do
   end
 
   defp decode_value(%{"pose_vectors_type" => "surface_pose_vectors", "value" => value}),
-    do: %SurfacePoseVectors{value: value}
+    do: SurfacePoseVectors.new(value)
 
   defp decode_value(%{"pose_vectors_type" => "orientation_matrix", "value" => value}),
     do: %OrientationMatrix{value: value}

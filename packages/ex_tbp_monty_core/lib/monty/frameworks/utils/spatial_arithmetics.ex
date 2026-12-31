@@ -371,8 +371,8 @@ defmodule Monty.Frameworks.Utils.SpatialArithmetics do
   """
   @spec rotate_pose_vectors(SurfacePoseVectors.t() | SurfaceNormal.t(), Rotation.t()) ::
           SurfacePoseVectors.t()
-  def rotate_pose_vectors(%SurfacePoseVectors{value: value} = pose_vectors, rotation) do
-    %SurfacePoseVectors{pose_vectors | value: Rotation.apply(rotation, value)}
+  def rotate_pose_vectors(%SurfacePoseVectors{value: value}, rotation) do
+    SurfacePoseVectors.new(Rotation.apply(rotation, value))
   end
 
   def rotate_pose_vectors(%SurfaceNormal{}, _rotation) do

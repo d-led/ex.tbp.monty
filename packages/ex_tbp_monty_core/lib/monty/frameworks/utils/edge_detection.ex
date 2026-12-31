@@ -41,9 +41,11 @@ defmodule Monty.Frameworks.Utils.EdgeDetection do
 
   # The frame a patch that says nothing about edges is given: the patch plane is
   # `z`, the first direction across it is `x`, the second `y`.
-  @default_surface_pose_vectors_2d %SurfacePoseVectors{
-    value: [[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
-  }
+  @default_surface_pose_vectors_2d SurfacePoseVectors.new([
+                                   [0.0, 0.0, 1.0],
+                                   [1.0, 0.0, 0.0],
+                                   [0.0, 1.0, 0.0]
+                                 ])
 
   @doc "The identity 2-D frame: normal `z`, tangent `x`, and `y` across it."
   @spec default_surface_pose_vectors_2d() :: SurfacePoseVectors.t()

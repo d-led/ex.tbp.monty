@@ -271,5 +271,7 @@ data:
     # the checkout at v0.65.0 — the goal generator's `location_tolerance` key
     # and the ycb v18 models its `constants.pretrained_dir` now names — and
     # `monty_recognition_strategy.json`, whose `RecognitionResult` no longer
-    # carries `global_time_out`.
-    hash: c3ab974cfdea50a6532d688392b15fec3fbade45eee9c2d858f9b7a30d49c038
+    # carries `global_time_out`. `acceptance_ladder.json` is the port's own run
+    # and was re-recorded when the sensor started fitting the 0.64 curvature
+    # (the stand-in world's percepts go through `ObservationProcessor`).
+    hash: 03b57f181b1cd9359f8a9791f8c572b45ac2c40cfc663c9097ae6a07989fdd09

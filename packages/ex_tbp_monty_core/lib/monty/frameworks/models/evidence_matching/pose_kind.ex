@@ -43,7 +43,10 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.PoseKind do
   The pose as the type it arrived as, built from the nine numbers.
 
   A surface pose is three directions — its normal and two curvature directions;
-  an object orientation is the frame itself, row by row.
+  an object orientation is the frame itself, row by row. The numbers are the ones
+  a frame that already existed was flattened to, so they are taken as they are:
+  a frame recorded before Monty 0.64 need not be orthonormal, and
+  `SurfacePoseVectors.new/1` would refuse it.
   """
   @spec vectors(t(), [number()]) :: SurfacePoseVectors.t() | OrientationMatrix.t()
   def vectors(:orientation_matrix, numbers) do
@@ -53,6 +56,6 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.PoseKind do
 
   def vectors(:surface_pose_vectors, numbers) do
     [normal, curvature_1, curvature_2] = Enum.chunk_every(numbers, 3)
-    SurfacePoseVectors.new(normal, curvature_1, curvature_2)
+    %SurfacePoseVectors{value: [normal, curvature_1, curvature_2]}
   end
 end
