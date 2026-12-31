@@ -34,6 +34,7 @@ headings below are the grouping.
 | -------------------------------------------------- | --------------------------------------------------------------- |
 | [features.md](features.md)                         | what works, and what proves it                                  |
 | [module-map.md](module-map.md)                     | where would Monty's `a/b.py::C` live here?                      |
+| [config-to-modules.md](config-to-modules.md)       | which module does a config's class name become, and where does it run? |
 | [test-map.md](test-map.md)                         | where did Monty's `test_*.py` case go, and where will it never? |
 | [from-monty.md](from-monty.md)                     | what is copied from Monty, where it lands, which task writes it |
 | [config-compatibility.md](config-compatibility.md) | how far Hydra parity goes                                       |
