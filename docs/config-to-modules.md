@@ -28,12 +28,12 @@ flowchart TB
     c["Monty.Config.Composer.compose/2<br/>→ one experiment.config.* tree"]
     t["the lookup<br/>Monty.Config.Target.class!/1<br/>Monty.ModuleMap.resolve/1<br/>each Monty Python class → the Elixir module written here for it, and its status"]
     f -->|"the defaults lists collect the group files into one tree"| c
-    c -->|"every class the tree names goes through this lookup"| t
+    c -->|"every Monty class the tree names goes through this lookup"| t
   end
 
-  subgraph B["2 · the classes this tutorial names, grouped by role"]
+  subgraph B["2 · the Elixir modules those names resolve to, grouped by role"]
     direction LR
-    e["experiment<br/>the class that runs the experiment"]
+    e["experiment<br/>the module that runs the experiment"]
     m["monty_config<br/>the model: matching, learning modules,<br/>sensors and the motor chain"]
     w["world & episode<br/>the simulator, the transforms,<br/>the object sampler and the positioning"]
     k["bookkeeping<br/>the step limits, the logger<br/>and the environment interface"]
@@ -45,7 +45,7 @@ flowchart TB
     rm["Monty.Runtime.Model<br/>Random.Stream · SensorModuleServer<br/>LearningModuleServer · Step coordinator"]
     st["Monty.Runtime.Step<br/>inputs → LMs → votes → goals → motor"]
     wd["World<br/>Interface + MuJoCo scene"]
-    s -->|"starts the model's processes from the modules the config names"| rm
+    s -->|"starts the model's processes from the modules those names resolved to"| rm
     rm -->|"each step: ask the sensors, the learning modules, the votes, the motor"| st
     s -->|"builds the scene and places the agent at the object"| wd
   end
@@ -73,7 +73,7 @@ Three things the picture shows that the config text does not:
   runs the matching loop itself. Here `Setup.model_class/1` starts
   `Monty.Runtime.Model` instead; `MontyForGraphMatching` exists only as the step
   that combines votes (`Monty.Runtime.Step` calls its `combine_votes/2`).
-- **A config names a class in more than one way.** `monty_class`,
+- **A config names a Monty class in more than one way.** `monty_class`,
   `env_init_func` and `train_env_interface_class` are `${monty.class:…}`
   interpolations rather than `_target_` values — and they go through the same
   map.
