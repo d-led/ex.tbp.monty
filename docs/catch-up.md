@@ -326,8 +326,12 @@ pc1_is_pc2_threshold` — the signed gap, so a patch that bends the same way in
   it.
 - **What this tree has not taken.** Monty's two new cases for `use_multithreading`
   — that an error raised inside a per-object update thread reaches the caller —
-  are not translated: the port's concurrency is a `Task` round rather than a
-  thread pool, and a failing task already ends the round. The acceptance ladder
+  are one translated and one excluded. An error in an evidence update reaches the
+  caller of `receive` (the round's tasks are linked to the process that asked for
+  them, so it dies with the exception, or answers it as a raise when it traps
+  exits); the vote round has no threads here — `receive_votes/2` weighs each
+  object's hypotheses in the calling process — so there is no thread whose
+  failure could be lost. The acceptance ladder
   (`test/fixtures/acceptance_ladder.json`) was re-recorded because the stand-in
   world's percepts go through `ObservationProcessor`, and they are Monty's 0.64
   percepts now.

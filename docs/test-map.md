@@ -7,21 +7,21 @@ A case is **named** when a port test carries its name on a `# test_...`
 comment or in its title. Naming is the record of a translation, not proof of
 one: the test itself says whether it asserts the same behaviour.
 
-Every one of Monty's 721 unit cases is accounted for: 641 are named
-here, and 80 more the port cannot have are excluded, each with its
+Every one of Monty's 750 unit cases is accounted for: 669 are named
+here, and 81 more the port cannot have are excluded, each with its
 reason below.
 
 ## By Monty's file
 
 | named/total | excluded | Monty file                                                                |
 | ----------: | -------: | ------------------------------------------------------------------------- |
-|       20/20 |        0 | `attention/attention_system_test.py`                                      |
+|       22/22 |        0 | `attention/attention_system_test.py`                                      |
 |         3/3 |        0 | `attention/decay_test.py`                                                 |
 |         6/6 |        0 | `attention/goal_filter_test.py`                                           |
 |         2/2 |        0 | `attention/merge_test.py`                                                 |
 |        7/12 |        5 | `attention/voxel_grid_test.py`                                            |
 |         2/2 |        0 | `attention/weight_pooler_test.py`                                         |
-|       15/15 |        0 | `cmp_test.py`                                                             |
+|       17/17 |        0 | `cmp_test.py`                                                             |
 |         0/1 |        1 | `dependencies_test.py`                                                    |
 |         7/7 |        0 | `experiments/match_criteria_test.py`                                      |
 |       35/35 |        0 | `experiments/recognition_strategy_test.py`                                |
@@ -32,7 +32,7 @@ reason below.
 |         0/4 |        4 | `frameworks/experiments/profile_experiment_mixin_test.py`                 |
 |       23/28 |        5 | `frameworks/models/buffer_test.py`                                        |
 |       32/32 |        0 | `frameworks/models/evidence_matching/burst_sampling_test.py`              |
-|       21/21 |        0 | `frameworks/models/evidence_matching/evidence_lm_test.py`                 |
+|       22/23 |        1 | `frameworks/models/evidence_matching/evidence_lm_test.py`                 |
 |       11/11 |        0 | `frameworks/models/evidence_matching/evidence_slope_tracker_test.py`      |
 |         5/5 |        0 | `frameworks/models/evidence_matching/feature_evidence/calculator_test.py` |
 |         2/2 |        0 | `frameworks/models/evidence_matching/feature_evidence/scorer_test.py`     |
@@ -41,8 +41,7 @@ reason below.
 |         4/4 |        0 | `frameworks/models/evidence_matching/hypotheses_updater_test.py`          |
 |         7/7 |        0 | `frameworks/models/graph_matching_test.py`                                |
 |         3/3 |        0 | `frameworks/models/mixins/no_reset_evidence_test.py`                      |
-|         1/1 |        0 | `frameworks/models/monty_base_test.py`                                    |
-|       13/13 |        0 | `frameworks/models/motor_policies_test.py`                                |
+|       14/14 |        0 | `frameworks/models/motor_policies_test.py`                                |
 |       13/14 |        1 | `frameworks/models/motor_policy_selectors_test.py`                        |
 |         2/2 |        0 | `frameworks/models/motor_system_test.py`                                  |
 |       13/13 |        0 | `frameworks/models/object_model_test.py`                                  |
@@ -63,9 +62,9 @@ reason below.
 |         9/9 |        0 | `frameworks/utils/object_model_utils_test.py`                             |
 |         0/5 |        0 | `frameworks/utils/plot_utils_dev_test.py`                                 |
 |         0/2 |        0 | `frameworks/utils/plot_utils_test.py`                                     |
-|       14/14 |        0 | `frameworks/utils/sensor_processing_test.py`                              |
+|       31/31 |        0 | `frameworks/utils/sensor_processing_test.py`                              |
 |       15/15 |        0 | `frameworks/utils/spatial_arithmetics_test.py`                            |
-|       12/12 |        0 | `geometry_test.py`                                                        |
+|       18/18 |        0 | `geometry_test.py`                                                        |
 |         1/1 |        0 | `path_test.py`                                                            |
 |         1/1 |        0 | `runtime_test.py`                                                         |
 |       11/11 |        0 | `sensor_modules/sensor_module_test.py`                                    |
@@ -97,6 +96,7 @@ reason below.
 - **pandas only; the run page reads the run record** — `test_reconstructs_named_metrics`
 - **the object API is the Python world's** — `test_adding_custom_objects_after_removing_all`
 - **the object API is the Python world's (priv/monty_py/world.py)** — `test_remove_all_objects`
+- **the vote round has no threads here — `receive_votes/2` weighs each object's hypotheses in the calling process, so there is no thread whose failure could be lost** — `test_receive_votes_raises_errors_from_vote_update_threads`
 
 ## Cases of modules the port excludes
 

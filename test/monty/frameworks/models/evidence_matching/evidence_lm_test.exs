@@ -879,6 +879,49 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
     |> Map.fetch!("object_names")
   end
 
+  # Monty's `test_receive_raises_errors_from_evidence_update_threads`. One
+  # object's update raises; the round is what the per-object threads are here.
+  # The round's tasks are linked to the process that asked for them, so the
+  # caller of `receive` dies with the exception unless it traps exits — and with
+  # the flag set, the round answers the failure as a raise that names it.
+  #
+  # excluded test_receive_votes_raises_errors_from_vote_update_threads: the vote round has no threads here — `receive_votes/2` weighs each object's hypotheses in the calling process, so there is no thread whose failure could be lost
+  describe "an error inside a per-object evidence update" do
+    @tag capture_log: true
+    test "reaches the caller of receive" do
+      Process.flag(:trap_exit, true)
+
+      lm =
+        @line_locations
+        |> learned_line()
+        |> a_new_episode()
+        |> updating_objects_in_a_round()
+        |> with_a_failing_update()
+
+      error =
+        assert_raise RuntimeError, fn ->
+          EvidenceGraphLM.receive(
+            Context.new(0),
+            [fixture_percept(hd(@line_locations))],
+            [],
+            [],
+            [],
+            lm
+          )
+        end
+
+      assert error.message =~ "thread error"
+    end
+  end
+
+  defp updating_objects_in_a_round(lm) do
+    %{lm | concurrent_objects?: true, round_objects?: true, memory_shared?: true}
+  end
+
+  defp with_a_failing_update(%{hypotheses_updater: {module, updater}} = lm) do
+    %{lm | hypotheses_updater: {Monty.Test.RaisingHypothesesUpdater, {module, updater}}}
+  end
+
   defp collisions(features) do
     features
     |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
