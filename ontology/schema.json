@@ -104,7 +104,7 @@
       "max": 1
     },
     "config_gap": {
-      "description": "A planned class the configs name: an experiment that stops here.",
+      "description": "A Monty Python class the configs name that has no Elixir module here yet: the experiment is refused until it is written.",
       "domain": "PythonClass",
       "range": "boolean",
       "max": 1

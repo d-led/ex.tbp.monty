@@ -7,17 +7,18 @@ run is made of. Every other experiment goes the same way with different names.
 
 A few words as this page uses them:
 
-- **config** — YAML naming the pieces of one experiment: which experiment
-  class, which learning module, which simulator.
+- **config** — YAML naming the pieces of one experiment: which experiment,
+  which learning module, which simulator.
+- **Monty class** — a Python class in Monty's source; these are what a config
+  names. Elixir has no classes: the code in this repository is modules.
 - **`_target_`** — Hydra's key for "build this class here": a dotted path to a
-  Python class. A `*_class` key or a `${monty.class:…}` string names a class
-  too.
-- **module map** — this port's generated list, one row per Monty Python file:
-  the Elixir module that mirrors it, and whether that module exists here yet
-  (`implemented`), does not (`planned`), is only partly here (`partial`) or is
-  deliberately not ported (`excluded`).
-- **Elixir module** — the code in this repository that does the job a Python
-  class does under Monty.
+  Monty Python class. A `*_class` key or a `${monty.class:…}` string names a
+  Monty class too.
+- **module map** — this port's generated list, one row per Monty Python file,
+  saying which Elixir module is its counterpart here and what state that
+  module is in: `implemented` (it is here), `planned` (Monty has the Python
+  class, and the Elixir module for it has not been written here yet),
+  `partial` (some of it is here) or `excluded` (deliberately not ported).
 
 ```mermaid
 flowchart TB
@@ -49,7 +50,7 @@ flowchart TB
     s -->|"builds the scene and places the agent at the object"| wd
   end
 
-  t -->|"each name becomes the Elixir module that does its job; a class that is still only planned stops the run"| e & m & w & k
+  t -->|"each Monty Python class resolves to the Elixir module written for it here"| e & m & w & k
   c -->|"the whole tree is read into one setup for the run"| s
   m -->|"the modules, how they are wired and the motor chain become the model"| rm
   w -->|"builds the scene, its objects and where the agent starts"| wd
@@ -61,11 +62,13 @@ flowchart TB
 Three things the picture shows that the config text does not:
 
 - **One lookup gives both answers.** A config speaks Python; a run is Elixir.
-  Every class name a config contains — as a `_target_`, as a `*_class` key or
+  Every Monty class a config names — as a `_target_`, as a `*_class` key or
   inside a `${monty.class:…}` interpolation — is looked up in one place: the
-  module map. The map says which Elixir module mirrors that Python class, and
-  whether that module has been written yet. If the class is only `planned`, the
-  run stops there: nothing stands in for it.
+  module map. The map answers two things: which Elixir module is that Python
+  class's counterpart here, and whether that module has been written. A
+  `planned` class has no Elixir module yet, so the experiment is refused
+  before it starts — the finding names the Python class, and nothing stands in
+  for it.
 - **The matching model is the port's own process.** In Python the model class
   runs the matching loop itself. Here `Setup.model_class/1` starts
   `Monty.Runtime.Model` instead; `MontyForGraphMatching` exists only as the step
