@@ -12,6 +12,10 @@
       "source_of_truth": "docs/README.md"
     },
     "File": {"description": "A file committed in this repository."},
+    "FutureWorkItem": {
+      "description": "A future-work page of Monty's docs: a job Monty records with a status, a size estimate and the skills it asks of whoever picks it up.",
+      "is_a": "MontyDocPage"
+    },
     "Gate": {
       "description": "A command whose answer is evidence: it proves something about the tree, or fails when it drifts."
     },
@@ -24,6 +28,10 @@
     "MethodStep": {
       "description": "One step of the loop a Monty module is ported by (docs/contributing-a-module.md).",
       "source_of_truth": "docs/contributing-a-module.md"
+    },
+    "MontyDocPage": {
+      "description": "A page of Monty's own documentation (Monty's docs/ tree, published at docs.thousandbrains.org), and where it sits in Monty's docs/hierarchy.md.",
+      "source_of_truth": "Monty's docs/hierarchy.md"
     },
     "MontyPull": {
       "description": "A move of the Monty checkout this repository has to catch up with."
@@ -49,6 +57,10 @@
     "Rule": {
       "description": "A rule that binds a change in this tree, from AGENTS.md or docs/developers.md."
     },
+    "Term": {
+      "description": "A term Monty's glossary defines: one heading of its Glossary page, in Monty's own words.",
+      "source_of_truth": "Monty's docs/overview/glossary.md"
+    },
     "UpstreamPackage": {
       "description": "A Monty package this port is mapped against: the Python checkout the map and the copy come from."
     },
@@ -67,6 +79,13 @@
       "domain": "Rule",
       "range": "string",
       "max": 1
+    },
+    "area": {
+      "description": "The area of Monty's docs the page belongs to: one of the `# <area>` headings of docs/hierarchy.md.",
+      "domain": "MontyDocPage",
+      "range": "string",
+      "max": 1,
+      "required": true
     },
     "catch_up_with": {
       "description": "The command that catches this repository up with the pull.",
@@ -90,6 +109,11 @@
       "domain": "GeneratedPath",
       "range": "Gate"
     },
+    "child": {
+      "description": "A page one level down in Monty's docs/hierarchy.md tree.",
+      "domain": "MontyDocPage",
+      "range": "MontyDocPage"
+    },
     "command": {
       "description": "The command line.",
       "domain": ["Gate", "Generator"],
@@ -109,9 +133,45 @@
       "range": "boolean",
       "max": 1
     },
+    "covers": {
+      "description": "A Monty Python file the page documents.",
+      "domain": "MontyDocPage",
+      "range": "PythonFile",
+      "inverse_of": "documented_by"
+    },
+    "defined_in": {
+      "description": "The Monty page that defines the term.",
+      "domain": "Term",
+      "range": "MontyDocPage",
+      "inverse_of": "defines",
+      "max": 1
+    },
+    "defines": {
+      "description": "A term this page defines.",
+      "domain": "MontyDocPage",
+      "range": "Term"
+    },
+    "definition": {
+      "description": "The term as Monty's glossary defines it, in the glossary's wording.",
+      "domain": "Term",
+      "range": "string",
+      "max": 1,
+      "required": true
+    },
+    "documented_by": {
+      "description": "A Monty documentation page that documents this file.",
+      "domain": "PythonFile",
+      "range": "MontyDocPage"
+    },
     "elixir_file": {
       "description": "The Elixir file the class lives in here.",
       "domain": "PythonClass",
+      "range": "string",
+      "max": 1
+    },
+    "estimated_scope": {
+      "description": "A future-work page's size estimate from its front matter: small, medium, large or unknown.",
+      "domain": "FutureWorkItem",
       "range": "string",
       "max": 1
     },
@@ -134,6 +194,11 @@
       "domain": "GeneratedPath",
       "range": "Generator",
       "required": true
+    },
+    "improved_metric": {
+      "description": "A metric a future-work page says the work improves, one fact per entry.",
+      "domain": "FutureWorkItem",
+      "range": "string"
     },
     "in_file": {
       "description": "The Python file the class is declared in.",
@@ -189,6 +254,18 @@
       "max": 1,
       "required": true
     },
+    "output_type": {
+      "description": "What a future-work page says the work produces, one fact per entry.",
+      "domain": "FutureWorkItem",
+      "range": "string"
+    },
+    "parent": {
+      "description": "The page one level up in Monty's docs/hierarchy.md tree.",
+      "domain": "MontyDocPage",
+      "range": "MontyDocPage",
+      "inverse_of": "child",
+      "max": 1
+    },
     "proves": {
       "description": "What the command proves, or fails on.",
       "domain": "Gate",
@@ -215,6 +292,12 @@
       "range": "string",
       "max": 1
     },
+    "rfc": {
+      "description": "Whether a future-work page needs an RFC (required, optional, not-required), or the address of the RFC it names.",
+      "domain": "FutureWorkItem",
+      "range": "string",
+      "max": 1
+    },
     "runs": {
       "description": "A command the workflow runs.",
       "domain": "Workflow",
@@ -227,7 +310,17 @@
       "max": 1,
       "required": true
     },
+    "see_also": {
+      "description": "A Monty page the glossary entry links to for more.",
+      "domain": "Term",
+      "range": "MontyDocPage"
+    },
     "serves_at": {"description": "Where it answers.", "domain": "WayIn", "range": "string", "max": 1},
+    "skills": {
+      "description": "A skill a future-work page asks of whoever picks it up, one fact per entry.",
+      "domain": "FutureWorkItem",
+      "range": "string"
+    },
     "stated_by": {
       "description": "A file that states the version.",
       "domain": "Package",
@@ -272,7 +365,12 @@
       "range": "string",
       "max": 1
     },
-    "title": {"description": "Its short name.", "domain": "Phase", "range": "string", "max": 1},
+    "title": {
+      "description": "Its short name.",
+      "domain": ["Phase", "MontyDocPage"],
+      "range": "string",
+      "max": 1
+    },
     "to_commit": {
       "description": "The Monty commit the pull moved to.",
       "domain": "MontyPull",
@@ -285,9 +383,21 @@
       "range": "string",
       "max": 1
     },
+    "url": {
+      "description": "Where the page is published on docs.thousandbrains.org.",
+      "domain": "MontyDocPage",
+      "range": "string",
+      "max": 1
+    },
     "version": {
       "description": "The version it carries.",
       "domain": "Package",
+      "range": "string",
+      "max": 1
+    },
+    "work_status": {
+      "description": "A future-work page's status from its front matter: open, scoping, scoped, completed, in-progress, paused or evergreen.",
+      "domain": "FutureWorkItem",
       "range": "string",
       "max": 1
     },

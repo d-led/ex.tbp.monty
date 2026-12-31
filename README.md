@@ -175,6 +175,12 @@ help` lists it all). It holds both what the port is and how it came to be:
 
 - **where to read** — every docs page as a `DocPage` of one of the four kinds,
   with the one-line answer from [docs/README.md](docs/README.md);
+- **Monty's own docs** — every page of Monty's `docs/` tree as a `MontyDocPage`:
+  its area, its published address and its place in `docs/hierarchy.md`, the Monty
+  files it documents, and — for the future-work pages — the status, size
+  estimate, skills, outputs and metric it declares, read at the Monty commit the
+  map was built from; and every term Monty's glossary defines as a `Term`, with
+  the glossary's own wording and the pages the entry links to;
 - **the Python relation** — each Monty file and class as it stands in Monty's
   checkout: its path under `src/tbp/monty` or `src/tbp/teleop`, the Elixir
   module the naming rule gives it, and whether it is implemented, planned,
@@ -209,6 +215,12 @@ Ask it before reading five files:
 | in what order is a pull caught up?           | `onto query '["?x","step","?n"]'`                                                                                |
 | which pulled Monty files are planned?        | `onto query '[["?f","changed_in","monty-379594ed"],["?f","status","planned"]]'`                                  |
 | where do I read about X?                     | `onto query '["?p","kind","Understand why"]'` (or `Learn it`, `Do a task`, `Look up a fact`, `Work on the code`) |
+| which Monty docs page explains this file?    | `onto query '[["?p","covers","src/tbp/monty/frameworks/models/motor_system.py"]]'`                               |
+| what does Monty mean by X?                   | `onto describe "Reference Frame"`                                                                                |
+| which terms does Monty's glossary define?    | `onto query '["?t","is_a","Term"]'`                                                                              |
+| what does Monty's future work leave open?    | `onto query '[["?p","is_a","FutureWorkItem"],["?p","work_status","open"]]'`                                      |
+| which future-work jobs ask for python?       | `onto query '[["?p","skills","python"]]'`                                                                        |
+| what does Monty's how-monty-works area say?  | `onto query '[["?p","area","how-monty-works"]]'`                                                                 |
 | what proves the module map?                  | `onto query '["module-map-verify","proves","?w"]'`                                                               |
 | what are the gates?                          | `onto query '["?g","is_a","Gate"]'`                                                                              |
 | what binds a change here?                    | `onto query '["?r","is_a","Rule"]'`, then `onto describe module-for-module`                                      |
