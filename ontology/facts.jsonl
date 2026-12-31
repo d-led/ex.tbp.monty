@@ -2831,7 +2831,6 @@
 {"s": "docs/config-to-modules.md", "p": "description", "o": "which module does a config's class name become, and where does it run?", "at": "2026-12-31", "source": "docs/README.md:37 (the docs index row)"}
 {"s": "src/tbp/monty/frameworks/utils/sensor_processing.py::PrincipalCurvatures", "p": "is_a", "o": "PythonClass", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:28-3420 (refreshed map); @sources 17-26"}
 {"s": "src/tbp/monty/frameworks/utils/sensor_processing.py::PrincipalCurvatures", "p": "in_file", "o": "src/tbp/monty/frameworks/utils/sensor_processing.py", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:28-3420 (refreshed map); @sources 17-26"}
-{"s": "src/tbp/monty/frameworks/utils/sensor_processing.py::PrincipalCurvatures", "p": "status", "o": "planned", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:28-3420 (refreshed map); @sources 17-26"}
 {"s": "src/tbp/monty/frameworks/utils/sensor_processing.py::PrincipalCurvatures", "p": "maps_to", "o": "Monty.Frameworks.Utils.SensorProcessing.PrincipalCurvatures", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex:28-3420 (refreshed map); @sources 17-26"}
 {"s": "difference-1.1", "p": "description", "o": "A sanity check that compares a value with itself", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
 {"s": "difference-1.1", "p": "note", "o": "Confirmed — Ports the transform, drops the check", "at": "2026-12-31", "source": "docs/monty-differences.md:47-85 (At a glance: What, and the status/decision column)"}
@@ -5027,3 +5026,4 @@
 {"s": "docs/voting.md", "p": "is_a", "o": "DocPage", "at": "2026-12-31", "source": "docs/README.md:51 (the docs index row)"}
 {"s": "docs/voting.md", "p": "kind", "o": "Understand why", "at": "2026-12-31", "source": "docs/README.md:51 (the docs index row)"}
 {"s": "docs/voting.md", "p": "description", "o": "how a vote is formed, combined and delivered", "at": "2026-12-31", "source": "docs/README.md:51 (the docs index row)"}
+{"s": "src/tbp/monty/frameworks/utils/sensor_processing.py::PrincipalCurvatures", "p": "status", "o": "implemented", "at": "2026-12-31", "source": "packages/ex_tbp_monty_core/lib/monty/frameworks/utils/sensor_processing/principal_curvatures.ex:1"}
