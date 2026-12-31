@@ -30,18 +30,18 @@ headings below are the grouping.
 
 ## Look up a fact
 
-| Page                                               | Answers                                                         |
-| -------------------------------------------------- | --------------------------------------------------------------- |
-| [features.md](features.md)                         | what works, and what proves it                                  |
-| [module-map.md](module-map.md)                     | where would Monty's `a/b.py::C` live here?                      |
+| Page                                               | Answers                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------- |
+| [features.md](features.md)                         | what works, and what proves it                                         |
+| [module-map.md](module-map.md)                     | where would Monty's `a/b.py::C` live here?                             |
 | [config-to-modules.md](config-to-modules.md)       | which module does a config's class name become, and where does it run? |
-| [test-map.md](test-map.md)                         | where did Monty's `test_*.py` case go, and where will it never? |
-| [from-monty.md](from-monty.md)                     | what is copied from Monty, where it lands, which task writes it |
-| [config-compatibility.md](config-compatibility.md) | how far Hydra parity goes                                       |
-| [readiness.md](readiness.md)                       | which experiments run here, and what the rest need              |
-| [partial-classes.md](partial-classes.md)           | what a partly ported class is                                   |
-| [planned-classes.md](planned-classes.md)           | which classes are still unwritten                               |
-| [monty-differences.md](monty-differences.md)       | every deliberate difference, and what looks wrong upstream      |
+| [test-map.md](test-map.md)                         | where did Monty's `test_*.py` case go, and where will it never?        |
+| [from-monty.md](from-monty.md)                     | what is copied from Monty, where it lands, which task writes it        |
+| [config-compatibility.md](config-compatibility.md) | how far Hydra parity goes                                              |
+| [readiness.md](readiness.md)                       | which experiments run here, and what the rest need                     |
+| [partial-classes.md](partial-classes.md)           | what a partly ported class is                                          |
+| [planned-classes.md](planned-classes.md)           | which classes are still unwritten                                      |
+| [monty-differences.md](monty-differences.md)       | every deliberate difference, and what looks wrong upstream             |
 
 ## Understand why
 
