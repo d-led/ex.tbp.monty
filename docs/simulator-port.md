@@ -198,10 +198,11 @@ signed logarithm, and takes the centre pixel as hue, saturation and value
 the ones `feature_weights` in Monty's configs use, so a learning module built
 from a config finds every feature it was told to weight.
 
-A sphere has one more thing to say about it: `|k1 - k2|` is under Monty's
-`pc1_is_pc2_threshold` of 10, so `pose_fully_defined` is false and a curvature
-direction is not offered as something to match on. Monty would say the same about
-a ball, and its own policies fall back to their non-curvature behaviour.
+A sphere has one more thing to say about it: the gap `pc1 - pc2` between its two
+curvatures is under Monty's `pc1_is_pc2_threshold` of 10, so `pose_fully_defined`
+is false and a curvature direction is not offered as something to match on.
+Monty would say the same about a ball, and its own policies fall back to their
+non-curvature behaviour.
 
 What it is not: Monty's world. A sphere's numbers are not MuJoCo's, so a run
 against it says whether the parts agree with each other — not whether they agree
