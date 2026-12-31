@@ -96,7 +96,7 @@ reason below.
 - **pandas only; the run page reads the run record** — `test_reconstructs_named_metrics`
 - **the object API is the Python world's** — `test_adding_custom_objects_after_removing_all`
 - **the object API is the Python world's (priv/monty_py/world.py)** — `test_remove_all_objects`
-- **the vote round has no threads here — `receive_votes/2` weighs each object's hypotheses in the calling process, so there is no thread whose failure could be lost** — `test_receive_votes_raises_errors_from_vote_update_threads`
+- **the vote round has no threads here** — `test_receive_votes_raises_errors_from_vote_update_threads`
 
 ## Cases of modules the port excludes
 

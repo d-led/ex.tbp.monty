@@ -885,7 +885,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
   # caller of `receive` dies with the exception unless it traps exits — and with
   # the flag set, the round answers the failure as a raise that names it.
   #
-  # excluded test_receive_votes_raises_errors_from_vote_update_threads: the vote round has no threads here — `receive_votes/2` weighs each object's hypotheses in the calling process, so there is no thread whose failure could be lost
+  # excluded test_receive_votes_raises_errors_from_vote_update_threads: the vote round has no threads here
+  #   `receive_votes/2` weighs each object's hypotheses in the calling process,
+  #   so there is no thread whose failure could be lost.
   describe "an error inside a per-object evidence update" do
     @tag capture_log: true
     test "reaches the caller of receive" do
