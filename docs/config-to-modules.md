@@ -33,10 +33,10 @@ flowchart TB
 
   subgraph B["2 · the classes this tutorial names, grouped by role"]
     direction LR
-    e["experiment<br/>MontySupervisedObjectPretrainingExperiment"]
-    m["monty_config<br/>MontyForGraphMatching · DisplacementGraphLM<br/>CameraSM · ExperimentSensorModule<br/>MotorSystem → SinglePolicySelector<br/>→ InformedPolicyRandomWalk → ConstantSampler"]
-    w["world & episode<br/>MuJoCoSimulator · DepthTo3DLocations<br/>Predefined · GetGoodViewFactory"]
-    k["bookkeeping<br/>MinEvalMaxTotalSteps + StepLimit<br/>BaseMontyLogger · OneObjectPerEpisodeInterface"]
+    e["experiment<br/>the class that runs the experiment"]
+    m["monty_config<br/>the model: matching, learning modules,<br/>sensors and the motor chain"]
+    w["world & episode<br/>the simulator, the transforms,<br/>the object sampler and the positioning"]
+    k["bookkeeping<br/>the step limits, the logger<br/>and the environment interface"]
   end
 
   subgraph C["3 · what a run is made of"]
