@@ -217,6 +217,8 @@ dist
 !.vscode/launch.json
 !.vscode/extensions.json
 !.vscode/*.code-snippets
+# The editor's MCP server list travels with the repo; it names no local path.
+!.vscode/mcp.json
 
 # Local History for Visual Studio Code
 .history/

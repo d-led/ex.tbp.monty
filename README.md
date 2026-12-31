@@ -162,6 +162,55 @@ Four kinds of page, one folder: [docs/README.md](docs/README.md).
 | Understand why   | what is Monty's model, and where does this port disagree?                   |
 | Work on the code | [docs/developers.md](docs/developers.md): invariants, tests, gates          |
 
+## Ontology
+
+The project's own model lives in [`ontology/`](ontology/schema.json) as facts
+plus rules, reasoned over with
+[Retex](https://github.com/lorenzosinisi/retex_ontology) through the
+`ontology-ex-tbp-monty` MCP server that [`.mcp.json`](.mcp.json) and
+[`.vscode/mcp.json`](.vscode/mcp.json) declare, or the `onto` command (`onto
+help` lists it all). It holds:
+
+- **where to read** — every docs page as a `DocPage` of one of the four kinds,
+  with the one-line answer from [docs/README.md](docs/README.md);
+- **the Python relation** — each Monty file and class as it stands in Monty's
+  checkout: its path under `src/tbp/monty` or `src/tbp/teleop`, the Elixir
+  module the naming rule gives it, and whether it is implemented, planned,
+  partial or excluded (and why), from the module map, the port census and the
+  target census;
+- **the rules that bind a change** — from [AGENTS.md](AGENTS.md) and
+  [docs/developers.md](docs/developers.md), each with its statement;
+- **what proves what** — the gates, the writer behind each generated or copied
+  path and the gate that checks it, and the two workflows;
+- **what is generated** — which paths a command writes and which gate proves
+  them fresh;
+- **catching up with a Monty pull** — the pull itself (its commits, its tag and
+  the Monty files it touched) and the chain `mix monty.refresh` runs, in order.
+
+Ask it before reading five files:
+
+| question                                  | command                                                                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| where would Monty's class live here?      | `onto describe 'src/tbp/monty/frameworks/models/evidence_matching/learning_module.py::EvidenceGraphLM'`          |
+| which planned classes do configs name?    | `onto query '[["?c","config_gap",true]]'`                                                                        |
+| …and what are they in Monty?              | `onto query '[["?c","config_gap",true],["?c","form","?k"]]'`                                                     |
+| which Python files are excluded, and why? | `onto query '[["?f","is_a","PythonFile"],["?f","status","excluded"]]'`, then `onto describe <file>`              |
+| which Python files are still planned?     | `onto query '[["?f","is_a","PythonFile"],["?f","status","planned"]]'`                                            |
+| which Monty commit is the map built from? | `onto query '["monty","commit","?c"]'`                                                                           |
+| what does a Monty pull change?            | `onto describe monty-379594ed`                                                                                   |
+| in what order is a pull caught up?        | `onto query '["?x","step","?n"]'`                                                                                |
+| which pulled Monty files are planned?     | `onto query '[["?f","changed_in","monty-379594ed"],["?f","status","planned"]]'`                                  |
+| where do I read about X?                  | `onto query '["?p","kind","Understand why"]'` (or `Learn it`, `Do a task`, `Look up a fact`, `Work on the code`) |
+| what proves the module map?               | `onto query '["module-map-verify","proves","?w"]'`                                                               |
+| what are the gates?                       | `onto query '["?g","is_a","Gate"]'`                                                                              |
+| what binds a change here?                 | `onto query '["?r","is_a","Rule"]'`, then `onto describe module-for-module`                                      |
+| may I edit this file by hand?             | `onto can hand_edit_generated priv/monty/conf` — denied; its writer is `mix monty.inputs`                        |
+| may I publish this version?               | `onto can publish_release ex_tbp_monty_core` — needs the tag's maintainer                                        |
+
+The Python side is named the way Monty's checkout is: `src/tbp/monty/…` is the
+file's path in Monty, not in this repository. Nothing in `ontology/` names a
+local directory.
+
 ## Citation
 
 What this port follows is described in the papers below. If you use it in your

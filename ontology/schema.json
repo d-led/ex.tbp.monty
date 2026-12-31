@@ -1,0 +1,277 @@
+{
+  "name": "ex.tbp.monty",
+  "description": "Monty on the BEAM: where each kind of question is answered, which command proves what, the rules that bind a change, where Monty's Python files and classes live here, and what a Monty refresh writes.",
+  "classes": {
+    "Area": {"description": "A directory of the tree and what lives in it."},
+    "DocPage": {
+      "description": "A documentation page. Every page is one of the four kinds docs/README.md names, or a guide for working on the code.",
+      "source_of_truth": "docs/README.md"
+    },
+    "File": {"description": "A file committed in this repository."},
+    "Gate": {
+      "description": "A command whose answer is evidence: it proves something about the tree, or fails when it drifts."
+    },
+    "GeneratedPath": {
+      "description": "A committed file or tree a command writes. Run its writer; never edit it by hand.",
+      "is_a": "File",
+      "source_of_truth": "the command that writes it"
+    },
+    "Generator": {"description": "A mix task or script that writes a committed file or tree."},
+    "MontyPull": {
+      "description": "A move of the Monty checkout this repository has to catch up with."
+    },
+    "Package": {"description": "A package of this repository."},
+    "PythonClass": {
+      "description": "A Python class in a Monty file, and where this port put it — or why it is not here."
+    },
+    "PythonFile": {
+      "description": "A Python file as it stands in Monty's checkout, and the Elixir module this port maps it to.",
+      "source_of_truth": "packages/ex_tbp_monty_core/lib/monty/module_map/data.ex"
+    },
+    "Rule": {
+      "description": "A rule that binds a change in this tree, from AGENTS.md or docs/developers.md."
+    },
+    "UpstreamPackage": {
+      "description": "A Monty package this port is mapped against: the Python checkout the map and the copy come from."
+    },
+    "WayIn": {
+      "description": "One of the three ways into the port: the studio, an assistant over /mcp, the terminal."
+    },
+    "Workflow": {"description": "A GitHub Actions workflow in .github/workflows."}
+  },
+  "properties": {
+    "about": {
+      "description": "What the rule is about.",
+      "domain": "Rule",
+      "range": "string",
+      "max": 1
+    },
+    "catch_up_with": {
+      "description": "The command that catches this repository up with the pull.",
+      "domain": "MontyPull",
+      "range": "Generator",
+      "max": 1
+    },
+    "changed_in": {
+      "description": "A Monty pull that touched this Python file.",
+      "domain": "PythonFile",
+      "range": "MontyPull"
+    },
+    "checked_by": {
+      "description": "The gate whose answer proves the path is what its writer would write.",
+      "domain": "GeneratedPath",
+      "range": "Gate"
+    },
+    "command": {
+      "description": "The command line.",
+      "domain": ["Gate", "Generator"],
+      "range": "string",
+      "max": 1,
+      "required": true
+    },
+    "commit": {
+      "description": "The commit of the upstream checkout the map was generated from.",
+      "domain": "UpstreamPackage",
+      "range": "string",
+      "max": 1
+    },
+    "config_gap": {
+      "description": "A planned class the configs name: an experiment that stops here.",
+      "domain": "PythonClass",
+      "range": "boolean",
+      "max": 1
+    },
+    "elixir_file": {
+      "description": "The Elixir file the class lives in here.",
+      "domain": "PythonClass",
+      "range": "string",
+      "max": 1
+    },
+    "form": {
+      "description": "What the class is in Monty, from the port census.",
+      "domain": "PythonClass",
+      "range": {
+        "enum": ["class", "protocol", "dataclass", "exception", "abc", "enum", "typed_dict"]
+      },
+      "max": 1
+    },
+    "from_commit": {
+      "description": "The Monty commit the pull started at.",
+      "domain": "MontyPull",
+      "range": "string",
+      "max": 1
+    },
+    "generated_by": {
+      "description": "The command that writes this path.",
+      "domain": "GeneratedPath",
+      "range": "Generator",
+      "required": true
+    },
+    "in_file": {
+      "description": "The Python file the class is declared in.",
+      "domain": "PythonClass",
+      "range": "PythonFile",
+      "max": 1,
+      "required": true
+    },
+    "in_package": {
+      "description": "The upstream package the file belongs to.",
+      "domain": "PythonFile",
+      "range": "UpstreamPackage",
+      "max": 1,
+      "required": true
+    },
+    "kind": {
+      "description": "Which kind of page this is: the question it answers.",
+      "domain": "DocPage",
+      "range": {
+        "enum": [
+          "Learn it",
+          "Do a task",
+          "Look up a fact",
+          "Understand why",
+          "Work on the code"
+        ]
+      },
+      "max": 1,
+      "required": true
+    },
+    "maps_to": {
+      "description": "The Elixir module name the naming rule gives it.",
+      "domain": ["PythonFile", "PythonClass"],
+      "range": "string",
+      "max": 1
+    },
+    "named_by_configs": {
+      "description": "A class Monty's configs name as a _target_.",
+      "domain": "PythonClass",
+      "range": "boolean",
+      "max": 1
+    },
+    "proves": {
+      "description": "What the command proves, or fails on.",
+      "domain": "Gate",
+      "range": "string",
+      "max": 1,
+      "required": true
+    },
+    "publishes": {
+      "description": "What the workflow publishes.",
+      "domain": "Workflow",
+      "range": "string",
+      "max": 1
+    },
+    "reason": {
+      "description": "Why it is excluded or partial.",
+      "domain": ["PythonFile", "PythonClass"],
+      "range": "string",
+      "max": 1
+    },
+    "runs": {
+      "description": "A command the workflow runs.",
+      "domain": "Workflow",
+      "range": "string"
+    },
+    "serves_at": {"description": "Where it answers.", "domain": "WayIn", "range": "string", "max": 1},
+    "stated_by": {
+      "description": "A file that states the version.",
+      "domain": "Package",
+      "range": "File",
+      "inverse_of": "states_version"
+    },
+    "statement": {
+      "description": "The rule, in one sentence.",
+      "domain": "Rule",
+      "range": "string",
+      "max": 1,
+      "required": true
+    },
+    "states_version": {
+      "description": "The package version the file states.",
+      "domain": "File",
+      "range": "Package",
+      "max": 1
+    },
+    "status": {
+      "description": "Whether this port has the file or class.",
+      "domain": ["PythonFile", "PythonClass"],
+      "range": {"enum": ["implemented", "planned", "partial", "excluded"]},
+      "max": 1,
+      "required": true
+    },
+    "step": {
+      "description": "The position in the chain `mix monty.refresh` runs, first to last.",
+      "domain": ["Generator", "Gate"],
+      "range": "integer",
+      "max": 1
+    },
+    "tag": {
+      "description": "A tag the pull carries.",
+      "domain": "MontyPull",
+      "range": "string",
+      "max": 1
+    },
+    "to_commit": {
+      "description": "The Monty commit the pull moved to.",
+      "domain": "MontyPull",
+      "range": "string",
+      "max": 1
+    },
+    "trigger": {
+      "description": "What starts the workflow.",
+      "domain": "Workflow",
+      "range": "string",
+      "max": 1
+    },
+    "version": {
+      "description": "The version it carries.",
+      "domain": "Package",
+      "range": "string",
+      "max": 1
+    },
+    "writes": {
+      "description": "A path the generator writes.",
+      "domain": "Generator",
+      "range": "GeneratedPath",
+      "inverse_of": "generated_by"
+    }
+  },
+  "rules": [
+    {
+      "id": "config-gap",
+      "description": "A planned class a config names is a gap a config hits.",
+      "if": [["?c", "status", "planned"], ["?c", "named_by_configs", true]],
+      "then": [["?c", "config_gap", true]]
+    }
+  ],
+  "actions": {
+    "hand_edit_generated": {
+      "description": "Edit a generated path or a copied tree by hand.",
+      "on": "GeneratedPath",
+      "forbidden": [
+        {
+          "because": "?target is written by its generator — run the writer and let `checked_by` prove it fresh; priv/monty has one writer, mix monty.inputs"
+        }
+      ],
+      "how": "Run the generator recorded in `generated_by`."
+    },
+    "publish_release": {
+      "description": "Publish ex_tbp_monty_core to Hex from a v*.*.* tag.",
+      "on": "Package",
+      "requires": [
+        ["VERSION", "states_version", "?target"],
+        ["packages/ex_tbp_monty_core/mix.exs", "states_version", "?target"],
+        ["mix.exs", "states_version", "?target"],
+        ["src-tauri/tauri.conf.json", "states_version", "?target"],
+        ["src-tauri/Cargo.toml", "states_version", "?target"]
+      ],
+      "approval": [
+        {
+          "if": [["?target", "is_a", "Package"]],
+          "from": "the maintainer who pushes the v*.*.* tag for ?target"
+        }
+      ],
+      "how": "elixir scripts/release.exs check, then scripts/tag_and_push_version.sh; .github/workflows/publish.yml publishes from the tag. Never `mix hex.publish` by hand."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "monty-studio": {
+      "type": "http",
+      "url": "http://localhost:4001/mcp"
+    },
+    "ontology-ex-tbp-monty": {
+      "command": "onto",
+      "args": ["mcp", "--dir", "ontology"]
+    }
+  }
+}
