@@ -144,7 +144,7 @@ defmodule Monty.CmpMontyTest do
       attributes =
         attributes()
         |> update_in([:morphological_features], &Map.delete(&1, "pose_vectors"))
-        |> Map.merge(%{sender_type: :gsg, goal_tolerances: nil})
+        |> Map.merge(%{sender_type: :gsg, location_tolerance: nil})
 
       assert {:error, {:missing_feature, "pose_vectors"}} = Goal.new(attributes)
     end
@@ -154,7 +154,7 @@ defmodule Monty.CmpMontyTest do
       # Monty's goal case allows `None` where its message case does not — and the
       # evidence goal generator passes exactly that, because a goal does not know
       # how completely the pose it came from was seen.
-      attributes = Map.merge(attributes(), %{sender_type: :gsg, goal_tolerances: nil})
+      attributes = Map.merge(attributes(), %{sender_type: :gsg, location_tolerance: nil})
 
       assert {:ok, %Goal{}} =
                Goal.new(put_in(attributes, [:morphological_features, "pose_fully_defined"], nil))
@@ -250,7 +250,7 @@ defmodule Monty.CmpMontyTest do
           process_features_in_lm: true,
           sender_id: "LM_0",
           sender_type: :gsg,
-          goal_tolerances: nil,
+          location_tolerance: nil,
           info: %{
             "proposed_surface_loc" => [0.0, 1.5, 0.0],
             "hypothesis_to_test" => %{

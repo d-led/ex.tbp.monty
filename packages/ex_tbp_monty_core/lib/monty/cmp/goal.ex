@@ -5,8 +5,8 @@ defmodule Monty.Cmp.Goal do
   Mirrors `tbp/monty/cmp.py::Goal`. A goal is a `Message` whose location and
   features are the values the receiver should achieve; `confidence` is the
   conviction with which the goal generator believes it should be acted upon,
-  and `goal_tolerances` says how closely each element has to match before the
-  goal counts as achieved.
+  and `location_tolerance` says how close to the goal's location the receiver
+  has to get before the goal counts as achieved.
 
   Unlike a message, every state field may be `nil`: "go to that object" does not
   specify a location, and "move that way" does not specify an object.
@@ -21,7 +21,7 @@ defmodule Monty.Cmp.Goal do
             process_features_in_lm: false,
             sender_id: nil,
             sender_type: nil,
-            goal_tolerances: nil,
+            location_tolerance: nil,
             info: %{}
 
   @type t :: %__MODULE__{
@@ -33,7 +33,7 @@ defmodule Monty.Cmp.Goal do
           process_features_in_lm: boolean(),
           sender_id: String.t(),
           sender_type: :sm | :lm | :gsg,
-          goal_tolerances: map() | nil,
+          location_tolerance: float() | nil,
           info: map()
         }
 

@@ -108,9 +108,9 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
   @doc """
   A generator that has not looked anywhere yet.
 
-  Options are `:parent_lm` (the learning module to read), `:goal_tolerances` and
-  `:parent_output` (handed to the base generator), and Monty's four schedule
-  parameters: `:elapsed_steps_factor`, `:min_post_goal_success_steps`,
+  Options are `:parent_lm` (the learning module to read), `:location_tolerance`
+  and `:parent_output` (handed to the base generator), and Monty's four
+  schedule parameters: `:elapsed_steps_factor`, `:min_post_goal_success_steps`,
   `:x_percent_scale_factor` and `:wait_growth_multiplier`.
   """
   @spec new(keyword()) :: t()
@@ -138,9 +138,9 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
   @doc """
   The generator a config entry describes.
 
-  The entry is Monty's `gsg:` under a learning module — `goal_tolerances` by
-  feature, then the schedule: how many steps without a goal before one is worth
-  trying, the `x` percent scale factor, how close to the object a goal counts as
+  The entry is Monty's `gsg:` under a learning module — `location_tolerance`,
+  then the schedule: how many steps without a goal before one is worth trying,
+  the `x` percent scale factor, how close to the object a goal counts as
   reached, and how fast the wait between attempts grows.
 
   The stand-off distance is not a generator setting in Monty v0.62: the goal is
@@ -150,7 +150,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
   @spec from_config(map()) :: t()
   def from_config(config) do
     new(
-      goal_tolerances: Map.get(config, "goal_tolerances"),
+      location_tolerance: Map.get(config, "location_tolerance"),
       elapsed_steps_factor:
         Map.get(config, "elapsed_steps_factor", @default_elapsed_steps_factor),
       min_post_goal_success_steps: Map.get(config, "min_post_goal_success_steps", :infinity),
@@ -564,7 +564,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
       sender_id: lm.learning_module_id,
       sender_type: :gsg,
       process_features_in_lm: true,
-      goal_tolerances: nil,
+      location_tolerance: nil,
       # `achieved` and `matching_step_when_output_goal_set` are filled in on the
       # next step, so they start empty rather than guessed.
       info: %{

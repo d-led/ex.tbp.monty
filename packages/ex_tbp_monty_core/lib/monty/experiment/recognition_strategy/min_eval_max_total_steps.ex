@@ -69,16 +69,14 @@ defmodule Monty.Experiment.RecognitionStrategy.MinEvalMaxTotalSteps do
         %RecognitionResult{
           is_done: true,
           time_out_lms: true,
-          start_exploring: wrapped.start_exploring,
-          global_time_out: wrapped.global_time_out
+          start_exploring: wrapped.start_exploring
         }
 
       counter.mode == :eval and counter.matching_steps < state.min_eval_steps ->
         %RecognitionResult{
           is_done: false,
           time_out_lms: wrapped.time_out_lms,
-          start_exploring: wrapped.start_exploring,
-          global_time_out: wrapped.global_time_out
+          start_exploring: wrapped.start_exploring
         }
 
       true ->

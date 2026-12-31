@@ -344,7 +344,6 @@ def _result(result):
         "is_done": bool(result.is_done),
         "time_out_lms": bool(result.time_out_lms),
         "start_exploring": bool(result.start_exploring),
-        "global_time_out": bool(result.global_time_out),
     }
 
 

@@ -33,8 +33,8 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator do
   alias Monty.Frameworks.Models.GoalGeneration.ParentLMNotProvided
   alias Monty.Frameworks.Utils.CommunicationUtils
 
-  # Monty's default: a goal is achieved when nothing changed by more than this.
-  @default_goal_tolerances %{"location" => 0.015}
+  # Monty's default: a goal is achieved when the location moved by more than this.
+  @default_location_tolerance 0.015
 
   # Logged against the parent module's buffer so a run can be read afterwards:
   # what each goal was, when it was set, and whether it was achieved.
@@ -42,7 +42,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator do
 
   defstruct parent_lm: nil,
             parent_output: nil,
-            goal_tolerances: @default_goal_tolerances,
+            location_tolerance: @default_location_tolerance,
             keep_output_goal: nil,
             driving_goal: nil,
             output_goal: nil
@@ -50,7 +50,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator do
   @type t :: %__MODULE__{
           parent_lm: map() | nil,
           parent_output: (-> term()) | nil,
-          goal_tolerances: map(),
+          location_tolerance: float(),
           keep_output_goal: (-> boolean()) | nil,
           driving_goal: Goal.t() | nil,
           output_goal: Goal.t() | nil
@@ -59,16 +59,16 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator do
   @doc """
   A generator with no goals yet.
 
-  `:goal_tolerances` says how close is close enough per goal attribute — a
-  distance in metres for `"location"` unless an experiment says otherwise; it is
-  the GSG's own tolerance, not the learning module's matching tolerance, because
-  the question here is whether a goal was reached, not whether two things look
-  alike. `:parent_output` is how to ask the parent module for its output.
+  `:location_tolerance` is how far from the goal's location the parent module may
+  be and still count as having reached it, in metres — the GSG's own tolerance,
+  not the learning module's matching tolerance, because the question here is
+  whether a goal was reached, not whether two things look alike.
+  `:parent_output` is how to ask the parent module for its output.
   """
   @spec new(keyword()) :: t()
   def new(options \\ []) do
     %__MODULE__{
-      goal_tolerances: Keyword.get(options, :goal_tolerances) || @default_goal_tolerances,
+      location_tolerance: Keyword.get(options, :location_tolerance) || @default_location_tolerance,
       parent_output: Keyword.get(options, :parent_output, fn -> nil end),
       keep_output_goal: Keyword.get(options, :keep_output_goal, fn -> true end)
     }
@@ -81,7 +81,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator do
   learning module to keep matching asks for.
   """
   @spec from_config(map()) :: t()
-  def from_config(config), do: new(goal_tolerances: Map.get(config, "goal_tolerances"))
+  def from_config(config), do: new(location_tolerance: Map.get(config, "location_tolerance"))
 
   @doc """
   The learning module this generator reads, or an error when there is none.
@@ -199,7 +199,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator do
     with {:ok, channel} <- FeatureAtLocationBuffer.get_first_sensory_input_channel(buffer),
          {:ok, current} <- CommunicationUtils.get_percept_from_channel(observations, channel),
          previous when not is_nil(previous) <- previous_percept_on(buffer, channel) do
-      messages_different?(current, previous, generator.goal_tolerances)
+      messages_have_distinct_locations?(current, previous, generator.location_tolerance)
     else
       # No channel, no history, or the same channel was not in it: nothing can
       # be said about whether the goal was reached, and guessing "yes" would
@@ -222,47 +222,38 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGenerator do
   end
 
   @doc """
-  Whether two messages differ by more than the given tolerances.
+  Whether two messages have locations further apart than the tolerance.
 
-  One feature outside its tolerance is enough. An undefined message, or an
-  attribute both messages leave undefined, says nothing and is not a
-  difference — which is what makes a goal with only a location meaningful.
+  An undefined message, or one of them with no location, says nothing about
+  whether anything moved — which is what makes a goal with only a location
+  meaningful.
   """
-  @spec messages_different?(Message.t() | nil, Message.t() | nil, map()) :: boolean()
-  def messages_different?(nil, _message, _tolerances), do: false
-  def messages_different?(_message, nil, _tolerances), do: false
+  @spec messages_have_distinct_locations?(Message.t() | nil, Message.t() | nil, float()) ::
+          boolean()
+  def messages_have_distinct_locations?(nil, _message, _tolerance), do: false
+  def messages_have_distinct_locations?(_message, nil, _tolerance), do: false
 
-  def messages_different?(%Message{} = message_a, %Message{} = message_b, tolerances) do
-    Enum.any?(tolerances, fn {key, tolerance} ->
-      case distance(message_a, message_b, key) do
-        nil -> false
-        value -> value > tolerance
-      end
-    end)
-  end
-
-  defp distance(message_a, message_b, "location") do
+  def messages_have_distinct_locations?(
+        %Message{} = message_a,
+        %Message{} = message_b,
+        tolerance
+      ) do
     case {message_a.location, message_b.location} do
       {nil, _} ->
-        nil
+        false
 
       {_, nil} ->
-        nil
+        false
 
       {location_a, location_b} ->
-        Monty.Frameworks.Utils.SpatialArithmetics.magnitude(
-          Monty.Frameworks.Utils.SpatialArithmetics.subtract(location_a, location_b)
-        )
+        distance =
+          Monty.Frameworks.Utils.SpatialArithmetics.magnitude(
+            Monty.Frameworks.Utils.SpatialArithmetics.subtract(location_a, location_b)
+          )
+
+        distance > tolerance
     end
   end
-
-  defp distance(_message_a, _message_b, "pose_vectors") do
-    raise ArgumentError,
-          "comparing poses is not implemented: a pose comparison has to handle an object's " <>
-            "symmetries, and Monty raises the same"
-  end
-
-  defp distance(_message_a, _message_b, _other), do: nil
 
   # -- generating ----------------------------------------------------------
 

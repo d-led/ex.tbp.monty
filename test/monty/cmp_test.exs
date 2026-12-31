@@ -77,7 +77,7 @@ defmodule Monty.CmpTest do
           sender_id: "learning_module_0",
           sender_type: :gsg,
           confidence: 0.75,
-          goal_tolerances: %{"location" => 0.015},
+          location_tolerance: 0.015,
           info: %{"target_object" => "mug"}
         })
 

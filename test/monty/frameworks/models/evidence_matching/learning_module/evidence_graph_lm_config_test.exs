@@ -263,7 +263,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
           config(%{
             "gsg" => %{
               "_target_" => "tbp.monty.frameworks.models.goal_generation.EvidenceGoalGenerator",
-              "goal_tolerances" => %{"location" => 0.015},
+              "location_tolerance" => 0.015,
               "elapsed_steps_factor" => 10,
               "min_post_goal_success_steps" => 5,
               "x_percent_scale_factor" => 0.75
@@ -272,7 +272,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
         )
 
       assert %EvidenceGoalGenerator{} = gsg = lm.gsg
-      assert gsg.base.goal_tolerances == %{"location" => 0.015}
+      assert gsg.base.location_tolerance == 0.015
       assert gsg.elapsed_steps_factor == 10
       assert gsg.min_post_goal_success_steps == 5
       assert gsg.x_percent_scale_factor == 0.75

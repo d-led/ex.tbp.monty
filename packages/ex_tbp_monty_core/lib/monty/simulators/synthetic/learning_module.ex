@@ -52,7 +52,7 @@ defmodule Monty.Simulators.Synthetic.LearningModule do
       sender_id: to_string(state.id),
       sender_type: :sm,
       confidence: 0.5,
-      goal_tolerances: %{"location" => 0.015}
+      location_tolerance: 0.015
     }
 
     {[goal], state}

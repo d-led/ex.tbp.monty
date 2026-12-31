@@ -269,5 +269,7 @@ data:
     produced_by: scripts/record_monty_*.py
     # Re-recorded on the 0.64.0 catch-up (2026-12-31): `monty_setup.json` from
     # the checkout at v0.65.0 — the goal generator's `location_tolerance` key
-    # and the ycb v18 models its `constants.pretrained_dir` now names.
-    hash: fea61b81814d47b43a40e49d2afdb7edac9f4e3e93dd8baced95c6a6d23617cd
+    # and the ycb v18 models its `constants.pretrained_dir` now names — and
+    # `monty_recognition_strategy.json`, whose `RecognitionResult` no longer
+    # carries `global_time_out`.
+    hash: c3ab974cfdea50a6532d688392b15fec3fbade45eee9c2d858f9b7a30d49c038

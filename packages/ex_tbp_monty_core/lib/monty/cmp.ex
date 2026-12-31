@@ -106,7 +106,7 @@ defmodule Monty.Cmp do
       process_features_in_lm: payload["process_features_in_lm"],
       sender_id: payload["sender_id"],
       sender_type: decode_sender_type(payload["sender_type"]),
-      goal_tolerances: payload["goal_tolerances"],
+      location_tolerance: payload["location_tolerance"],
       info: payload["info"] || %{}
     })
   end

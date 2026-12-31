@@ -69,41 +69,45 @@ defmodule Monty.Frameworks.Models.GoalGeneration.GraphGoalGeneratorTest do
     end
   end
 
-  describe "whether two messages are different" do
+  describe "whether two messages have distinct locations" do
     test "an undefined message says nothing, so it is not a difference" do
-      refute GraphGoalGenerator.messages_different?(nil, percept("patch", [0.0, 0.0, 0.0]), %{
-               "location" => 0.015
-             })
+      refute GraphGoalGenerator.messages_have_distinct_locations?(
+               nil,
+               percept("patch", [0.0, 0.0, 0.0]),
+               0.015
+             )
 
-      refute GraphGoalGenerator.messages_different?(percept("patch", [0.0, 0.0, 0.0]), nil, %{
-               "location" => 0.015
-             })
+      refute GraphGoalGenerator.messages_have_distinct_locations?(
+               percept("patch", [0.0, 0.0, 0.0]),
+               nil,
+               0.015
+             )
     end
 
     test "a message in the same place is not a difference" do
-      refute GraphGoalGenerator.messages_different?(
+      refute GraphGoalGenerator.messages_have_distinct_locations?(
                percept("patch", [0.0, 0.0, 0.0]),
                percept("patch", [0.005, 0.0, 0.0]),
-               %{"location" => 0.015}
+               0.015
              )
     end
 
     test "a message further away than the tolerance is" do
-      assert GraphGoalGenerator.messages_different?(
+      assert GraphGoalGenerator.messages_have_distinct_locations?(
                percept("patch", [0.0, 0.0, 0.0]),
                percept("patch", [0.05, 0.0, 0.0]),
-               %{"location" => 0.015}
+               0.015
              )
     end
 
-    test "comparing poses refuses, because symmetry is not handled yet" do
-      assert_raise ArgumentError, ~r/symmetries/, fn ->
-        GraphGoalGenerator.messages_different?(
-          percept("patch", [0.0, 0.0, 0.0]),
-          percept("patch", [0.0, 0.0, 0.0]),
-          %{"pose_vectors" => 0.1}
-        )
-      end
+    test "a message with no location is not a difference" do
+      # `_check_messages_have_distinct_locations` compares locations and
+      # nothing else: a message that carries none cannot have moved.
+      refute GraphGoalGenerator.messages_have_distinct_locations?(
+               %{percept("patch", [0.0, 0.0, 0.0]) | location: nil},
+               percept("patch", [0.05, 0.0, 0.0]),
+               0.015
+             )
     end
   end
 

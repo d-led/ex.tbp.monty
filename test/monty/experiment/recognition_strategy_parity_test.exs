@@ -63,8 +63,7 @@ defmodule Monty.Experiment.RecognitionStrategyParityTest do
                %RecognitionResult{
                  is_done: expected["is_done"],
                  time_out_lms: expected["time_out_lms"],
-                 start_exploring: expected["start_exploring"],
-                 global_time_out: expected["global_time_out"]
+                 start_exploring: expected["start_exploring"]
                },
              "policy #{name}, model #{inspect(model)}, counter #{inspect(counter)}"
     end

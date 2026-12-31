@@ -503,13 +503,13 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGeneratorTest do
       generator =
         EvidenceGoalGenerator.from_config(%{
           "_target_" => "tbp.monty.frameworks.models.goal_generation.EvidenceGoalGenerator",
-          "goal_tolerances" => %{"location" => 0.015},
+          "location_tolerance" => 0.015,
           "elapsed_steps_factor" => 10,
           "min_post_goal_success_steps" => 5,
           "x_percent_scale_factor" => 0.75
         })
 
-      assert generator.base.goal_tolerances == %{"location" => 0.015}
+      assert generator.base.location_tolerance == 0.015
       assert generator.elapsed_steps_factor == 10
       assert generator.min_post_goal_success_steps == 5
       assert generator.x_percent_scale_factor == 0.75
@@ -523,7 +523,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGeneratorTest do
           "_target_" => "tbp.monty.frameworks.models.goal_generation.EvidenceGoalGenerator"
         })
 
-      assert generator.base.goal_tolerances == %{"location" => 0.015}
+      assert generator.base.location_tolerance == 0.015
       assert generator.min_post_goal_success_steps == :infinity
       assert generator.wait_growth_multiplier == 2
     end
