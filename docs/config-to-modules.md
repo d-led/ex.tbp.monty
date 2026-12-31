@@ -31,7 +31,7 @@ flowchart TB
     c -->|"every Monty class the tree names goes through this lookup"| t
   end
 
-  subgraph B["2 · the Elixir modules those names resolve to, grouped by role"]
+  subgraph B["2 · the Elixir modules for the classes this config names, grouped by role"]
     direction LR
     e["experiment<br/>MontySupervisedObjectPretrainingExperiment"]
     m["monty_config<br/>MontyForGraphMatching · DisplacementGraphLM<br/>CameraSM · ExperimentSensorModule<br/>MotorSystem → SinglePolicySelector<br/>→ InformedPolicyRandomWalk → ConstantSampler"]
@@ -45,7 +45,7 @@ flowchart TB
     rm["Monty.Runtime.Model<br/>Random.Stream · SensorModuleServer<br/>LearningModuleServer · Step coordinator"]
     st["Monty.Runtime.Step<br/>inputs → LMs → votes → goals → motor"]
     wd["World<br/>Interface + MuJoCo scene"]
-    s -->|"starts the model's processes from the modules those names resolved to"| rm
+    s -->|"starts the model's processes from the modules the config named"| rm
     rm -->|"each step: ask the sensors, the learning modules, the votes, the motor"| st
     s -->|"builds the scene and places the agent at the object"| wd
   end
