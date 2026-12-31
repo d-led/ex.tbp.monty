@@ -48,6 +48,7 @@ headings below are the grouping.
 | Page                                     | Explains                                               |
 | ---------------------------------------- | ------------------------------------------------------ |
 | [architecture.md](architecture.md)       | what happens in one timestep, and where Python sits    |
+| [voting.md](voting.md)                   | how a vote is formed, combined and delivered           |
 | [simulator-port.md](simulator-port.md)   | why the world is on the other side of a port           |
 | [theories.md](theories.md)               | independent processes on theories, the plan            |
 | [validation.md](validation.md)           | what has been compared with Monty, and how closely     |
