@@ -33,10 +33,10 @@ flowchart TB
 
   subgraph B["2 · the Elixir modules those names resolve to, grouped by role"]
     direction LR
-    e["experiment<br/>the module that runs the experiment"]
-    m["monty_config<br/>the model: matching, learning modules,<br/>sensors and the motor chain"]
-    w["world & episode<br/>the simulator, the transforms,<br/>the object sampler and the positioning"]
-    k["bookkeeping<br/>the step limits, the logger<br/>and the environment interface"]
+    e["experiment<br/>MontySupervisedObjectPretrainingExperiment"]
+    m["monty_config<br/>MontyForGraphMatching · DisplacementGraphLM<br/>CameraSM · ExperimentSensorModule<br/>MotorSystem → SinglePolicySelector<br/>→ InformedPolicyRandomWalk → ConstantSampler"]
+    w["world & episode<br/>MuJoCoSimulator · DepthTo3DLocations<br/>Predefined · GetGoodViewFactory"]
+    k["bookkeeping<br/>MinEvalMaxTotalSteps + StepLimit<br/>BaseMontyLogger · OneObjectPerEpisodeInterface"]
   end
 
   subgraph C["3 · what a run is made of"]
@@ -58,6 +58,10 @@ flowchart TB
   k -->|"says when an episode is done; records what happened"| s
   st -.->|"each step, the motor chain picks the next action"| m
 ```
+
+Block 2 names each module by its last segment, the name you search the code for;
+the table further down gives each one's full path alongside the Python class the
+config names.
 
 Three things the picture shows that the config text does not:
 
