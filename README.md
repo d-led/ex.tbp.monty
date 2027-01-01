@@ -186,6 +186,10 @@ help` lists it all). It holds both what the port is and how it came to be:
   module the naming rule gives it, and whether it is implemented, planned,
   partial or excluded (and why), from the module map, the port census and the
   target census;
+- **the libraries it builds on** — each one as a `Dependency`: who publishes it
+  (`d-led` for ours), what it is used for here, the requirement `mix.exs` writes
+  or the library that brings it in, the modules that call it, and what happens
+  when it is absent;
 - **the rules that bind a change** — from [AGENTS.md](AGENTS.md) and
   [docs/developers.md](docs/developers.md), each with its statement;
 - **what proves what** — the gates, the writer behind each generated or copied
@@ -232,6 +236,8 @@ Ask it before reading five files:
 | in what order does the rest of Monty arrive? | `onto query '[["?p","is_a","Phase"],["?p","order","?n"]]'`                                                       |
 | what does a readiness answer mean?           | `onto describe "waiting for prerequisites"`                                                                      |
 | what is not built?                           | `onto query '["?x","is_a","NotBuilt"]'`                                                                          |
+| what does ex_mujoco do here?                 | `onto describe ex_mujoco`                                                                                        |
+| which libraries of ours does the tree use?   | `onto query '[["?d","is_a","Dependency"],["?d","owner","d-led"]]'`                                               |
 
 The Python side is named the way Monty's checkout is: `src/tbp/monty/…` is the
 file's path in Monty, not in this repository. Nothing in `ontology/` names a

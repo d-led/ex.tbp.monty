@@ -1,8 +1,12 @@
 {
   "name": "ex.tbp.monty",
-  "description": "Monty on the BEAM: where each kind of question is answered, which command proves what, the rules that bind a change, where Monty's Python files and classes live here, and what a Monty refresh writes.",
+  "description": "Monty on the BEAM: where each kind of question is answered, which command proves what, the rules that bind a change, where Monty's Python files and classes live here, what a Monty refresh writes, and which libraries it builds on and what for.",
   "classes": {
     "Area": {"description": "A directory of the tree and what lives in it."},
+    "Dependency": {
+      "description": "A library outside this repository that the tree builds on: who publishes it, what it is used for here, how it is required and where it is called.",
+      "source_of_truth": "mix.exs deps/0, packages/*/mix.exs and examples/*/mix.exs; the resolved version in mix.lock"
+    },
     "Difference": {
       "description": "One entry of docs/monty-differences.md: a suspected defect in Monty (§1) or a deliberate difference this port made (§2).",
       "source_of_truth": "docs/monty-differences.md"
@@ -158,6 +162,11 @@
       "max": 1,
       "required": true
     },
+    "depends_on": {
+      "description": "A library or package of this tree a package's mix.exs requires directly.",
+      "domain": "Package",
+      "range": ["Dependency", "Package"]
+    },
     "documented_by": {
       "description": "A Monty documentation page that documents this file.",
       "domain": "PythonFile",
@@ -194,6 +203,12 @@
       "domain": "GeneratedPath",
       "range": "Generator",
       "required": true
+    },
+    "if_absent": {
+      "description": "What this tree does, or which node goes without, when the library is not there.",
+      "domain": "Dependency",
+      "range": "string",
+      "max": 1
     },
     "improved_metric": {
       "description": "A metric a future-work page says the work improves, one fact per entry.",
@@ -259,6 +274,12 @@
       "domain": "FutureWorkItem",
       "range": "string"
     },
+    "owner": {
+      "description": "The GitHub org or author that publishes the library: d-led for libraries of ours.",
+      "domain": "Dependency",
+      "range": "string",
+      "max": 1
+    },
     "parent": {
       "description": "The page one level up in Monty's docs/hierarchy.md tree.",
       "domain": "MontyDocPage",
@@ -291,6 +312,23 @@
       "domain": ["PythonFile", "PythonClass"],
       "range": "string",
       "max": 1
+    },
+    "required_by": {
+      "description": "A package of this tree whose mix.exs requires it directly.",
+      "domain": ["Dependency", "Package"],
+      "range": "Package",
+      "inverse_of": "depends_on"
+    },
+    "requirement": {
+      "description": "The requirement as this tree's mix.exs writes it: a Hex requirement like `~> 0.7.0`, or a git branch.",
+      "domain": "Dependency",
+      "range": "string",
+      "max": 1
+    },
+    "requires": {
+      "description": "A library or package of this tree this one itself requires: the edge that brings a transitive requirement into mix.lock.",
+      "domain": "Dependency",
+      "range": ["Dependency", "Package"]
     },
     "rfc": {
       "description": "Whether a future-work page needs an RFC (required, optional, not-required), or the address of the RFC it names.",
@@ -389,9 +427,21 @@
       "range": "string",
       "max": 1
     },
+    "used_for": {
+      "description": "What the library does in this tree: the job it is depended on for, in one sentence — the tree's use, not the library's README.",
+      "domain": "Dependency",
+      "range": "string",
+      "max": 1,
+      "required": true
+    },
+    "used_in": {
+      "description": "A place in this tree that calls the library: an Elixir module, an example app, or a Python file.",
+      "domain": "Dependency",
+      "range": "string"
+    },
     "version": {
-      "description": "The version it carries.",
-      "domain": "Package",
+      "description": "The version it carries (a package of this tree) or the one mix.lock resolves (a dependency).",
+      "domain": ["Package", "Dependency"],
       "range": "string",
       "max": 1
     },
