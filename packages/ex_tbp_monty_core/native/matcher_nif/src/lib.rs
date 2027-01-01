@@ -905,7 +905,11 @@ fn spread_add<'a>(env: Env<'a>, totals: Binary, tested: Binary, values: Binary) 
 
     // `Enum.min/1` over an empty answer would raise in Elixir; nothing tested
     // means nothing was earned, and zero is the floor either way.
-    let skipped = if skipped.is_finite() { skipped.max(0.0) } else { 0.0 };
+    let skipped = if skipped.is_finite() {
+        skipped.max(0.0)
+    } else {
+        0.0
+    };
 
     let mut row: Vec<f64> = (0..count)
         .map(|index| f64_at(totals.as_slice(), index * 8))
@@ -972,12 +976,22 @@ fn window_slopes<'a>(
 ) -> Binary<'a> {
     let window = window as usize;
     let cursor = cursor as usize;
-    let count = if window == 0 { 0 } else { evidence.len() / (window * 8) };
+    let count = if window == 0 {
+        0
+    } else {
+        evidence.len() / (window * 8)
+    };
 
     let mut output = NewBinary::new(env, count * 8);
 
     for hypothesis in 0..count {
-        let slope = slope_at(evidence.as_slice(), channels.as_slice(), window, cursor, hypothesis);
+        let slope = slope_at(
+            evidence.as_slice(),
+            channels.as_slice(),
+            window,
+            cursor,
+            hypothesis,
+        );
         write_f64(&mut output, hypothesis, slope);
     }
 
@@ -1041,12 +1055,22 @@ fn slope_at(
 fn max_slope(evidence: Binary, channels: Binary, window: u32, cursor: u32) -> Option<f64> {
     let window = window as usize;
     let cursor = cursor as usize;
-    let count = if window == 0 { 0 } else { evidence.len() / (window * 8) };
+    let count = if window == 0 {
+        0
+    } else {
+        evidence.len() / (window * 8)
+    };
 
     let mut largest: Option<f64> = None;
 
     for hypothesis in 0..count {
-        let slope = slope_at(evidence.as_slice(), channels.as_slice(), window, cursor, hypothesis);
+        let slope = slope_at(
+            evidence.as_slice(),
+            channels.as_slice(),
+            window,
+            cursor,
+            hypothesis,
+        );
 
         if !slope.is_finite() {
             continue;
@@ -1087,13 +1111,23 @@ fn keep_mask<'a>(
 ) -> Binary<'a> {
     let window = window as usize;
     let cursor = cursor as usize;
-    let count = if window == 0 { 0 } else { evidence.len() / (window * 8) };
+    let count = if window == 0 {
+        0
+    } else {
+        evidence.len() / (window * 8)
+    };
 
     let mut output = NewBinary::new(env, count);
 
     for hypothesis in 0..count {
         let age = u32_at(ages.as_slice(), hypothesis * 4);
-        let slope = slope_at(evidence.as_slice(), channels.as_slice(), window, cursor, hypothesis);
+        let slope = slope_at(
+            evidence.as_slice(),
+            channels.as_slice(),
+            window,
+            cursor,
+            hypothesis,
+        );
         let keep = age < min_age || (!slope.is_nan() && slope >= threshold);
 
         output[hypothesis] = if keep { 1 } else { 0 };
@@ -1157,31 +1191,29 @@ fn write_slot<'a>(
 ///   this is the largest thing a step hands over — and the reason the fit below
 ///   is a loop rather than a hundred lists.
 /// * `stride` — how many values make one row.
-/// * `width` — the patch is `width × width` pixels.
 /// * `center_id` — the index of the pixel the sensor is looking at.
 /// * `normal` — the surface normal there, from `surface_normal_total_least_squares`.
-/// * `params` — three f64: the width of the Gaussian that weights the fit as a
-///   fraction of the patch, whether to weight it (`0.0` is not) and whether to
-///   fit an intercept.
+/// * `params` — two f64: the width of the Gaussian that weights the fit as a
+///   fraction of the patch, and whether to weight it (`0.0` is not).
 ///
-/// The answer is nine f64: `k1`, `k2`, the two curvature directions (three values
-/// each) and whether they mean anything (`1.0` or `0.0`). Zeros and a zero when
-/// the middle pixel is not on the object, which is the reference's answer too.
+/// The answer is nine f64: `pc1`, `pc2`, the two curvature directions (three
+/// values each) and whether they mean anything (`1.0` or `0.0`). Zeros and a zero
+/// where the reference answers `nil`.
 ///
 /// ## What this is held to
 ///
 /// `SensorProcessing.principal_curvatures/4` is the reference, and this is its
-/// arithmetic in its own order: the same normal equations summed over the same
-/// points, the same Gaussian weights normalised over the whole patch, the same
-/// elimination with the same tolerance, the same closed form for the two-by-two
-/// shape operator. A parity test compares them on random patches and requires
-/// equal floats.
+/// arithmetic in its own order: the patch in units of its largest offset, the
+/// Gaussian weights normalised over the whole patch, the weighted moments summed
+/// over the same points in the same order, the same Jacobi sweeps for the rank
+/// test and the elimination with the same tolerance, the same Cholesky reduction
+/// of the two fundamental forms. A parity test compares them on awkward patches
+/// and requires equal floats.
 #[rustler::nif]
 fn principal_curvatures<'a>(
     env: Env<'a>,
     points: Binary,
     stride: u32,
-    width: u32,
     center_id: u32,
     normal: Binary,
     params: Binary,
@@ -1190,7 +1222,6 @@ fn principal_curvatures<'a>(
     let answer = curvatures_at(
         points.as_slice(),
         stride as usize,
-        width as usize,
         center_id as usize,
         normal.as_slice(),
         params.as_slice(),
@@ -1209,11 +1240,14 @@ const NO_CURVATURES: [f64; 9] = [0.0; 9];
 fn curvatures_at(
     points: &[u8],
     stride: usize,
-    width: usize,
     centre: usize,
     normal: &[u8],
     params: &[u8],
 ) -> [f64; 9] {
+    if stride < 4 {
+        return NO_CURVATURES;
+    }
+
     let count = points.len() / (stride * 8);
 
     if count == 0 || centre >= count {
@@ -1239,48 +1273,120 @@ fn curvatures_at(
     let normal = [f64_at(normal, 0), f64_at(normal, 8), f64_at(normal, 16)];
     let patch_fraction = f64_at(params, 0);
     let weighted = f64_at(params, 8) != 0.0;
-    let intercept = f64_at(params, 16) != 0.0;
+
+    // Every on-object row, in patch order, as an offset from the middle, and the
+    // largest of those offsets' components.
+    let on_object: Vec<usize> = (0..count).filter(|index| mask(*index) > 0.0).collect();
+    let mut offsets: Vec<[f64; 3]> = Vec::with_capacity(on_object.len());
+    let mut length_scale = 0.0_f64;
+
+    for index in &on_object {
+        let [x, y, z] = point(*index);
+        let offset = [x - origin[0], y - origin[1], z - origin[2]];
+
+        length_scale = offset
+            .iter()
+            .fold(length_scale, |largest, value| largest.max(value.abs()));
+
+        offsets.push(offset);
+    }
+
+    if length_scale == 0.0 {
+        return NO_CURVATURES;
+    }
+
+    // In units of the patch's own size, so the same surface at two distances
+    // reads the same.
+    let inverse_scale = 1.0 / length_scale;
+
+    for offset in offsets.iter_mut() {
+        *offset = scale3(offset, inverse_scale);
+    }
 
     let Some((across_direction, down_direction)) = tangent_frame(&normal) else {
         return NO_CURVATURES;
     };
 
-    let on_object: Vec<usize> = (0..count).filter(|index| mask(*index) > 0.0).collect();
-    let weights = fit_weights(count, centre, width, patch_fraction, &on_object, weighted);
+    // The height is measured along the normal as it was given, the frame's own
+    // being its normalised image.
+    let across: Vec<f64> = offsets
+        .iter()
+        .map(|offset| dot3(offset, &across_direction))
+        .collect();
+    let down: Vec<f64> = offsets
+        .iter()
+        .map(|offset| dot3(offset, &down_direction))
+        .collect();
+    let heights: Vec<f64> = offsets.iter().map(|offset| dot3(offset, &normal)).collect();
+    let weights = fit_weights(count, centre, patch_fraction, &on_object, weighted);
 
-    let mut across = Vec::with_capacity(on_object.len());
-    let mut down = Vec::with_capacity(on_object.len());
-    let mut heights = Vec::with_capacity(on_object.len());
-
-    for index in &on_object {
-        let [x, y, z] = point(*index);
-        let relative = [x - origin[0], y - origin[1], z - origin[2]];
-
-        across.push(dot3(&relative, &across_direction));
-        down.push(dot3(&relative, &down_direction));
-        heights.push(dot3(&relative, &normal));
-    }
-
-    let Some(fitted) = fit_quadric(&across, &down, &heights, &weights, intercept) else {
+    let Some(coefficients) = fit_quadratic_surface(&across, &down, &heights, &weights) else {
         return NO_CURVATURES;
     };
 
-    curvatures_from(&fitted, &normal, &across_direction, &down_direction).unwrap_or(NO_CURVATURES)
-}
-
-/// Two directions square to the normal.
-///
-/// Monty picks the x axis crossed with the normal, unless the normal is along z,
-/// in which case it takes z itself. `None` where the reference would raise: a
-/// direction of no length is no frame, and a patch that has one has no surface.
-fn tangent_frame(normal: &[f64; 3]) -> Option<([f64; 3], [f64; 3])> {
-    let across = if normal[2] != 0.0 {
-        normalise3([1.0, 0.0, -normal[0] / normal[2]])?
-    } else {
-        [0.0, 0.0, 1.0]
+    let [_, h_u, h_v, h_uu, h_uv, h_vv] = coefficients.as_slice() else {
+        return NO_CURVATURES;
     };
 
-    let down = normalise3(cross3(normal, &across))?;
+    let (first_form, second_form) = fundamental_forms(*h_u, *h_v, *h_uu, *h_uv, *h_vv);
+
+    let Some(eigen) = generalized_symmetric_eigen(&second_form, &first_form) else {
+        return NO_CURVATURES;
+    };
+
+    // Ascending, so the larger curvature is the last pair.
+    let [(pc2, _direction_2), (pc1, direction)] = eigen.as_slice() else {
+        return NO_CURVATURES;
+    };
+
+    // `across · u + down · v`, added to the empty sum in that order, as the
+    // reference's reduction adds them.
+    let parts = [
+        add3(&[0.0, 0.0, 0.0], &scale3(&across_direction, direction[0])),
+        scale3(&down_direction, direction[1]),
+    ];
+    let direction_sum = add3(&parts[0], &parts[1]);
+
+    let Some(pc1_direction) = normalise3(direction_sum) else {
+        return NO_CURVATURES;
+    };
+
+    // The cross product that completes the frame, which is what makes the two
+    // directions orthonormal by construction.
+    let pc2_direction = cross3(&normal, &pc1_direction);
+
+    [
+        pc1 / length_scale,
+        pc2 / length_scale,
+        pc1_direction[0],
+        pc1_direction[1],
+        pc1_direction[2],
+        pc2_direction[0],
+        pc2_direction[1],
+        pc2_direction[2],
+        1.0,
+    ]
+}
+
+/// The tangent frame of a surface normal — Monty's `TangentFrame`.
+///
+/// `u` is `[0, 1, 0] × n`, or `[0, 0, 1] × n` where the normal is (anti)parallel
+/// to the y axis, and `v` is `n × u`. `None` where the reference raises: a normal
+/// of no length, or a frame that reaches a direction of no length.
+fn tangent_frame(surface_normal: &[f64; 3]) -> Option<([f64; 3], [f64; 3])> {
+    let normal = normalise3(*surface_normal)?;
+    let y_axis = [0.0, 1.0, 0.0];
+
+    // `SpatialArithmetics.parallel?/2`: one minus the absolute dot product
+    // against the default tolerance.
+    let axis = if 1.0 - dot3(&y_axis, &normal).abs() < 1.0e-6 {
+        [0.0, 0.0, 1.0]
+    } else {
+        y_axis
+    };
+
+    let across = normalise3(cross3(&axis, &normal))?;
+    let down = normalise3(cross3(&normal, &across))?;
 
     Some((across, down))
 }
@@ -1289,216 +1395,489 @@ fn tangent_frame(normal: &[f64; 3]) -> Option<([f64; 3], [f64; 3])> {
 ///
 /// The reference normalises over every pixel and only then keeps the ones on the
 /// object, which is why the weights of a patch hanging off the object's edge do
-/// not add up to one — and why this does the same.
+/// not add up to one — and why this does the same. An unweighted fit weights each
+/// of them the same.
 fn fit_weights(
     count: usize,
     centre: usize,
-    width: usize,
     patch_fraction: f64,
     on_object: &[usize],
     weighted: bool,
 ) -> Vec<f64> {
     if !weighted {
-        return Vec::new();
+        return vec![1.0; on_object.len()];
     }
 
+    // `patch_width/1`: the patch is square and its rows are one pixel each.
+    let width = (count as f64).sqrt().round() as usize;
     let sigma = width as f64 / patch_fraction;
     let normaliser = (2.0 * std::f64::consts::PI).sqrt() * sigma;
     let centre_row = (centre / width) as i64;
     let centre_column = (centre % width) as i64;
 
     let raw = |index: usize| {
-        let row = (index / width) as i64 - centre_row;
-        let column = (index % width) as i64 - centre_column;
-        let distance = ((row * row + column * column) as f64).sqrt();
+        let row = (index / width) as i64;
+        let column = (index % width) as i64;
+        let distance = (((row - centre_row) * (row - centre_row)
+            + (column - centre_column) * (column - centre_column)) as f64)
+            .sqrt();
 
         1.0 / normaliser * (-distance * distance / (2.0 * sigma * sigma)).exp()
     };
 
-    let total: f64 = (0..count).map(raw).sum();
+    let total: f64 = (0..count).map(raw).fold(0.0, |sum, weight| sum + weight);
 
     on_object.iter().map(|index| raw(*index) / total).collect()
 }
 
-/// The six (or five) unknowns of `n = a u² + b v² + c u v + d u + e v + f`.
+/// The six terms of the quadric — `h₀ + h_u·u + h_v·v + h_uu·u²/2 + h_uv·u·v +
+/// h_vv·v²/2` — as the monomial each one is: its exponents in `u` and `v`, and
+/// the half the second derivatives bring.
+const QUADRIC_TERMS: [(usize, usize, f64); 6] = [
+    (0, 0, 1.0),
+    (1, 0, 1.0),
+    (0, 1, 1.0),
+    (2, 0, 0.5),
+    (1, 1, 1.0),
+    (0, 2, 0.5),
+];
+
+/// Every weighted moment of the patch, in one walk over its points.
 ///
-/// The weighted normal equations, `A = Xᵀ W X` and `b = Xᵀ W n`, solved the way
-/// the reference solves them. `None` is a fit with nothing to say — a singular
-/// system, which is a patch with too few pixels on the object.
-fn fit_quadric(
+/// `moments[i][j]` is `Σ w·uⁱ·vʲ` with `i + j ≤ 4`, `rights[i][j]` the same with
+/// the height in it (`i + j ≤ 2`). Every cell of the normal equations is one of
+/// those moments, so the six-by-six matrix is read off them rather than built and
+/// multiplied out.
+struct Moments {
+    moments: [[f64; 5]; 5],
+    rights: [[f64; 3]; 3],
+}
+
+fn weighted_moments(across: &[f64], down: &[f64], heights: &[f64], weights: &[f64]) -> Moments {
+    let mut moments = Moments {
+        moments: [[0.0; 5]; 5],
+        rights: [[0.0; 3]; 3],
+    };
+
+    for index in 0..across.len() {
+        let u = across[index];
+        let v = down[index];
+        let h = heights[index];
+        let w = weights[index];
+
+        let wu = w * u;
+        let wv = w * v;
+        let wu2 = wu * u;
+        let wuv = wu * v;
+        let wv2 = wv * v;
+        let wu3 = wu2 * u;
+        let wu2v = wu2 * v;
+        let wuv2 = wuv * v;
+        let wv3 = wv2 * v;
+        let wh = w * h;
+
+        moments.moments[0][0] += w;
+        moments.moments[1][0] += wu;
+        moments.moments[0][1] += wv;
+        moments.moments[2][0] += wu2;
+        moments.moments[1][1] += wuv;
+        moments.moments[0][2] += wv2;
+        moments.moments[3][0] += wu3;
+        moments.moments[2][1] += wu2v;
+        moments.moments[1][2] += wuv2;
+        moments.moments[0][3] += wv3;
+        moments.moments[4][0] += wu3 * u;
+        moments.moments[3][1] += wu3 * v;
+        moments.moments[2][2] += wu2v * v;
+        moments.moments[1][3] += wuv2 * v;
+        moments.moments[0][4] += wv3 * v;
+
+        moments.rights[0][0] += wh;
+        moments.rights[1][0] += wh * u;
+        moments.rights[0][1] += wh * v;
+        moments.rights[2][0] += wh * u * u;
+        moments.rights[1][1] += wh * u * v;
+        moments.rights[0][2] += wh * v * v;
+    }
+
+    moments
+}
+
+/// The weighted least-squares fit of the quadric's six coefficients:
+/// `Xᵀ W X c = Xᵀ W h`, solved when `Xᵀ W X` has full rank.
+///
+/// `None` where the reference answers `:undetermined` — a patch of fewer than six
+/// on-object points, or one whose points lie on a conic, leaves the matrix short
+/// — and where the elimination finds no solution.
+fn fit_quadratic_surface(
     across: &[f64],
     down: &[f64],
     heights: &[f64],
     weights: &[f64],
-    intercept: bool,
 ) -> Option<Vec<f64>> {
-    let unknowns = if intercept { 6 } else { 5 };
-    let weight_of = |index: usize| {
-        if weights.is_empty() {
-            1.0
-        } else {
-            weights[index]
+    let Moments { moments, rights } = weighted_moments(across, down, heights, weights);
+
+    let mut normal_matrix = vec![vec![0.0; QUADRIC_TERMS.len()]; QUADRIC_TERMS.len()];
+
+    for (row, (u_exponent, v_exponent, scale)) in QUADRIC_TERMS.iter().enumerate() {
+        for (column, (other_u, other_v, other_scale)) in QUADRIC_TERMS.iter().enumerate() {
+            normal_matrix[row][column] =
+                scale * other_scale * moments[u_exponent + other_u][v_exponent + other_v];
         }
-    };
+    }
 
-    let rows: Vec<Vec<f64>> = (0..across.len())
-        .map(|index| {
-            let (u, v) = (across[index], down[index]);
-            let mut row = vec![u * u, v * v, u * v, u, v];
-
-            if intercept {
-                row.push(1.0);
-            }
-
-            row
-        })
+    let right: Vec<f64> = QUADRIC_TERMS
+        .iter()
+        .map(|(u_exponent, v_exponent, scale)| scale * rights[*u_exponent][*v_exponent])
         .collect();
 
-    let mut a = vec![vec![0.0; unknowns]; unknowns];
-    let mut b = vec![0.0; unknowns];
-
-    for left in 0..unknowns {
-        for right in 0..unknowns {
-            let mut sum = 0.0;
-
-            for (index, row) in rows.iter().enumerate() {
-                sum += row[left] * (row[right] * weight_of(index));
-            }
-
-            a[left][right] = sum;
-        }
-    }
-
-    for left in 0..unknowns {
-        let mut sum = 0.0;
-
-        for (index, row) in rows.iter().enumerate() {
-            sum += row[left] * (heights[index] * weight_of(index));
-        }
-
-        b[left] = sum;
-    }
-
-    solve(&a, &b)
-}
-
-/// `guv` and `buv`, and the shape operator between them, as the reference does.
-///
-/// The eigenvalues of `guv⁻¹ buv` are the principal curvatures and its
-/// eigenvectors their directions in the `(u, v)` frame; the largest is answered
-/// first.
-fn curvatures_from(
-    params: &[f64],
-    normal: &[f64; 3],
-    across_direction: &[f64; 3],
-    down_direction: &[f64; 3],
-) -> Option<[f64; 9]> {
-    let [a, b, c, d, e, ..] = *params else {
-        return None;
-    };
-
-    let guv = vec![vec![1.0 + d * d, d * e], vec![d * e, 1.0 + e * e]];
-    let buv = [[2.0 * a, c], [c, 2.0 * b]];
-
-    let first = solve(&guv, &[buv[0][0], buv[1][0]])?;
-    let second = solve(&guv, &[buv[0][1], buv[1][1]])?;
-
-    // `rows_of` of the two solutions: the operator is symmetric once solved, so
-    // its rows are the two vectors read across.
-    let operator = [[first[0], second[0]], [first[1], second[1]]];
-    let [(k1, first_direction), (k2, second_direction)] = eigen_2x2(operator);
-
-    let direction_1 = normalise3(combine(first_direction, across_direction, down_direction))?;
-
-    let direction_2 = normalise3(combine(second_direction, across_direction, down_direction))?;
-
-    // Monty always has the second direction to the right of the first about the
-    // normal, so the pair is a right-handed frame.
-    let direction_2 = if right_hand_angle(&direction_1, &direction_2, normal) < 0.0 {
-        scale3(&direction_2, -1.0)
+    if full_rank(&normal_matrix) {
+        solve(&normal_matrix, &right)
     } else {
-        direction_2
-    };
-
-    Some([
-        k1,
-        k2,
-        direction_1[0],
-        direction_1[1],
-        direction_1[2],
-        direction_2[0],
-        direction_2[1],
-        direction_2[2],
-        1.0,
-    ])
+        None
+    }
 }
 
-fn combine(weights: [f64; 2], across_direction: &[f64; 3], down_direction: &[f64; 3]) -> [f64; 3] {
+/// Full rank by the same test numpy makes: no eigenvalue of `Xᵀ W X` is within a
+/// relative `1e-12` of the largest.
+fn full_rank(normal_matrix: &[Vec<f64>]) -> bool {
+    let eigenvalues: Vec<f64> = symmetric_eigen(normal_matrix)
+        .into_iter()
+        .map(|(value, _vector)| value)
+        .collect();
+
+    let largest = eigenvalues
+        .iter()
+        .fold(0.0_f64, |largest, value| largest.max(value.abs()));
+    let threshold = largest * 1.0e-12;
+
+    eigenvalues
+        .iter()
+        .filter(|value| value.abs() > threshold)
+        .count()
+        == eigenvalues.len()
+}
+
+/// The first and second fundamental forms of the fitted surface, from the six
+/// coefficients: the first measures lengths on it, the second how it bends, and
+/// the principal curvatures are the eigenpairs of one against the other.
+fn fundamental_forms(
+    h_u: f64,
+    h_v: f64,
+    h_uu: f64,
+    h_uv: f64,
+    h_vv: f64,
+) -> ([[f64; 2]; 2], [[f64; 2]; 2]) {
+    let first_form = [[1.0 + h_u * h_u, h_u * h_v], [h_u * h_v, 1.0 + h_v * h_v]];
+    let curvature = 1.0 / (1.0 + h_u * h_u + h_v * h_v).sqrt();
+    let second_form = [
+        [h_uu * curvature, h_uv * curvature],
+        [h_uv * curvature, h_vv * curvature],
+    ];
+
+    (first_form, second_form)
+}
+
+/// The eigenvalues and eigenvectors of `second · x = λ · first · x`, ascending.
+///
+/// `first` is symmetric and positive definite, so its Cholesky factor
+/// `first = L·Lᵀ` reduces the problem to the symmetric `L⁻¹ second L⁻ᵀ y = λ y`,
+/// whose eigenvector `y` answers the direction `x = L⁻ᵀ y` that goes with it.
+/// `None` when `first` is not positive definite — where scipy raises.
+///
+/// The two-by-two eigenproblem is solved by `two_by_two` — LAPACK `dsteqr`'s
+/// path — because that is what decides the sign of the direction Monty carries.
+fn generalized_symmetric_eigen(
+    second: &[[f64; 2]; 2],
+    first: &[[f64; 2]; 2],
+) -> Option<Vec<(f64, [f64; 2])>> {
+    let (l11, l21, l22) = cholesky(first)?;
+
+    // `LinearAlgebra.inverse_of_lower/1` and its transpose: the lower triangle's
+    // inverse is lower, and `x = L⁻ᵀ y` needs the transpose of it.
+    let inverse_lower = [[1.0 / l11, 0.0], [-l21 / (l11 * l22), 1.0 / l22]];
+    let inverse_transposed = transpose2(&inverse_lower);
+
+    let reduced = multiply2(&inverse_lower, &multiply2(second, &inverse_transposed));
+
+    Some(
+        two_by_two(&reduced)
+            .into_iter()
+            .map(|(value, vector)| {
+                let direction = [
+                    dot2(&inverse_transposed[0], &vector),
+                    dot2(&inverse_transposed[1], &vector),
+                ];
+
+                (value, direction)
+            })
+            .collect(),
+    )
+}
+
+/// LAPACK's `DLAMCH('E')` and `DLAMCH('S')`: the unit roundoff and the smallest
+/// positive normal number, which `dsteqr`'s two-by-two case compares against.
+const MACHINE_EPSILON: f64 = 1.110_223_024_625_156_5e-16;
+const SAFE_MINIMUM: f64 = 2.225_073_858_507_201_4e-308;
+
+/// A two-by-two symmetric eigenproblem the way LAPACK's `dsteqr` solves it,
+/// which is what scipy's `eigh` ends in for two fundamental forms.
+///
+/// An off-diagonal at rounding level is no off-diagonal at all: the matrix is
+/// the two axes, in that order, and nothing turns. Otherwise `dlaev2` answers
+/// the rotation, whose columns are its two eigenvectors — and the eigenvalues
+/// are ordered ascending with their columns, as `dsteqr` orders them.
+fn two_by_two([[d1, _], [e, d2]]: &[[f64; 2]; 2]) -> Vec<(f64, [f64; 2])> {
+    let mut pairs =
+        if e * e <= MACHINE_EPSILON * MACHINE_EPSILON * d1.abs() * d2.abs() + SAFE_MINIMUM {
+            vec![(*d1, [1.0, 0.0]), (*d2, [0.0, 1.0])]
+        } else {
+            let (rt1, rt2, cosine, sine) = dlaev2(*d1, *e, *d2);
+
+            vec![(rt1, [cosine, sine]), (rt2, [-sine, cosine])]
+        };
+
+    // A stable sort by value, as `Enum.sort_by(&elem(&1, 0))` is.
+    pairs.sort_by(|left, right| {
+        left.0
+            .partial_cmp(&right.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+
+    pairs
+}
+
+/// LAPACK's `dlaev2`: the eigendecomposition of `[[a, b], [b, c]]`, answering
+/// the eigenvalue of larger magnitude with its eigenvector and the other one.
+///
+/// Written out operation for operation: the vector is the one a run steers by,
+/// and its sign is this routine's.
+fn dlaev2(a: f64, b: f64, c: f64) -> (f64, f64, f64, f64) {
+    let sm = a + c;
+    let df = a - c;
+    let adf = df.abs();
+    let tb = b + b;
+    let ab = tb.abs();
+
+    let (acmx, acmn) = if a.abs() > c.abs() { (a, c) } else { (c, a) };
+
+    let rt = if adf > ab {
+        adf * (1.0 + (ab / adf).powi(2)).sqrt()
+    } else if adf < ab {
+        ab * (1.0 + (adf / ab).powi(2)).sqrt()
+    } else {
+        ab * 2.0_f64.sqrt()
+    };
+
+    let (rt1, rt2, sgn1) = if sm < 0.0 {
+        let rt1 = 0.5 * (sm - rt);
+
+        (rt1, acmx / rt1 * acmn - b / rt1 * b, -1)
+    } else if sm > 0.0 {
+        let rt1 = 0.5 * (sm + rt);
+
+        (rt1, acmx / rt1 * acmn - b / rt1 * b, 1)
+    } else {
+        (0.5 * rt, -0.5 * rt, 1)
+    };
+
+    let (cs, sgn2) = if df >= 0.0 {
+        (df + rt, 1)
+    } else {
+        (df - rt, -1)
+    };
+
+    let (cs1, sn1) = if cs.abs() > ab {
+        let ct = -tb / cs;
+        let sn1 = 1.0 / (1.0 + ct * ct).sqrt();
+
+        (ct * sn1, sn1)
+    } else if ab == 0.0 {
+        (1.0, 0.0)
+    } else {
+        let tn = -cs / tb;
+        let cs1 = 1.0 / (1.0 + tn * tn).sqrt();
+
+        (cs1, tn * cs1)
+    };
+
+    if sgn1 == sgn2 {
+        (rt1, rt2, -sn1, cs1)
+    } else {
+        (rt1, rt2, cs1, sn1)
+    }
+}
+
+/// The lower triangular factor of a two-by-two symmetric matrix, or `None` when
+/// the matrix is not positive definite. The arithmetic is LAPACK's own: `l11`
+/// first, then `l21 = a21 / l11`, then what is left of `a22`.
+fn cholesky([[a11, _], [a21, a22]]: &[[f64; 2]; 2]) -> Option<(f64, f64, f64)> {
+    if *a11 <= 0.0 {
+        return None;
+    }
+
+    let l11 = a11.sqrt();
+    let l21 = a21 / l11;
+    let rest = a22 - l21 * l21;
+
+    if rest <= 0.0 {
+        return None;
+    }
+
+    Some((l11, l21, rest.sqrt()))
+}
+
+fn transpose2([[a, b], [c, d]]: &[[f64; 2]; 2]) -> [[f64; 2]; 2] {
+    [[*a, *c], [*b, *d]]
+}
+
+fn multiply2(left: &[[f64; 2]; 2], right: &[[f64; 2]; 2]) -> [[f64; 2]; 2] {
+    let columns = transpose2(right);
+
     [
-        across_direction[0] * weights[0] + down_direction[0] * weights[1],
-        across_direction[1] * weights[0] + down_direction[1] * weights[1],
-        across_direction[2] * weights[0] + down_direction[2] * weights[1],
+        [dot2(&left[0], &columns[0]), dot2(&left[0], &columns[1])],
+        [dot2(&left[1], &columns[0]), dot2(&left[1], &columns[1])],
     ]
 }
 
-fn right_hand_angle(first: &[f64; 3], second: &[f64; 3], normal: &[f64; 3]) -> f64 {
-    dot3(&cross3(first, second), normal).atan2(dot3(first, second))
+fn dot2(left: &[f64], right: &[f64]) -> f64 {
+    left[0] * right[0] + left[1] * right[1]
 }
 
-/// The eigenvalues and eigenvectors of a two-by-two matrix, largest first.
+/// The eigenvalues and eigenvectors of a real symmetric matrix, ascending.
 ///
-/// The characteristic quadratic solved in closed form, then a null vector for
-/// each root — and a repeated eigenvalue answered as the standard basis, which is
-/// what a sphere's shape operator is.
-fn eigen_2x2([[a, b], [c, d]]: [[f64; 2]; 2]) -> [(f64, [f64; 2]); 2] {
-    let trace = a + d;
-    let determinant = a * d - b * c;
-    let root = (trace * trace / 4.0 - determinant).max(0.0).sqrt();
-    let largest = trace / 2.0 + root;
+/// Jacobi rotations: each pass zeroes the largest off-diagonal entry by turning
+/// the matrix in its plane, and the turning is accumulated into the identity to
+/// leave the eigenvectors as its columns. `LinearAlgebra.symmetric_eigen/1` is
+/// this loop, and the sweep order — the pairs, the rounds, the tolerance of
+/// `1e-14` times the matrix's largest entry — is its own.
+fn symmetric_eigen(matrix: &[Vec<f64>]) -> Vec<(f64, Vec<f64>)> {
+    let count = matrix.len();
+    let mut values: Vec<Vec<f64>> = matrix.to_vec();
+    let mut vectors: Vec<Vec<f64>> = (0..count)
+        .map(|row| {
+            (0..count)
+                .map(|column| if row == column { 1.0 } else { 0.0 })
+                .collect()
+        })
+        .collect();
 
-    if root <= 1.0e-12 * largest.abs().max(1.0) {
-        return [(largest, [1.0, 0.0]), (largest, [0.0, 1.0])];
+    let tolerance = eigen_tolerance(matrix);
+    let mut round = 0;
+
+    while round < MAX_SWEEPS && largest_off_diagonal(&values, count) > tolerance {
+        for first in 0..count {
+            for second in (first + 1)..count {
+                rotate(&mut values, &mut vectors, first, second, count);
+            }
+        }
+
+        round += 1;
     }
 
-    let smaller = trace / 2.0 - root;
+    let mut eigenpairs: Vec<(f64, Vec<f64>)> = (0..count)
+        .map(|index| {
+            (
+                values[index][index] * 1.0,
+                (0..count).map(|row| vectors[row][index]).collect(),
+            )
+        })
+        .collect();
 
-    let with_vectors = |value: f64| {
-        let null = null_vector([[a - value, b], [c, d - value]]);
+    // A stable sort by value, as `Enum.sort_by(&elem(&1, 0))` is.
+    eigenpairs.sort_by(|left, right| {
+        left.0
+            .partial_cmp(&right.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
 
-        (value, null)
-    };
+    eigenpairs
+}
 
-    let first = with_vectors(largest);
-    let second = with_vectors(smaller);
+/// How small an off-diagonal entry counts as zero, relative to the matrix's own
+/// size.
+fn eigen_tolerance(matrix: &[Vec<f64>]) -> f64 {
+    let largest = matrix
+        .iter()
+        .flat_map(|row| row.iter())
+        .fold(0.0_f64, |largest, value| largest.max(value.abs()));
 
-    // `Enum.sort_by(&elem(&1, 0), :desc)`, whose sort is stable — the larger
-    // root is first, and two roots that compare equal keep their order.
-    if second.0 > first.0 {
-        [second, first]
-    } else {
-        [first, second]
+    1.0e-14 * largest
+}
+
+const MAX_SWEEPS: usize = 64;
+
+fn largest_off_diagonal(matrix: &[Vec<f64>], count: usize) -> f64 {
+    (0..count).fold(0.0_f64, |largest, row| {
+        ((row + 1)..count).fold(largest, |largest, column| {
+            largest.max(matrix[row][column].abs())
+        })
+    })
+}
+
+/// One Jacobi rotation in the plane of `first` and `second`.
+fn rotate(
+    matrix: &mut [Vec<f64>],
+    vectors: &mut [Vec<f64>],
+    first: usize,
+    second: usize,
+    count: usize,
+) {
+    let off_diagonal = matrix[first][second];
+
+    if off_diagonal == 0.0 {
+        return;
+    }
+
+    let diagonal_first = matrix[first][first];
+    let diagonal_second = matrix[second][second];
+    let (sine, cosine) = rotation(off_diagonal, diagonal_first, diagonal_second);
+
+    for index in 0..count {
+        if index != first && index != second {
+            let to_first = matrix[index][first];
+            let to_second = matrix[index][second];
+            let turned_first = cosine * to_first - sine * to_second;
+            let turned_second = sine * to_first + cosine * to_second;
+
+            matrix[index][first] = turned_first;
+            matrix[first][index] = turned_first;
+            matrix[index][second] = turned_second;
+            matrix[second][index] = turned_second;
+        }
+    }
+
+    let tangent = sine / cosine;
+
+    matrix[first][first] = diagonal_first - tangent * off_diagonal;
+    matrix[second][second] = diagonal_second + tangent * off_diagonal;
+    matrix[first][second] = 0.0;
+    matrix[second][first] = 0.0;
+
+    for index in 0..count {
+        let to_first = vectors[index][first];
+        let to_second = vectors[index][second];
+
+        vectors[index][first] = cosine * to_first - sine * to_second;
+        vectors[index][second] = sine * to_first + cosine * to_second;
     }
 }
 
-fn null_vector([[a, b], [c, d]]: [[f64; 2]; 2]) -> [f64; 2] {
-    // `Enum.max_by` over the two rows, by their absolute sum: the row that says
-    // the most about the direction, and the first of two that say as much.
-    let first_size = a.abs() + b.abs();
-    let second_size = c.abs() + d.abs();
+/// The turn that zeroes `|off|`: `t = tan θ` is the smaller root of
+/// `t² + 2τt − 1 = 0` with `τ = (b − a) / (2·off)`, which keeps the rotation
+/// within an eighth of a turn.
+fn rotation(off_diagonal: f64, first: f64, second: f64) -> (f64, f64) {
+    let tau = (second - first) / (2.0 * off_diagonal);
 
-    let (left, right) = if second_size > first_size {
-        (c, d)
+    let tangent = if tau >= 0.0 {
+        1.0 / (tau + (1.0 + tau * tau).sqrt())
     } else {
-        (a, b)
+        -1.0 / (-tau + (1.0 + tau * tau).sqrt())
     };
 
-    if left == 0.0 && right == 0.0 {
-        return [1.0, 0.0];
-    }
+    let cosine = 1.0 / (1.0 + tangent * tangent).sqrt();
 
-    let length = (right * right + left * left).sqrt();
-
-    [right / length, -left / length]
+    (tangent * cosine, cosine)
 }
 
 /// The vector `x` that solves `matrix · x = vector`, or `None` when the matrix
@@ -1585,6 +1964,10 @@ fn cross3(left: &[f64; 3], right: &[f64; 3]) -> [f64; 3] {
         left[2] * right[0] - left[0] * right[2],
         left[0] * right[1] - left[1] * right[0],
     ]
+}
+
+fn add3(left: &[f64; 3], right: &[f64; 3]) -> [f64; 3] {
+    [left[0] + right[0], left[1] + right[1], left[2] + right[2]]
 }
 
 fn scale3(vector: &[f64; 3], factor: f64) -> [f64; 3] {
@@ -1730,7 +2113,11 @@ fn mask_value(rule: (u32, f64, bool), pixel: f64, on_object: f64) -> f64 {
         (0, _, _) => on_object,
         (1, _, _) => 0.0,
         (2, threshold, flip) => {
-            let on_surface = if flip { pixel > threshold } else { pixel < threshold };
+            let on_surface = if flip {
+                pixel > threshold
+            } else {
+                pixel < threshold
+            };
 
             if on_surface && on_object > 0.0 {
                 on_object

@@ -4,6 +4,60 @@ One number names two things: this package, and the application beside it in the
 repository, whose engine this is. Only the core is published — a version on Hex
 is this package.
 
+## 0.1.8
+
+Monty v0.64 and v0.65 are followed: a validated surface frame, a curvature fit
+that answers nothing when the patch does not determine it, and that fit in the
+native kernel again.
+
+### Added
+
+- **Monty 0.64 and 0.65, module for module.** `Goal.location_tolerance`
+  replaces `goal_tolerances`; `RecognitionResult` loses `global_time_out` and
+  `GraphLM.terminal_state` loses `pose_time_out`; `set_detected_object` names
+  `new_object{n}` whenever nothing is possible, so the evidence module concludes
+  as its parent does, and the possible-matches rule answers no object at all when
+  the best evidence is negative. `LinearAlgebra` gains the generalized symmetric
+  eigenvalue problem and a two-by-two Cholesky, and its Jacobi tolerance is
+  relative to the matrix's own size.
+- **A validated surface frame.** `SurfacePoseVectors` refuses a frame that is not
+  a proper rotation — wrong shape, rows not orthonormal within
+  `Monty.Math.default_tolerance/0`, or a left-handed frame — and every
+  construction goes through it: a decoded message, a rotated message, a rotated
+  pose, the constant 2-D frame of edge detection.
+- **`PrincipalCurvatures`**, and a fit that answers one or `nil`: the patch in
+  units of its own largest offset, a weighted quadratic fit over the six terms
+  `1, u, v, u²/2, uv, v²/2`, the first and second fundamental forms of the fitted
+  surface and the generalized eigenproblem between them. `pc2_direction` is the
+  cross product that completes the frame, so the two directions are orthonormal
+  by construction.
+
+### Changed
+
+- **The surface normal comes from the covariance** (`np.cov`, bias), and is `nil`
+  when the patch does not determine one: the middle pixel is off the object, or
+  the least-spread direction is not separated from the middle eigenvalue.
+- **The sensor's percept follows.** `ObservationProcessor` fits curvatures only
+  when it has a normal; without them a percept carries a `SurfaceNormal` and
+  `pose_fully_defined: false`, and with them that flag is the signed gap
+  `pc1_curvature - pc2_curvature >= pc1_is_pc2_threshold`.
+- **A principal direction carries scipy's sign.**
+  `LinearAlgebra.generalized_symmetric_eigen/2` takes scipy's own two-by-two
+  route (`dlaev2`, through `two_by_two/1`) instead of Cholesky-then-Jacobi, so
+  `pc1_direction` points the way Monty's does — the sign a surface policy's
+  first curvature-guided step follows. Both the kernel and the Elixir reference
+  are held to Monty's recorded answers for a set of patches by
+  `test/monty/frameworks/utils/sensor_processing_monty_fixture_test.exs`.
+- **The curvature kernel is on the 0.64 arithmetic.** `MatcherNif.principal_curvatures/5`
+  mirrors the Elixir reference operation for operation and is held to equal
+  floats by a parity test; a 64×64 patch costs the reference 3 800 µs where the
+  kernel answers in 310 µs (`scripts/probe_curvature_cost.exs`, one run, both
+  ways).
+- **An error inside a per-object evidence update reaches the caller**: the
+  round's tasks are linked to the process that asked for them, so `receive` dies
+  with the exception, or answers it as a raise when it traps exits.
+- The configs, snapshots, module map and provenance follow the pull to v0.65.0.
+
 ## 0.1.7
 
 Dependencies and toolchain only; no Monty module changed.

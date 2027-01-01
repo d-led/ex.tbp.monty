@@ -274,4 +274,6 @@ data:
     # carries `global_time_out`. `acceptance_ladder.json` is the port's own run
     # and was re-recorded when the sensor started fitting the 0.64 curvature
     # (the stand-in world's percepts go through `ObservationProcessor`).
-    hash: 03b57f181b1cd9359f8a9791f8c572b45ac2c40cfc663c9097ae6a07989fdd09
+    # `monty_sensor_processing.json` is the 0.64 curvature and normal fit's own
+    # answers, which the port's kernel and its Elixir reference are held to.
+    hash: c3191da354d071b780e15568faedd938727ab78a50bbfb31a6d266b59cb24b37

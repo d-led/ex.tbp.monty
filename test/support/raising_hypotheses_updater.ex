@@ -30,7 +30,11 @@ defmodule Monty.Test.RaisingHypothesesUpdater do
   def displace_hypotheses({module, state}, hypotheses, displacement),
     do: module.displace_hypotheses(state, hypotheses, displacement)
 
+  # It never answers: the failure is the answer, which is what the round it
+  # runs in reports. The spec says so, so the types job reads the raise as the
+  # double's contract rather than a function that forgot to return.
   @impl true
+  @spec update_evidence(term(), term(), term(), term(), term()) :: no_return()
   def update_evidence(_updater, _hypotheses, _features, _graph_id, _threshold),
     do: raise(RuntimeError, "thread error")
 

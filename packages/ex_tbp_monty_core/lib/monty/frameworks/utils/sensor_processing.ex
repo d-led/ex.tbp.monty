@@ -58,6 +58,7 @@ defmodule Monty.Frameworks.Utils.SensorProcessing do
       iex> Monty.Frameworks.Utils.SensorProcessing.log_sign(-1.0)
       -0.6931471805599453
   """
+  alias ExTbpMonty.Core.MatcherNif
   alias Monty.Frameworks.Utils.SensorProcessing.PrincipalCurvatures
   alias Monty.Frameworks.Utils.SpatialArithmetics
   alias Monty.Frameworks.Utils.SpatialArithmetics.TangentFrame
@@ -443,8 +444,96 @@ defmodule Monty.Frameworks.Utils.SensorProcessing do
   @spec principal_curvatures([[float()]], non_neg_integer(), [float()], keyword()) ::
           PrincipalCurvatures.t() | nil
   def principal_curvatures(point_cloud, center_id, surface_normal, options \\ []) do
+    case native_curvatures(point_cloud, center_id, surface_normal, options) do
+      {:ok, curvatures} -> curvatures
+      :read_the_reference -> reference_curvatures(point_cloud, center_id, surface_normal, options)
+    end
+  end
+
+  defp reference_curvatures(point_cloud, center_id, surface_normal, options) do
     if on_object?(point_cloud, center_id) do
       fit_curvatures(point_cloud, center_id, surface_normal, options)
+    end
+  end
+
+  # The same fit, one native call for the whole patch.
+  #
+  # The patch is four numbers a pixel — where it is and whether it is on the
+  # object — and the answer is the two curvatures and their directions. What the
+  # reference pays for a 64×64 patch is a list per pixel and a Jacobi sweep:
+  # 3 800 µs and 465 000 reductions against the kernel's 310 µs and 28 000
+  # (`scripts/probe_curvature_cost.exs`, both ways in one run).
+  defp native_curvatures(point_cloud, center_id, surface_normal, options) do
+    with true <- MatcherNif.loaded?(),
+         {points, stride} when is_binary(points) <- cloud_bytes(point_cloud) do
+      answer =
+        MatcherNif.principal_curvatures(
+          points,
+          stride,
+          center_id,
+          params_bytes(surface_normal),
+          params_bytes([
+            Keyword.get(options, :neighbor_patch_frac, @curvature_patch_frac),
+            if(Keyword.get(options, :weighted, true), do: 1.0, else: 0.0)
+          ])
+        )
+
+      {:ok, read_curvatures(answer)}
+    else
+      _read_the_reference -> :read_the_reference
+    end
+  end
+
+  # The patch as the bytes a kernel reads, or `nil` when its rows are not all the
+  # same length — a kernel reads one row after another, and rows of different
+  # widths would have it read one pixel's numbers as another's.
+  defp cloud_bytes([]), do: nil
+
+  defp cloud_bytes([first | _rest] = point_cloud) do
+    stride = length(first)
+
+    if Enum.all?(point_cloud, &(length(&1) == stride)) do
+      {encode_cloud(point_cloud, stride), stride}
+    else
+      nil
+    end
+  end
+
+  # A pixel row is four numbers, and matching them in the row keeps one binary
+  # per row: the nested comprehension this replaces built a binary a value at a
+  # time and measured five times the reductions and twice the wall time of one
+  # 64×64 patch. A row of another width still takes the general encoder.
+  defp encode_cloud(point_cloud, 4) do
+    for [x, y, z, mask] <- point_cloud, into: <<>> do
+      <<x * 1.0::float-64-little, y * 1.0::float-64-little, z * 1.0::float-64-little,
+        mask * 1.0::float-64-little>>
+    end
+  end
+
+  defp encode_cloud(point_cloud, _stride) do
+    for row <- point_cloud, value <- row, into: <<>>, do: <<value * 1.0::float-64-little>>
+  end
+
+  defp params_bytes(values) do
+    for value <- values, into: <<>>, do: <<value * 1.0::float-64-little>>
+  end
+
+  # The kernel answers nine f64, the last saying whether the fit is defined at
+  # all — zeros and a zero where the reference answers `nil`.
+  defp read_curvatures(
+         <<pc1::float-64-little, pc2::float-64-little, d1x::float-64-little, d1y::float-64-little,
+           d1z::float-64-little, d2x::float-64-little, d2y::float-64-little, d2z::float-64-little,
+           valid::float-64-little>>
+       ) do
+    if valid == 0.0 do
+      nil
+    else
+      %PrincipalCurvatures{
+        pc1_curvature: pc1,
+        pc2_curvature: pc2,
+        pc1_direction: [d1x, d1y, d1z],
+        pc2_direction: [d2x, d2y, d2z]
+      }
     end
   end
 

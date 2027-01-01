@@ -11,7 +11,9 @@ defmodule Monty.Geometry.LinearAlgebra do
     * `solve/2` — Gaussian elimination with partial pivoting;
     * `symmetric_eigen/1` — Jacobi rotations, for a real symmetric matrix;
     * `eigen_2x2/1` — the closed form for a two-by-two matrix, which is what a
-      shape operator is.
+      shape operator is;
+    * `generalized_symmetric_eigen/2` — `second · x = λ · first · x`, the two
+      fundamental forms of a fitted surface.
 
   Nothing here is ported from Monty: Monty calls numpy, and this is the part of
   numpy it calls. Matrices are row-major lists, the same shape the rest of this
@@ -26,6 +28,11 @@ defmodule Monty.Geometry.LinearAlgebra do
   @pivot_tolerance 1.0e-12
   @eigen_tolerance 1.0e-14
   @max_sweeps 64
+
+  # LAPACK's `DLAMCH('E')` and `DLAMCH('S')`: the unit roundoff and the smallest
+  # positive normal number. `dsteqr`'s two-by-two case compares against both.
+  @machine_epsilon 1.1102230246251565e-16
+  @safe_minimum 2.2250738585072014e-308
 
   @doc """
   The vector `x` that solves `matrix · x = vector`, or `:singular`.
@@ -102,13 +109,25 @@ defmodule Monty.Geometry.LinearAlgebra do
   symmetric, so the problem has real eigenvalues and a basis of real
   eigenvectors. Its Cholesky factor `first = L·Lᵀ` reduces the problem to the
   symmetric `L⁻¹ second L⁻ᵀ y = λ y`, with `x = L⁻ᵀ y` the eigenvector that
-  goes with it.
+  goes with it — the two-by-two case of LAPACK's `dsygvd`, which is what scipy
+  runs.
 
   `:singular` when `first` is not positive definite — a fitted surface whose
   first form has collapsed is not a surface.
 
   The eigenvector is a direction, not a length: it is scaled as the reduction
   leaves it, not to `first`-unit length as scipy normalises it.
+
+  ## The sign
+
+  A direction and its negation are the same axis, and which one comes out is the
+  eigendecomposition's choice — but not a free one: `pc1_direction` steers a
+  surface policy's first curvature-guided step, so the port follows scipy's
+  (`two_by_two/1`, below, which is `dsteqr`'s two-by-two branch). Where a patch
+  leaves the sign to the arithmetic the port agrees with scipy's; on a quadric
+  aligned with the tangent frame the cross term is rounding noise, so the two
+  land on either end of the same axis
+  (`test/monty/frameworks/utils/sensor_processing_monty_fixture_test.exs`).
   """
   @spec generalized_symmetric_eigen(matrix(), matrix()) :: {:ok, [{float(), [float()]}]} | :singular
   def generalized_symmetric_eigen(second, first) do
@@ -118,7 +137,7 @@ defmodule Monty.Geometry.LinearAlgebra do
       reduced = multiply(inverse, multiply(second, inverse_transposed))
 
       {:ok,
-       Enum.map(symmetric_eigen(reduced), fn {value, vector} ->
+       Enum.map(two_by_two(reduced), fn {value, vector} ->
          {value, multiply_vector(inverse_transposed, vector)}
        end)}
     end
@@ -136,15 +155,100 @@ defmodule Monty.Geometry.LinearAlgebra do
 
   # The lower triangular `lower` with `lower · lowerᵀ = matrix`, for a
   # two-by-two symmetric matrix. `:singular` when the matrix is not positive
-  # definite, which is what scipy raises on.
+  # definite, which is what scipy raises on. The arithmetic is LAPACK's own —
+  # `l11` first, then `l21 = a21 / l11`, then what is left of `a22` — because
+  # the sign of a direction the two-by-two problem answers turns on the last
+  # bit of the reduction.
   defp cholesky([[a11, _], [a21, a22]]) do
-    rest = a22 - a21 * a21 / a11
+    if a11 <= 0.0 do
+      :singular
+    else
+      l11 = :math.sqrt(a11)
+      l21 = a21 / l11
+      rest = a22 - l21 * l21
 
-    cond do
-      a11 <= 0.0 -> :singular
-      rest <= 0.0 -> :singular
-      true -> {:ok, [[:math.sqrt(a11), 0.0], [a21 / :math.sqrt(a11), :math.sqrt(rest)]]}
+      if rest <= 0.0,
+        do: :singular,
+        else: {:ok, [[l11, 0.0], [l21, :math.sqrt(rest)]]}
     end
+  end
+
+  # A two-by-two symmetric eigenproblem the way LAPACK's `dsteqr` solves it,
+  # which is what scipy's `eigh` ends in for a fitted surface's two fundamental
+  # forms.
+  #
+  # An off-diagonal at rounding level is no off-diagonal at all: the matrix is
+  # the two axes, in that order, and nothing turns. Otherwise `dlaev2/3` answers
+  # the rotation, whose columns are its two eigenvectors — and the eigenvalues
+  # are ordered ascending with their columns, as `dsteqr` orders them at the end.
+  #
+  # This is where the sign of the direction comes from: LAPACK's `dsteqr`
+  # chooses it, and a port that wants the direction Monty's runs take has to
+  # choose it the same way.
+  defp two_by_two([[d1, _], [e, d2]]) do
+    pairs =
+      if e * e <= @machine_epsilon * @machine_epsilon * abs(d1) * abs(d2) + @safe_minimum do
+        [{d1, [1.0, 0.0]}, {d2, [0.0, 1.0]}]
+      else
+        {rt1, rt2, cosine, sine} = dlaev2(d1, e, d2)
+        [{rt1, [cosine, sine]}, {rt2, [-sine, cosine]}]
+      end
+
+    Enum.sort_by(pairs, &elem(&1, 0))
+  end
+
+  # LAPACK's `dlaev2`: the eigendecomposition of `[[a, b], [b, c]]`, answering
+  # the eigenvalue of larger magnitude with its eigenvector and the other one.
+  # Written out operation for operation: the vector is the one a run steers by,
+  # and its sign is this routine's.
+  defp dlaev2(a, b, c) do
+    sm = a + c
+    df = a - c
+    adf = abs(df)
+    tb = b + b
+    ab = abs(tb)
+    {acmx, acmn} = if abs(a) > abs(c), do: {a, c}, else: {c, a}
+
+    rt =
+      cond do
+        adf > ab -> adf * :math.sqrt(1.0 + (ab / adf) ** 2)
+        adf < ab -> ab * :math.sqrt(1.0 + (adf / ab) ** 2)
+        true -> ab * :math.sqrt(2.0)
+      end
+
+    {rt1, rt2, sgn1} =
+      cond do
+        sm < 0.0 ->
+          rt1 = 0.5 * (sm - rt)
+          {rt1, acmx / rt1 * acmn - b / rt1 * b, -1}
+
+        sm > 0.0 ->
+          rt1 = 0.5 * (sm + rt)
+          {rt1, acmx / rt1 * acmn - b / rt1 * b, 1}
+
+        true ->
+          {0.5 * rt, -0.5 * rt, 1}
+      end
+
+    {cs, sgn2} = if df >= 0.0, do: {df + rt, 1}, else: {df - rt, -1}
+
+    {cs1, sn1} =
+      cond do
+        abs(cs) > ab ->
+          ct = -tb / cs
+          sn1 = 1.0 / :math.sqrt(1.0 + ct * ct)
+          {ct * sn1, sn1}
+
+        ab == 0.0 ->
+          {1.0, 0.0}
+
+        true ->
+          tn = -cs / tb
+          cs1 = 1.0 / :math.sqrt(1.0 + tn * tn)
+          {cs1, tn * cs1}
+      end
+
+    if sgn1 == sgn2, do: {rt1, rt2, -sn1, cs1}, else: {rt1, rt2, cs1, sn1}
   end
 
   defp inverse_of_lower([[l11, _zero], [l21, l22]]) do

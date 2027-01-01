@@ -309,9 +309,33 @@ rowvar=False, bias=True)` replaces the scatter matrix that divided the mean by
   that completes the frame, so the frame is orthonormal by construction — where
   before the two directions were fitted independently and need not have been
   square to each other. `PrincipalCurvatures` is ported as a struct, and the
-  function answers it or `nil`. The fit runs in Elixir: the native kernel
-  `MatcherNif.principal_curvatures/6` still computes the pre-0.64 quadric and is
-  not called — it is left in place until it is rewritten or removed.
+  function answers it or `nil`. The fit is a native kernel too:
+  `MatcherNif.principal_curvatures/5` was rewritten to the 0.64 arithmetic —
+  operation for operation, the reference's own order — and
+  `test/monty/frameworks/utils/sensor_processing_native_parity_test.exs` holds
+  the two to equal floats on a curved patch, one hanging off the object, an
+  unweighted fit, an umbilical one, noisy surfaces, and the two patches that
+  answer `nil`. The Elixir path is the reference a machine without the kernels
+  runs; a 64×64 patch costs it 3 800 µs and 465 000 reductions where the kernel
+  answers in 310 µs and 28 000 (`scripts/probe_curvature_cost.exs`, one run,
+  both ways).
+- **A principal direction carries scipy's sign.** A direction and its negation
+  describe the same surface; which one comes out is the eigen-routine's
+  arithmetic, and it is not invisible — `pc1_direction` steers a surface
+  policy's first curvature-guided step. For the 2×2 pair of fundamental forms
+  `scipy.linalg.eigh(second, first)` walks `dsygvd` → `dsteqr`, whose two-by-two
+  branch is `dlaev2`; `LinearAlgebra.generalized_symmetric_eigen/2` and the
+  kernel now take the same route (`two_by_two/1`), so the sign is scipy's rather
+  than the port's own. `scripts/record_monty_sensor_processing.py` records what
+  Monty answers for a set of patches — `principal_curvatures` and
+  `surface_normal_total_least_squares`, on bowls, a saddle, a flat one, a tilted
+  one, a noisy one with holes, random ones and two that have no fit — and
+  `test/monty/frameworks/utils/sensor_processing_monty_fixture_test.exs` holds
+  both port paths to it: the curvatures, the directions' axes and their sign
+  wherever the patch decides it, the normals, and `nil` where Monty has no fit.
+  On a quadric aligned with the tangent frame the cross term is rounding noise
+  and the two land on either end of the same axis — that is the one place the
+  recording cannot ask the question.
 - **The sensor's percept follows.** `ObservationProcessor` fits curvatures only
   when it has a normal; without curvatures the percept carries a `SurfaceNormal`
   and `pose_fully_defined: false` rather than a degenerate frame, and with them

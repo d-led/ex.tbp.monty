@@ -1567,11 +1567,19 @@ remaining one. A surface policy steers by `dir1`, so the port that has numpy's
 by `test/monty/frameworks/utils/sensor_processing_test.exs`, which holds it to the
 numbers Monty's own interpreter gives for a bowl. Since Monty 0.64 the fit is a
 generalized eigenvalue problem solved by `scipy.linalg.eigh`, so the sign that
-comes out is that routine's; the port reduces the problem by Cholesky and answers
-the same directions, sign included, on the patches compared here (a sphere, a
-saddle, a flat patch, a tilted paraboloid and the bowl, see the section after
-0.64 in [`docs/catch-up.md`](catch-up.md)). Monty's own policy checks for a
-flipped direction, so the sign is not behaviour — agreeing with scipy is.
+comes out is that routine's — for a 2×2 pair it is `dsteqr`'s two-by-two branch,
+`dlaev2`. `LinearAlgebra.generalized_symmetric_eigen/2` and the native kernel
+take the same route, so the sign is scipy's and not the port's own. What that is
+worth is measurable: `scripts/record_monty_sensor_processing.py` asks Monty's
+`principal_curvatures` about a set of patches and
+`test/monty/frameworks/utils/sensor_processing_monty_fixture_test.exs` holds both
+port paths to the answers — the curvatures, the directions' axes and their sign,
+the normals, and the patches where Monty has no fit at all. The one place the
+question cannot be asked is a quadric aligned with the tangent frame: its cross
+term is zero in the arithmetic of the surface, so whichever sign comes out is
+rounding noise, and the two land on either end of the same axis. Monty's own
+policy checks for a flipped direction, so the sign is not behaviour — agreeing
+with scipy is.
 
 What is left was the heading _after_ a curvature-guided step: the momentum blend
 that mixes a fresh curvature direction with the one last taken. Two things were

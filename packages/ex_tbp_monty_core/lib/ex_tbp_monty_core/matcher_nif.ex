@@ -163,19 +163,19 @@ defmodule ExTbpMonty.Core.MatcherNif do
   A patch's principal curvatures at its middle pixel, computed natively.
 
   `points` is the patch as one flat binary of ``count * stride`` f64 — three
-  coordinates and, last of all, the on-surface mask — and `params` is the width of
-  the Gaussian that weights the fit, whether to weight it, and whether to fit an
-  intercept. The answer is nine f64: the two curvatures, their directions (three
-  values each) and whether they were defined.
+  coordinates and, last of all, the on-surface mask — `center_id` the row the
+  sensor is looking at, `normal` the surface normal there, and `params` two f64:
+  the width of the Gaussian that weights the fit as a fraction of the patch, and
+  whether to weight it (`0.0` is not). The answer is nine f64: `pc1`, `pc2`,
+  their directions (three values each) and whether they were defined.
 
-  This kernel fits Monty's *pre-0.64* quadric — the design matrix of five or six
-  terms and the shape operator `guv⁻¹·buv` — and is no longer called:
-  `Monty.Frameworks.Utils.SensorProcessing.principal_curvatures/4` is the 0.64
-  fit (weighted moments, the first and second fundamental forms, a generalized
-  eigenvalue problem), which answers a `PrincipalCurvatures` or `nil`. The kernel
-  is here until it is rewritten to match or removed.
+  It is Monty 0.64's fit — the patch in units of its own largest offset, the
+  weighted moments of the quadric, the first and second fundamental forms and the
+  Cholesky-reduced generalized problem between them — mirrored operation for
+  operation from `Monty.Frameworks.Utils.SensorProcessing.principal_curvatures/4`,
+  which is the reference the parity test holds it to.
   """
-  def principal_curvatures(_points, _stride, _width, _center_id, _normal, _params),
+  def principal_curvatures(_points, _stride, _center_id, _normal, _params),
     do: :erlang.nif_error(:nif_not_loaded)
 
   @doc """
