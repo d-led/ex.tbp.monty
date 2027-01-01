@@ -78,7 +78,7 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
 
   @typedoc """
   The most likely hypothesis of an object, or of everything: what
-  `EvidenceGraphLM.get_mlh_for_object/2` answers.
+  `EvidenceGraphLM.mlh_for_object/2` answers.
   """
   @type mlh :: EvidenceGraphLM.mlh()
 
@@ -430,8 +430,13 @@ defmodule Monty.Frameworks.Models.GoalGeneration.EvidenceGoalGenerator do
     with {:ok, channel} <-
            FeatureAtLocationBuffer.get_first_sensory_input_channel(buffer(generator)) do
       {top_id, second_id} = EvidenceGraphLM.get_top_two_mlh_ids(lm)
-      top_mlh = EvidenceGraphLM.get_mlh_for_object(lm, top_id)
-      second_mlh_object = EvidenceGraphLM.get_mlh_for_object(lm, second_id)
+      top_mlh = EvidenceGraphLM.mlh_for_object(lm, top_id)
+
+      # The second most likely object, for saving to history even when the focus
+      # is on pose mismatch. There is no second object when only one has
+      # hypotheses, so the top one is saved twice.
+      second_mlh_object =
+        if second_id == nil, do: top_mlh, else: EvidenceGraphLM.mlh_for_object(lm, second_id)
 
       # Comparing poses of one object means comparing its graph with itself: the
       # second candidate is then the second most likely pose, not an object.

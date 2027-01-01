@@ -5,7 +5,7 @@ defmodule Monty.Attention.AttentionParityTest do
   `scripts/record_monty_attention.py` records Monty's own attention answers for
   fixed grids, points, decay rates, merges, goals and weight lists — voxelizing,
   binning points, looking up missing weights, encoding a grid, both decays,
-  `Union` merging, both goal filters and `negative_priority_max_pool`.
+  `Union` merging, both filters and `negative_priority_max_pool`.
 
   A recorded grid is written in the port's stable order: voxels sorted, weights
   aligned. Missing weights are Monty's NaN, spelled `null`, which is the port's
@@ -18,7 +18,7 @@ defmodule Monty.Attention.AttentionParityTest do
   use ExUnit.Case, async: true
 
   alias Monty.Attention.Decay.{LinearWeightDecay, NoopDecay}
-  alias Monty.Attention.GoalFilter.{HardGoalFilter, NoopGoalFilter}
+  alias Monty.Attention.Filter.{HardFilter, NoopFilter}
   alias Monty.Attention.Merge.Union
   alias Monty.Attention.{VoxelGrid, WeightPooler}
   alias Monty.Cmp.Goal
@@ -75,13 +75,13 @@ defmodule Monty.Attention.AttentionParityTest do
     Union.merge(grid(spec_a), grid(spec_b)) |> VoxelGrid.encode()
   end
 
-  defp call("hard_goal_filter", [spec, goal_specs]) do
-    HardGoalFilter.filter(grid(spec), goals(goal_specs))
+  defp call("hard_filter", [spec, goal_specs]) do
+    HardFilter.filter(grid(spec), goals(goal_specs))
     |> Enum.map(& &1.sender_id)
   end
 
-  defp call("noop_goal_filter", [spec, goal_specs]) do
-    NoopGoalFilter.filter(grid(spec), goals(goal_specs))
+  defp call("noop_filter", [spec, goal_specs]) do
+    NoopFilter.filter(grid(spec), goals(goal_specs))
     |> Enum.map(& &1.sender_id)
   end
 

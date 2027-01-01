@@ -1,20 +1,21 @@
 defmodule Monty.Attention.AttentionSystemTest do
   @moduledoc """
-  Translations of `tests/unit/attention/attention_system_test.py` (four cases
-  for `NoopAttentionSystem`, nineteen for `DefaultAttentionSystem`).
+  Translations of `tests/unit/attention/attention_system_test.py`: every
+  `NoopAttentionSystem` case and every `DefaultAttentionSystem` case.
 
   Most of Monty's `DefaultAttentionSystem` cases replace one collaborator with
   a `MagicMock` and assert *that it was called*, with what. Nothing here is
-  called behind the caller's back — `filter_goals/4` is written out as a
-  pipeline — so those cases translate into what the call was protecting: the
-  grid a step produces, and what the telemetry recorded.
+  called behind the caller's back — `step/1`, `filter_sm_percepts/3` and
+  `filter_goals/4` are each written out as a pipeline — so those cases
+  translate into what the call was protecting: the grid a step produces, and
+  what the telemetry recorded.
   `Monty.Attention.Telemetry.DefaultAttentionSystemTelemetry` is the recording
   double in their place.
 
-  Where Monty's case drives a private method, the case here drives
-  `filter_goals/4`, the nearest public entry point: `_voxelize_attention_regions`
-  is `attention_grid/2` here, private, and its four cases are read off the
-  proposed grid that `filter_goals/4` hands to the telemetry.
+  Where Monty's case drives a private method, the case here drives the nearest
+  public entry point: `_voxelize_attention_regions` is `attention_grid/2` here,
+  private, and its cases are read off the proposed grid that
+  `filter_sm_percepts/3` and `filter_goals/4` hand to the telemetry.
   """
 
   use ExUnit.Case, async: true
@@ -27,7 +28,7 @@ defmodule Monty.Attention.AttentionSystemTest do
   }
 
   alias Monty.Attention.Decay.LinearWeightDecay
-  alias Monty.Attention.GoalFilter.NoopGoalFilter
+  alias Monty.Attention.Filter.NoopFilter
   alias Monty.Attention.Telemetry
   alias Monty.Attention.VoxelGrid
   alias Monty.Cmp.{AttentionRegion, Goal, Message}
@@ -293,6 +294,113 @@ defmodule Monty.Attention.AttentionSystemTest do
     end
   end
 
+  describe "DefaultAttentionSystem.step/1 (DefaultAttentionSystemTest)" do
+    # test_step_decays_current_grid
+    test "a step decays the grid it holds" do
+      system =
+        recording_system(VoxelGrid.new(1.0, [{0, 0, 0}], [0.5]),
+          decay: LinearWeightDecay.new(0.1)
+        )
+
+      stepped = DefaultAttentionSystem.step(system)
+
+      assert_in_delta hd(VoxelGrid.weights(stepped.grid)), 0.4, 1.0e-12
+    end
+
+    # test_step_expires_current_grid
+    test "a step drops the voxels whose weight has faded to nothing" do
+      system =
+        recording_system(VoxelGrid.new(1.0, [{0, 0, 0}], [0.05]),
+          decay: LinearWeightDecay.new(0.1)
+        )
+
+      stepped = DefaultAttentionSystem.step(system)
+
+      assert VoxelGrid.size(stepped.grid) == 0
+    end
+  end
+
+  describe "DefaultAttentionSystem.filter_sm_percepts/3 (DefaultAttentionSystemTest)" do
+    # test_filter_sm_percepts_voxelizes_attention_regions
+    property "takes the voxels of every region in the step" do
+      check all(voxels <- uniq_list_of(integer(0..50), min_length: 1, max_length: 3)) do
+        system = recording_system(VoxelGrid.empty(1.0))
+        regions = [region(Enum.map(voxels, &{{&1, 0, 0}, 0.5}))]
+
+        {system, _filtered} = DefaultAttentionSystem.filter_sm_percepts(system, %{}, regions)
+
+        assert [proposed] = telemetry_of(system).proposed_grids
+        assert VoxelGrid.voxels(proposed) == Enum.sort(Enum.map(voxels, &{&1, 0, 0}))
+      end
+    end
+
+    # test_filter_sm_percepts_updates_telemetry_with_proposed_grid
+    test "records the proposed grid apart from the merged one" do
+      system = recording_system(VoxelGrid.new(1.0, [{0, 0, 0}], [0.5]))
+
+      {system, _filtered} =
+        DefaultAttentionSystem.filter_sm_percepts(system, %{}, [region([{{5, 0, 0}, 0.5}])])
+
+      telemetry = telemetry_of(system)
+      assert [proposed] = telemetry.proposed_grids
+      assert [kept] = telemetry.grids
+      assert VoxelGrid.voxels(proposed) == [{5, 0, 0}]
+      assert VoxelGrid.voxels(kept) == [{0, 0, 0}, {5, 0, 0}]
+    end
+
+    # test_filter_sm_percepts_merges_current_grid_with_proposed_grid
+    test "merges the proposal into what it knew, the proposal winning where they meet" do
+      system = recording_system(VoxelGrid.new(1.0, [{0, 0, 0}], [0.5]))
+
+      {system, _filtered} =
+        DefaultAttentionSystem.filter_sm_percepts(system, %{}, [
+          region([{{0, 0, 0}, 1.0}, {{1, 0, 0}, 0.25}])
+        ])
+
+      assert VoxelGrid.weights_at_points(system.grid, [[0.5, 0.5, 0.5], [1.5, 0.5, 0.5]]) == [
+               1.0,
+               0.25
+             ]
+    end
+
+    # test_filter_sm_percepts_updates_telemetry_with_merged_grid
+    test "records the merged grid, which is the one it keeps" do
+      system = recording_system(VoxelGrid.empty(1.0))
+
+      {system, _filtered} =
+        DefaultAttentionSystem.filter_sm_percepts(system, %{}, [region([{{0, 0, 0}, 0.5}])])
+
+      assert telemetry_of(system).grids == [system.grid]
+    end
+
+    # test_filter_sm_percepts_returns_percepts_passed_through_the_percept_filter
+    property "answers the percepts the percept filter passed, grouped by sender" do
+      check all(sender_ids <- list_of(member_of(["sm_0", "sm_1"]), min_length: 1, max_length: 2)) do
+        percepts = Map.new(sender_ids, fn id -> {id, message(id)} end)
+        mark_them = fn _grid, [percept] -> [%{percept | confidence: 0.25}] end
+        system = DefaultAttentionSystem.new(percept_filter: mark_them)
+
+        {_system, filtered} = DefaultAttentionSystem.filter_sm_percepts(system, percepts, [])
+
+        assert filtered ==
+                 Map.new(percepts, fn {id, percept} -> {id, %{percept | confidence: 0.25}} end)
+      end
+    end
+
+    # test_filter_sm_percepts_deletes_percepts_filtered_through_the_percept_filter
+    property "a sender whose percept the percept filter dropped disappears from the answer" do
+      check all(sender_ids <- list_of(member_of(["sm_0", "sm_1"]), min_length: 1, max_length: 2)) do
+        percepts = Map.new(sender_ids, fn id -> {id, message(id)} end)
+        keep_nothing = fn _grid, _percepts -> [] end
+        system = DefaultAttentionSystem.new(percept_filter: keep_nothing)
+
+        {_system, filtered} = DefaultAttentionSystem.filter_sm_percepts(system, percepts, [])
+
+        assert filtered == %{}
+      end
+    end
+  end
+
   describe "DefaultAttentionSystem.filter_goals/4 ordering" do
     # test_filter_goals_updates_telemetry_with_proposed_grid
     test "records the proposed grid apart from the merged one" do
@@ -309,8 +417,8 @@ defmodule Monty.Attention.AttentionSystemTest do
       assert VoxelGrid.voxels(kept) == [{0, 0, 0}, {5, 0, 0}]
     end
 
-    # test_filter_goals_decays_current_grid
-    test "decays what it already knew before looking" do
+    # test_filter_goals_does_not_decay_grid
+    test "deciding which goals to pursue does not decay what it already knew" do
       system =
         recording_system(VoxelGrid.new(1.0, [{0, 0, 0}], [0.5]),
           decay: LinearWeightDecay.new(0.1)
@@ -318,19 +426,16 @@ defmodule Monty.Attention.AttentionSystemTest do
 
       {system, _filtered} = DefaultAttentionSystem.filter_goals(system, %{}, %{}, [])
 
-      assert_in_delta hd(VoxelGrid.weights(system.grid)), 0.4, 1.0e-12
+      assert hd(VoxelGrid.weights(system.grid)) == 0.5
     end
 
-    # test_filter_goals_expires_current_grid
-    test "a weight that decays to zero is dropped rather than kept at nothing" do
-      system =
-        recording_system(VoxelGrid.new(1.0, [{0, 0, 0}], [0.05]),
-          decay: LinearWeightDecay.new(0.1)
-        )
+    # test_filter_goals_does_not_expire_grid
+    test "a weight already below the tolerance survives a goal filter step" do
+      system = recording_system(VoxelGrid.new(1.0, [{0, 0, 0}], [0.05]))
 
       {system, _filtered} = DefaultAttentionSystem.filter_goals(system, %{}, %{}, [])
 
-      assert VoxelGrid.size(system.grid) == 0
+      assert hd(VoxelGrid.weights(system.grid)) == 0.05
     end
 
     # test_filter_goals_merges_current_grid_with_proposed_grid
@@ -358,7 +463,7 @@ defmodule Monty.Attention.AttentionSystemTest do
       assert telemetry_of(system).grids == [system.grid]
     end
 
-    # test_filter_goals_returns_goals_filtered_through_the_goal_filter
+    # test_filter_goals_returns_goals_passed_through_the_goal_filter
     test "answers the goals the goal filter kept, grouped by sender" do
       # Voxel {0,0,0} is inhibited, {1,0,0} is not: the goal in {0,0,0} is dropped.
       system = recording_system(VoxelGrid.new(1.0, [{0, 0, 0}, {1, 0, 0}], [-1.0, 1.0]))
@@ -376,6 +481,24 @@ defmodule Monty.Attention.AttentionSystemTest do
 
       assert filtered.lm_goals == %{"lm_0" => [kept]}
       assert filtered.sm_goals == %{"sm_0" => [sm_kept]}
+    end
+
+    # test_filter_goals_deletes_goals_filtered_through_the_goal_filter
+    test "a sender whose goals the goal filter dropped disappears from the answer" do
+      drop_everything = fn _grid, _goals -> [] end
+      system = recording_system(VoxelGrid.empty(1.0), goal_filter: drop_everything)
+      goal = goal_at([0.5, 0.5, 0.5])
+
+      {_system, filtered} =
+        DefaultAttentionSystem.filter_goals(
+          system,
+          %{"sm_0" => [goal]},
+          %{"lm_0" => [goal]},
+          []
+        )
+
+      assert filtered.sm_goals == %{}
+      assert filtered.lm_goals == %{}
     end
   end
 
@@ -425,10 +548,10 @@ defmodule Monty.Attention.AttentionSystemTest do
   end
 
   describe "DefaultAttentionSystem collaborators" do
-    test "a goal filter that keeps everything is what NoopGoalFilter is for" do
+    test "a goal filter that keeps everything is what NoopFilter is for" do
       system =
         recording_system(VoxelGrid.new(1.0, [{0, 0, 0}], [-1.0]),
-          goal_filter: &NoopGoalFilter.filter/2
+          goal_filter: &NoopFilter.filter/2
         )
 
       goal = goal_at([0.5, 0.5, 0.5])

@@ -1278,22 +1278,9 @@
     "target": "tbp.monty.experiment.sensor_modules.telemetry.Snapshot",
     "class": "Snapshot",
     "experiments": [
-      "bright_world_image_on_scanned_model",
-      "dark_world_image_on_scanned_model",
-      "hand_intrusion_world_image_on_scanned_model",
-      "multi_object_world_image_on_scanned_model",
-      "randomrot_rawnoise_10distinctobj_surf_agent",
-      "randrot_noise_10distinctobj_surf_agent",
-      "randrot_noise_10simobj_surf_agent",
-      "randrot_noise_77obj_surf_agent",
-      "surf_agent_unsupervised_10distinctobj",
-      "surf_agent_unsupervised_10distinctobj_noise",
-      "surf_agent_unsupervised_10simobj",
-      "tutorial/monty_meets_world_2dimage_inference",
-      "world_image_from_stream_on_scanned_model",
-      "world_image_on_scanned_model"
+      "tutorial/monty_meets_world_2dimage_inference"
     ],
-    "snapshots": 14
+    "snapshots": 1
   },
   "tbp.monty.experiment.recognition_strategy.NaiveScan": {
     "status": "implemented",

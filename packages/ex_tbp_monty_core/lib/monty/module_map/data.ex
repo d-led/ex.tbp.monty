@@ -16,8 +16,8 @@ defmodule Monty.ModuleMap.Data do
 
   @sources %{
     "monty" => %{
-      "commit" => "abdd60ab6c26f61ca261ff23162ab9fea5771bbe",
-      "date" => "2026-12-31T15:26:19Z"
+      "commit" => "c107db7db23b1b46deff9c476674037dfd47d432",
+      "date" => "2026-12-31T19:19:47Z"
     },
     "teleop" => %{
       "commit" => "2476e5c06a23fb8916ccfcd015a93990316bcbdc",
@@ -92,29 +92,29 @@ defmodule Monty.ModuleMap.Data do
     %{
       reason: nil,
       status: :implemented,
-      elixir: "Monty.Attention.GoalFilter",
+      elixir: "Monty.Attention.Filter",
       package: "monty",
       classes: [
         %{
           status: :implemented,
-          file: "packages/ex_tbp_monty_core/lib/monty/attention/goal_filter.ex",
-          elixir: "Monty.Attention.GoalFilter",
-          python: "GoalFilter"
+          file: "packages/ex_tbp_monty_core/lib/monty/attention/filter.ex",
+          elixir: "Monty.Attention.Filter",
+          python: "Filter"
         },
         %{
           status: :implemented,
-          file: "packages/ex_tbp_monty_core/lib/monty/attention/goal_filter/noop_goal_filter.ex",
-          elixir: "Monty.Attention.GoalFilter.NoopGoalFilter",
-          python: "NoopGoalFilter"
+          file: "packages/ex_tbp_monty_core/lib/monty/attention/filter/noop_filter.ex",
+          elixir: "Monty.Attention.Filter.NoopFilter",
+          python: "NoopFilter"
         },
         %{
           status: :implemented,
-          file: "packages/ex_tbp_monty_core/lib/monty/attention/goal_filter/hard_goal_filter.ex",
-          elixir: "Monty.Attention.GoalFilter.HardGoalFilter",
-          python: "HardGoalFilter"
+          file: "packages/ex_tbp_monty_core/lib/monty/attention/filter/hard_filter.ex",
+          elixir: "Monty.Attention.Filter.HardFilter",
+          python: "HardFilter"
         }
       ],
-      python: "attention/goal_filter.py"
+      python: "attention/filter.py"
     },
     %{
       reason: nil,

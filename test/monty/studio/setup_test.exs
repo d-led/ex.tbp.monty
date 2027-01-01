@@ -740,10 +740,13 @@ defmodule Monty.Studio.SetupTest do
     end
 
     test "the view finder the model gets is the config's, with its transform" do
-      setup = setup_for("surf_agent_unsupervised_10distinctobj")
+      # `camera_dist` is the sensor module that still saves its raw observation;
+      # the surf-agent configs ask for none, so their view finder's `transforms`
+      # is empty.
+      setup = setup_for("tutorial/monty_meets_world_2dimage_inference")
 
       view_finder =
-        Enum.find(Setup.model_spec(setup, "surf").sensor_modules, &(&1.id == "view_finder"))
+        Enum.find(Setup.model_spec(setup, "dist").sensor_modules, &(&1.id == "view_finder"))
 
       assert view_finder.module == ExperimentSensorModule
       assert [{Snapshot, %Snapshot{}}] = view_finder.state.transforms

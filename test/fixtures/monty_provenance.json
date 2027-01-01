@@ -38,7 +38,7 @@
         "scikit-learn": "1.10.0",
         "scipy": "1.18.1"
       },
-      "monty_revision": "41993b4f1703322a77036bacca53061ae53b2c19",
+      "monty_revision": "c107db7db23b1b46deff9c476674037dfd47d432",
       "recorder": "scripts/record_monty_attention.py"
     },
     "test/fixtures/monty_base_10simobj_episode.jsonl": {

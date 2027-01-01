@@ -5,36 +5,41 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
 
   Each step it turns the sensor's proposed regions into a sparse grid of weights,
   lets the previous grid decay, drops the voxels that have faded to nothing, and
-  merges the new grid into the old one. The merged grid is then what the goal
-  filter reads, so a goal is weighed against everything attention has seen, not
-  just against this step's proposal.
+  merges the new grid into the old one. The merged grid is then what the percept
+  filter and the goal filter read, so an entry is weighed against everything
+  attention has seen, not just against this step's proposal.
 
   The pipeline, in Monty's order:
 
       proposed = regions → voxels → one pooled weight per voxel
-      step:  proposed → telemetry
-             decay(grid) → expire → merge(expired, proposed) → telemetry
-             goal_filter(grid, goals) → goals
+      step:  decay(grid) → expire
+      filter_sm_percepts:  proposed → telemetry → merge(grid, proposed) → telemetry
+                           percept_filter(grid, percept) → percepts
+      filter_goals:        proposed → telemetry → merge(grid, proposed) → telemetry
+                           goal_filter(grid, goals) → goals
 
   `expire/1` is the part that makes the grid a memory rather than an
   accumulator: a weight whose magnitude has decayed below `1e-6` is dropped, so a
   place that has not been looked at for long enough stops being a voxel at all.
+  It runs in `step/1`, before any filtering, so a step's proposals are weighed
+  against a grid that is one step older.
 
-  The collaborators — `weight_pooler`, `decay`, `merge`, `goal_filter` — are
-  functions, which is this port's form of Monty's one-method protocols; `new/1`
-  turns a decay value into one for you. `telemetry` is a value it threads, because
-  telemetry is the one collaborator with state of its own.
+  The collaborators — `weight_pooler`, `decay`, `merge`, `goal_filter`,
+  `percept_filter` — are functions, which is this port's form of Monty's
+  one-method protocols; `new/1` turns a decay value into one for you.
+  `telemetry` is a value it threads, because telemetry is the one collaborator
+  with state of its own.
   """
 
   @behaviour Monty.Attention.AttentionSystem
 
-  alias Monty.Attention.{Decay, GoalFilter, VoxelGrid, WeightPooler}
+  alias Monty.Attention.{Decay, Filter, VoxelGrid, WeightPooler}
 
   alias Monty.Attention.AttentionSystem.FilteredGoals
   alias Monty.Attention.Decay.LinearWeightDecay
   alias Monty.Attention.Merge.Union
   alias Monty.Attention.Telemetry.NoopAttentionSystemTelemetry
-  alias Monty.Cmp.{AttentionRegion, Goal}
+  alias Monty.Cmp.{AttentionRegion, Goal, Message}
 
   # Monty's default: a 5 mm voxel, so an attention point can name a part of an
   # object rather than a region of a table.
@@ -42,8 +47,26 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
 
   @weight_expiration_tolerance 1.0e-6
 
-  @enforce_keys [:voxel_size, :weight_pooler, :decay, :merge, :goal_filter, :telemetry, :grid]
-  defstruct [:voxel_size, :weight_pooler, :decay, :merge, :goal_filter, :telemetry, :grid]
+  @enforce_keys [
+    :voxel_size,
+    :weight_pooler,
+    :decay,
+    :merge,
+    :goal_filter,
+    :percept_filter,
+    :telemetry,
+    :grid
+  ]
+  defstruct [
+    :voxel_size,
+    :weight_pooler,
+    :decay,
+    :merge,
+    :goal_filter,
+    :percept_filter,
+    :telemetry,
+    :grid
+  ]
 
   @typedoc """
   A weight pooler: many weights about one voxel in, one weight out.
@@ -59,12 +82,16 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
   @typedoc "A goal filter: what attention knows, and the goals, in; goals to pursue, out."
   @type goal_filter :: (VoxelGrid.t(), [Goal.t()] -> [Goal.t()])
 
+  @typedoc "A percept filter: what attention knows, and the percepts, in; percepts to keep, out."
+  @type percept_filter :: (VoxelGrid.t(), [Message.t()] -> [Message.t()])
+
   @type t :: %__MODULE__{
           voxel_size: float(),
           weight_pooler: weight_pooler(),
           decay: decay(),
           merge: merge(),
           goal_filter: goal_filter(),
+          percept_filter: percept_filter(),
           telemetry: term(),
           grid: VoxelGrid.t()
         }
@@ -73,8 +100,8 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
   A system that has learned nothing yet.
 
   Defaults are Monty's: 5 mm voxels, `negative_priority_max_pool`, linear decay at
-  Monty's default rate, `Union`, `HardGoalFilter`, and telemetry that records
-  nothing.
+  Monty's default rate, `Union`, `HardFilter` for goals, `NoopFilter` for
+  percepts, and telemetry that records nothing.
   """
   @spec new(keyword()) :: t()
   def new(options \\ []) do
@@ -86,7 +113,8 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
         Keyword.get(options, :weight_pooler, &WeightPooler.negative_priority_max_pool/1),
       decay: options |> Keyword.get(:decay, default_decay()) |> as_decay(),
       merge: Keyword.get(options, :merge, &Union.merge/2),
-      goal_filter: Keyword.get(options, :goal_filter, &GoalFilter.HardGoalFilter.filter/2),
+      goal_filter: Keyword.get(options, :goal_filter, &Filter.HardFilter.filter/2),
+      percept_filter: Keyword.get(options, :percept_filter, &Filter.NoopFilter.filter/2),
       telemetry: Keyword.get(options, :telemetry, %NoopAttentionSystemTelemetry{}),
       grid: VoxelGrid.empty(voxel_size)
     }
@@ -104,12 +132,41 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
   def weight_expiration_tolerance, do: @weight_expiration_tolerance
 
   @doc """
-  Percepts are not filtered yet, so every sensor module's percept passes
-  through unchanged.
+  Decay the grid and drop the voxels that have faded, before anything is
+  filtered.
   """
   @impl Monty.Attention.AttentionSystem
-  def filter_sm_percepts(%__MODULE__{} = system, sm_percepts, _regions),
-    do: {system, sm_percepts}
+  def step(%__MODULE__{} = system) do
+    %{system | grid: system.grid |> system.decay.() |> expire()}
+  end
+
+  @doc """
+  Learn where the sensors looked, and keep the percepts the percept filter
+  accepts.
+
+  The filter runs after the merge, so a percept is weighed against the memory
+  including this step's proposals; a sensor module whose percept is filtered out
+  is removed from the map.
+  """
+  @impl Monty.Attention.AttentionSystem
+  def filter_sm_percepts(%__MODULE__{} = system, sm_percepts, regions) do
+    proposed = attention_grid(system, regions)
+    telemetry = record(system.telemetry, :proposed_grid, proposed)
+
+    grid = system.merge.(system.grid, proposed)
+    system = %{system | grid: grid, telemetry: record(telemetry, :grid, grid)}
+
+    {system, filter_percept_map(system, sm_percepts)}
+  end
+
+  defp filter_percept_map(%__MODULE__{} = system, percepts_by_sender) do
+    Enum.reduce(percepts_by_sender, %{}, fn {sender_id, percept}, kept_by_sender ->
+      case system.percept_filter.(system.grid, [percept]) do
+        [] -> kept_by_sender
+        [kept | _rest] -> Map.put(kept_by_sender, sender_id, kept)
+      end
+    end)
+  end
 
   @doc """
   Learn where the sensors looked, and say which goals survive.
@@ -124,12 +181,7 @@ defmodule Monty.Attention.AttentionSystem.DefaultAttentionSystem do
     proposed = attention_grid(system, regions)
     telemetry = record(system.telemetry, :proposed_grid, proposed)
 
-    grid =
-      system.grid
-      |> system.decay.()
-      |> expire()
-      |> system.merge.(proposed)
-
+    grid = system.merge.(system.grid, proposed)
     system = %{system | grid: grid, telemetry: record(telemetry, :grid, grid)}
 
     filtered = %FilteredGoals{

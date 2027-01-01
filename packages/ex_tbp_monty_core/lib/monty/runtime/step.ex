@@ -627,6 +627,11 @@ defmodule Monty.Runtime.Step do
     {sm_goals, sm_regions} = sensor_proposals(state)
     feature_percepts = feature_sm_percepts(percepts)
 
+    # Monty steps attention before it filters the percepts: the grid decays and
+    # its faded voxels expire here, once a step, and what the sensors proposed
+    # is merged after that.
+    state = State.step_attention(state)
+
     {state, sm_percepts} =
       State.filter_sm_percepts(state, feature_percepts, ordered_regions(state, sm_regions))
 

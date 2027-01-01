@@ -1409,22 +1409,14 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   end
 
   @doc """
-  The most likely hypothesis, of one object or of all of memory.
+  The most likely hypothesis, over all of memory.
 
-  With no hypothesis space anywhere, the answer is the current MLH with the
-  graph id `"new_object0"` — Monty's way of saying "there are no observations"
-  without inventing an object that was seen.
+  With no hypothesis space anywhere, the answer is a copy of the current MLH
+  with the graph id `"new_object0"` and no hypothesis index — Monty's way of
+  saying "there are no observations" without inventing an object that was seen.
   """
-  @spec calculate_most_likely_hypothesis(t(), graph_id() | nil) :: mlh()
-  def calculate_most_likely_hypothesis(lm, graph_id \\ nil)
-
-  def calculate_most_likely_hypothesis(%__MODULE__{} = lm, graph_id) when is_binary(graph_id) do
-    lm
-    |> best_of(graph_id)
-    |> finish_mlh(lm)
-  end
-
-  def calculate_most_likely_hypothesis(%__MODULE__{} = lm, nil) do
+  @spec calculate_most_likely_hypothesis(t()) :: mlh()
+  def calculate_most_likely_hypothesis(%__MODULE__{} = lm) do
     lm
     |> get_all_known_object_ids()
     |> Enum.reduce(nil, fn graph_id, best -> better(best, best_of(lm, graph_id)) end)
@@ -1459,13 +1451,13 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
 
   defp better(current, _candidate), do: current
 
-  # Monty's `_get_current_mlh`: nothing to compute, so answer with what the
-  # module last believed. Its default names `"new_object0"`, and every key the
-  # current hypothesis has — the name included — replaces that default. A module
-  # nothing was ever seen through keeps the default and invents no object.
+  # Monty's `_calculate_most_likely_hypothesis` with nothing to compute: a copy
+  # of the current MLH with the graph id `"new_object0"` and no hypothesis index.
+  # A module that has never held a current hypothesis keeps the empty one.
   defp finish_mlh(nil, %__MODULE__{current_mlh: nil}), do: empty_mlh()
 
-  defp finish_mlh(nil, %__MODULE__{} = lm), do: get_current_mlh(lm)
+  defp finish_mlh(nil, %__MODULE__{current_mlh: mlh}),
+    do: %{mlh | graph_id: "new_object0", mlh_id: nil}
 
   defp finish_mlh(mlh, %__MODULE__{}), do: mlh
 
@@ -1480,10 +1472,15 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
       evidence: 0
     }
 
-  @doc "The most likely hypothesis of one object, whether or not it is the best overall."
-  @spec get_mlh_for_object(t(), graph_id()) :: mlh()
-  def get_mlh_for_object(%__MODULE__{} = lm, graph_id),
-    do: calculate_most_likely_hypothesis(lm, graph_id)
+  @doc """
+  The most likely hypothesis of one object, whether or not it is the best
+  overall — Monty's `mlh_for_object`.
+
+  `nil` when the object has no hypotheses: there is nothing to believe about it
+  yet, and answering the current MLH would name another object's pose.
+  """
+  @spec mlh_for_object(t(), graph_id()) :: mlh() | nil
+  def mlh_for_object(%__MODULE__{} = lm, graph_id), do: best_of(lm, graph_id)
 
   @doc """
   How many hypotheses the module holds for one object.
@@ -1578,7 +1575,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.LearningModule.EvidenceGraphL
   """
   @spec get_top_two_pose_hypotheses_for_graph_id(t(), graph_id()) :: {mlh(), mlh() | nil}
   def get_top_two_pose_hypotheses_for_graph_id(%__MODULE__{} = lm, graph_id) do
-    best = calculate_most_likely_hypothesis(lm, graph_id)
+    best = mlh_for_object(lm, graph_id)
     hypotheses = Map.fetch!(lm.hypotheses, graph_id)
 
     case Hypotheses.second_argmax_evidence(hypotheses) do

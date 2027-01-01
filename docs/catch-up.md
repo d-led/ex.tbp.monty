@@ -1,8 +1,8 @@
 # Catching up with Monty
 
 Monty moves, and this port has to move with it, module for module. This page
-records the moves: from Monty 0.60.0 to 0.62.0, then to 0.63.0, what upstream
-changed, what this tree changed with it, and what is still open here. Read it
+records the moves: from Monty 0.60.0 through 0.65.0 and the commits after
+it, what upstream changed, what this tree changed with it, and what is still open here. Read it
 when you want to know why a name looks new, or which of Monty's recent decisions
 this port has already taken.
 
@@ -359,3 +359,71 @@ pc1_is_pc2_threshold` — the signed gap, so a patch that bends the same way in
   (`test/fixtures/acceptance_ladder.json`) was re-recorded because the stand-in
   world's percepts go through `ObservationProcessor`, and they are Monty's 0.64
   percepts now.
+
+## After 0.65.0: one filter for percepts and goals, and an MLH with nothing behind it
+
+Four commits past the 0.65.0 tag: one attention system that filters percepts as
+well as goals, one fix to what a module answers when it holds no hypotheses, one
+maintainer change (this page has nothing to say about it), and one config pull
+that stops the unsupervised benchmarks saving raw frames. The inputs were pulled
+first; `mix monty.config.snapshots` and `mix monty.inputs --check` say whether
+the copy is current.
+
+- **A goal filter is a filter.** `attention/goal_filter.py` is gone;
+  `attention/filter.py` holds the protocol and its two implementations —
+  `NoopFilter` and `HardFilter`, the same rules the two goal filters had. Both
+  kinds of entry travel through one: `DefaultAttentionSystem` now takes
+  `goal_filter` **and** `percept_filter`, with `HardFilter` for goals, as before,
+  and `NoopFilter` for percepts, so nothing is dropped by default. In this tree
+  `Monty.Attention.Filter` is the behaviour, `Filter.NoopFilter` and
+  `Filter.HardFilter` the two implementations, and the `GoalFilter` modules are
+  deleted. The recorded attention answers (`test/fixtures/monty_attention.json`)
+  were re-recorded with Monty's new class names; the numbers did not move.
+- **A percept is filtered by its sender, and a sender whose percept is dropped
+  leaves the map.** `filter_sm_percepts` now runs the same pipeline the goal
+  filter ran: the proposed grid, its telemetry, the merge into the current grid,
+  then the filter — per sensor module, with the merged grid. It answered every
+  percept before; now it answers what `percept_filter` kept, and a sensor module
+  whose percept the filter drops is absent from the result, as a goal sender
+  whose goals are all dropped already was.
+- **Decay and expiry move into `step()`.** `filter_goals` no longer decays the
+  grid or expires its faded voxels: `AttentionSystem.step` does both, and
+  `MontyBase.step` calls it once the sensor modules have reported, before
+  `attention_filter_sm_percepts`. The grid a step's proposals are weighed against
+  is therefore one step older, and asking which goals to pursue no longer ages
+  what attention knows. Here `Monty.Attention.AttentionSystem.step/1` is the new
+  callback, `Monty.Runtime.Step.State.step_attention/1` calls it, and
+  `Runtime.Step.prepare_sensor_messages/2` calls that before filtering.
+- **`mlh_for_object` replaces `get_mlh_for_object`, and answers `nil`.** An
+  object the module holds no hypotheses about has no most likely hypothesis;
+  answering the current MLH named another object's pose. `goal_generation` uses
+  the new read, and takes the top object's hypothesis twice when there is no
+  second object to compare against.
+- **`_calculate_most_likely_hypothesis()` takes no object.** It scans every
+  object in memory, and with no evidence anywhere answers a copy of the current
+  MLH with `graph_id: "new_object0"` and `mlh_id: None` — the pose the module
+  believed survives the release of its memory, the name does not. The port's
+  `calculate_most_likely_hypothesis/1` lost its optional object argument with it,
+  and the behaviour test for a released memory was restated to the new rule.
+- **The two pose-error measurements answer `None`.** In
+  `TheoreticalLimitLMLoggingMixin`, `_theoretical_limit_target_object_pose_error`
+  and `_mlh_target_object_pose_error` say `None` when the target object has no
+  hypotheses — the second one through the new `mlh_for_object` — and the
+  step's statistics write Monty's `-1` in place of it.
+- **No raw frames by default.** `camera_surf_noise_raw1.yaml` is deleted, and
+  the unsupervised benchmarks name the `..._raw0` sensor modules, whose view
+  finder carries no `Snapshot` transform and whose camera does not save its raw
+  observation. Thirteen experiment configs and their snapshots follow; nothing in
+  this tree named the removed module. The studio test that read a transform off
+  `surf_agent_unsupervised_10distinctobj`'s view finder now reads it off
+  `tutorial/monty_meets_world_2dimage_inference`, which still saves its frames.
+  One experiment in this machine's data directory, `cad/my_part_part_eval`, does
+  not compose: it names `/monty/motor_system_config`, which Monty renamed
+  `motor_system` before this pull. The studio writes the new name; that file is
+  stale.
+- **The tests moved with the code.** `tests/unit/attention/goal_filter_test.py`
+  is gone and `tests/unit/attention/filter_test.py` is translated in its place —
+  every rule twice, once for goals and once for messages. The attention system's
+  cases grew with `step()` and the percept filter; the attention recorder's
+  `Goal(...)` call had been stale since `location_tolerance` replaced
+  `goal_tolerances` and is fixed.

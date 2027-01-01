@@ -18,6 +18,9 @@ defmodule Monty.Attention.AttentionSystem do
   alias Monty.Cmp.{AttentionRegion, Goal, Message}
   alias Monty.Memento
 
+  @doc "Step the attention system prior to any filtering."
+  @callback step(system :: term()) :: system :: term()
+
   @doc "Filter the sensor modules' percepts given where the sensors looked."
   @callback filter_sm_percepts(system :: term(), %{optional(String.t()) => Message.t()}, [
                 AttentionRegion.t()

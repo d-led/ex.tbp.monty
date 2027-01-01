@@ -270,6 +270,9 @@ raising, and says so in the doc of
 [`EvidenceGraphLM.get_top_two_pose_hypotheses_for_graph_id/2`](../packages/ex_tbp_monty_core/lib/monty/frameworks/models/evidence_matching/learning_module/evidence_graph_lm.ex).
 An exception becomes a value the caller must handle, which is a difference in
 its own right — see [§2.6](#26-get_top_two_pose_hypotheses_for_graph_id2-answers-best-nil).
+The quote is Monty at the commit cited; after v0.65.0 Monty renamed the read it
+calls to `mlh_for_object`, and `_calculate_most_likely_hypothesis` takes no
+object any more — the port follows those names.
 
 ## 1.5 `first_sensor` is only bound inside the loop
 
@@ -2043,10 +2046,10 @@ the choice only in the form it was started with.
 Monty builds the attention system its config names (`MontyExperiment` pops
 `attention_system` out of the monty config and instantiates it, and `MontyBase`
 falls back to `NoopAttentionSystem` when a config names none), steps it once a
-step's goals and regions are proposed (`_pass_goals`) and resets it per episode
+step's percepts are in — before any filtering — and resets it per episode
 (`MontyBase.reset`). This port does the same: `Setup.model_spec/3` builds the
 class the config names, `Monty.Runtime.Step.State` carries the system and steps it
-in `step_attention/3`, and `reset_episode_state/1` resets it in the same places
+in `step_attention/1`, and `reset_episode_state/1` resets it in the same places
 Monty does — which includes _not_ resetting it in
 `NoResetEvidenceGraphMatching`'s later resets, since Monty's override does not.
 
@@ -2062,11 +2065,12 @@ Two smaller differences:
   (no logger in `fw/loggers/` or `fw/utils/logging_utils.py` mentions attention),
   so this port does not build one.
 - **Only `voxel_size` is read from the config.** `DefaultAttentionSystem`'s
-  other arguments — `weight_pooler`, `decay`, `merge`, `goal_filter`, `telemetry`
-  — are Monty's defaults here and the port's `new/1` states them. No config in
-  `conf/` sets any of them; a config that did is refused with
-  `:attention_argument_not_read` rather than run with the argument dropped, which
-  would be a different experiment wearing the same config's name.
+  other arguments — `weight_pooler`, `decay`, `merge`, `goal_filter`,
+  `percept_filter`, `telemetry` — are Monty's defaults here and the port's
+  `new/1` states them. No config in `conf/` sets any of them; a config that did
+  is refused with `:attention_argument_not_read` rather than run with the
+  argument dropped, which would be a different experiment wearing the same
+  config's name.
 
 ## 2.33 A pickle's NaN is `nil`
 

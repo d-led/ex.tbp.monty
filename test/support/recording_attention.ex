@@ -23,6 +23,9 @@ defmodule Monty.Test.RecordingAttention do
     do: struct!(__MODULE__, Keyword.merge([notify: self(), keep: :first], opts))
 
   @impl true
+  def step(%__MODULE__{} = system), do: system
+
+  @impl true
   def filter_sm_percepts(%__MODULE__{} = system, sm_percepts, _regions),
     do: {system, sm_percepts}
 

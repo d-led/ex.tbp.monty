@@ -63,7 +63,7 @@ data:
     source: github.com/thousandbrainsproject/tbp.monty, src/tbp/monty/conf (the commit in priv/monty/inputs.json)
     licence: MIT — Copyright 2025 Thousand Brains Project, Copyright 2021-2024 Numenta Inc.
     produced_by: mix monty.inputs
-    hash: ad1e6a02076d6023de2d1857a7a7070e272cbd08ca3bd56dff9f3a8d47b4975d
+    hash: 9f74881592ee144ec7256aac83d34a254fb315f801e258af2f301a55f827780b
 
   - path: priv/monty/snapshots
     kind: copied
@@ -71,7 +71,7 @@ data:
     source: github.com/thousandbrainsproject/tbp.monty, tests/conf/snapshots (the commit in priv/monty/inputs.json)
     licence: MIT
     produced_by: mix monty.inputs
-    hash: 497d3a97b32de8fd7f3f0745bb110d31dba5d1f578566a87c80bbc7767b5d554
+    hash: f8152871bbebe74e116becab105437ce962af200bf2a5dada823442206250818
 
   - path: priv/monty/LICENSE
     kind: copied
@@ -86,7 +86,7 @@ data:
     title: which commit the Monty copy is, and how many files arrived from it
     source: the checkout in MONTY_SOURCE, else ../monty-orig
     produced_by: mix monty.inputs
-    hash: 321bcf558e6116121d1bf1ab03ab410a1cbd00a9a14562299b3ff0bec435e4af
+    hash: 31f0ff84dbd49cd1c7d9f24391eeff719d2a8890b247718d36c2c401e35dd04f
 
   - path: priv/monty/port_census.json
     kind: generated
@@ -100,7 +100,7 @@ data:
     title: which of Monty's classes its own configs name
     source: priv/monty/conf, and the checkout in MONTY_SOURCE
     produced_by: mix monty.target_census --json
-    hash: 151b99ab7643289406141df57c1eb46b081575251cc51d874aaf62c1eb1ea355
+    hash: c1940c3c7b4bff34bcb7ae58bba93081205e8c16cb5c0017510e162e38fa3842
 
   # This port's own experiments. They are authored here, so their provenance is
   # the commit that wrote them; the hash is here so that a change to a config
@@ -276,4 +276,6 @@ data:
     # (the stand-in world's percepts go through `ObservationProcessor`).
     # `monty_sensor_processing.json` is the 0.64 curvature and normal fit's own
     # answers, which the port's kernel and its Elixir reference are held to.
-    hash: c3191da354d071b780e15568faedd938727ab78a50bbfb31a6d266b59cb24b37
+    # `monty_attention.json` was re-recorded on the catch-up past v0.65.0, where
+    # Monty's two goal filters became `filter.py`'s `HardFilter` and `NoopFilter`.
+    hash: 01e3bf079b6cb7819679ebc4697fdbe1bafc842e790ea877a50b305b78ab9b83

@@ -53,10 +53,16 @@ defmodule Monty.Frameworks.Models.Mixins.NoResetEvidence.TheoreticalLimitLMLoggi
   def add_detailed_stats(%EvidenceGraphLM{} = lm, stats) do
     stats
     |> Map.put("max_evidence", max_evidence(lm))
-    |> Map.put("target_object_theoretical_limit", theoretical_limit(lm))
-    |> Map.put("target_object_pose_error", mlh_pose_error(lm))
+    |> Map.put("target_object_theoretical_limit", measured_or_none(theoretical_limit(lm)))
+    |> Map.put("target_object_pose_error", measured_or_none(mlh_pose_error(lm)))
     |> put_telemetry(lm)
   end
+
+  # Monty's `-1` in the log: the epoch's way of saying "nothing to measure"
+  # rather than "no error". The two measurements answer `nil` when there is
+  # nothing to measure; the log keeps the number Monty writes.
+  defp measured_or_none(nil), do: -1
+  defp measured_or_none(error), do: error
 
   # The strongest hypothesis of every object, and only the objects that have any:
   # an object the module never considered has nothing to be strong about.
@@ -70,8 +76,8 @@ defmodule Monty.Frameworks.Models.Mixins.NoResetEvidence.TheoreticalLimitLMLoggi
   end
 
   # The best rotation any hypothesis of the target object reaches, in radians —
-  # Monty's `-1` when the epoch measured, which is the epoch's way of saying
-  # "nothing to measure" rather than "no error".
+  # `nil` when there is nothing to measure: the target object has no hypotheses,
+  # or the epoch measured no target rotation.
   defp theoretical_limit(%EvidenceGraphLM{primary_target: target} = lm) do
     with %Hypotheses{} = held <- Map.get(lm.hypotheses, target),
          [_ | _] = poses <- Hypotheses.poses(held),
@@ -80,26 +86,24 @@ defmodule Monty.Frameworks.Models.Mixins.NoResetEvidence.TheoreticalLimitLMLoggi
       |> Enum.map(&inverted_rotation/1)
       |> LoggingUtils.compute_pose_error(target_rotation)
     else
-      _nothing_to_measure -> -1
+      _nothing_to_measure -> nil
     end
   end
 
   # The error of the hypothesis the module actually believes, which is what the
-  # episode is scored on.
+  # episode is scored on. `nil` when the target object has no hypotheses to
+  # believe, or the epoch measured no target rotation.
   defp mlh_pose_error(%EvidenceGraphLM{} = lm) do
     with {:ok, target_rotation} <- target_rotation(lm),
          %{rotation: rotation} <- believed(lm) do
       LoggingUtils.compute_pose_error(Rotation.invert(rotation), target_rotation)
     else
-      _nothing_to_measure -> -1
+      _nothing_to_measure -> nil
     end
   end
 
-  # A module whose target is not in memory has no hypothesis about it; Monty
-  # raises a `KeyError` here, and a log entry is not worth ending an episode over.
-  defp believed(%EvidenceGraphLM{primary_target: target} = lm) do
-    if Map.has_key?(lm.hypotheses, target), do: EvidenceGraphLM.get_mlh_for_object(lm, target)
-  end
+  defp believed(%EvidenceGraphLM{primary_target: target} = lm),
+    do: EvidenceGraphLM.mlh_for_object(lm, target)
 
   defp put_telemetry(stats, %EvidenceGraphLM{} = lm) do
     case telemetry(lm) do

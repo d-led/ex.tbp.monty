@@ -311,7 +311,9 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
           assert EvidenceGraphLM.get_possible_matches(lm) == ["new_object0"],
                  "Should have exactly one possible match."
 
-          evidence = EvidenceGraphLM.calculate_most_likely_hypothesis(lm, "new_object0").evidence
+          # Monty reads the strongest evidence off the private hypothesis space;
+          # `mlh_for_object/2` is the public read of the same number.
+          evidence = EvidenceGraphLM.mlh_for_object(lm, "new_object0").evidence
 
           if evidence > lm.object_evidence_threshold do
             steps_with_evidence = steps_with_evidence + 1
@@ -430,12 +432,13 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
            "expected #{inspect(left)} to be #{inspect(right)}"
   end
 
-  # Monty's `_get_current_mlh` answers with the current hypothesis when there is
-  # no hypothesis space left, and an episode's statistics are read after its
-  # memory is released. Answering `"new_object0"` regardless reported the
-  # placeholder in place of the object the module had recognised.
+  # Monty's `_calculate_most_likely_hypothesis` with no hypothesis space left to
+  # read: a copy of the current MLH with the placeholder name and no hypothesis
+  # index (Monty PR #1385). An episode's statistics are read after its memory is
+  # released, so the pose the module believed has to survive the release; the
+  # name does not, because nothing in memory supports it any more.
   describe "what was recognised, once the memory is released" do
-    test "the module still names the object it believed" do
+    test "the pose the module believed survives the release of its memory" do
       lm = @line_locations |> learned_line("mug") |> a_new_episode()
 
       {:ok, lm} =
@@ -448,7 +451,7 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
           lm
         )
 
-      believed = EvidenceGraphLM.get_current_mlh(lm).graph_id
+      believed = EvidenceGraphLM.get_current_mlh(lm)
 
       released = %{
         lm
@@ -456,7 +459,14 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
           hypotheses: %{}
       }
 
-      assert EvidenceGraphLM.calculate_most_likely_hypothesis(released).graph_id == believed
+      answered = EvidenceGraphLM.calculate_most_likely_hypothesis(released)
+
+      assert answered.graph_id == "new_object0",
+             "the memory is released, so no object can be named"
+
+      assert answered.mlh_id == nil, "and no hypothesis of it can be indexed"
+      assert answered.rotation == believed.rotation
+      assert answered.evidence == believed.evidence
     end
 
     # An object whose hypotheses hold no evidence is numpy's NaN, and Monty keeps
@@ -980,6 +990,53 @@ defmodule Monty.Frameworks.Models.EvidenceMatching.EvidenceLMTest do
         refute message.pass_message,
                "#{family}, with the terminal state #{inspect(terminal_state)}"
       end
+    end
+  end
+
+  # Monty's `MostLikelyHypothesisTest`: what the module answers about one
+  # object, and with nothing to believe.
+  describe "the most likely hypothesis" do
+    # Monty's `test_mlh_for_object_is_none_when_object_has_no_hypotheses`.
+    test "an object the module holds no hypothesis about has no most likely hypothesis" do
+      assert EvidenceGraphLM.mlh_for_object(a_module_that_knows_one_object(), "mug") == nil,
+             "nothing was hypothesised about the mug, so it has no pose to answer with"
+    end
+
+    # Monty's `test_mlh_is_new_object0_when_no_object_has_hypotheses`. The module
+    # believes something — an object and a pose — but no hypothesis backs it, so
+    # the answer names no object and no pose.
+    test "the most likely hypothesis names no object when no object has hypotheses" do
+      lm = a_module_that_knows_one_object()
+
+      believing_the_mug = %{
+        lm
+        | current_mlh: %{lm.current_mlh | graph_id: "mug", mlh_id: 2}
+      }
+
+      mlh = EvidenceGraphLM.calculate_most_likely_hypothesis(believing_the_mug)
+
+      assert mlh.graph_id == "new_object0", "the answer should name no object"
+      assert mlh.mlh_id == nil, "the answer should name no hypothesis"
+    end
+
+    # Monty's `MostLikelyHypothesisTest.setUp`: a module whose only object is
+    # `"mug"` and which holds no hypotheses about it. Monty hands the memory a
+    # mock answering one id; memory here is plain data, so the object is a
+    # stored model with nothing in it.
+    defp a_module_that_knows_one_object do
+      {:ok, lm} =
+        EvidenceGraphLM.new(
+          EvidenceGraphMemory.new(max_graph_size: 10),
+          max_match_distance: 0.01,
+          tolerances: %{},
+          feature_weights: %{}
+        )
+
+      %{
+        lm
+        | hypotheses: %{"mug" => Hypotheses.empty()},
+          graph_memory: %{lm.graph_memory | models_in_memory: %{"mug" => %{}}}
+      }
     end
   end
 

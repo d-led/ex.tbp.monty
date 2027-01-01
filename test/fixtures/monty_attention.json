@@ -821,7 +821,7 @@
       }
     },
     {
-      "operation": "hard_goal_filter",
+      "operation": "hard_filter",
       "args": [
         [
           0.5,
@@ -879,7 +879,7 @@
       ]
     },
     {
-      "operation": "hard_goal_filter",
+      "operation": "hard_filter",
       "args": [
         [
           0.5,
@@ -951,7 +951,7 @@
       ]
     },
     {
-      "operation": "hard_goal_filter",
+      "operation": "hard_filter",
       "args": [
         [
           1.0,
@@ -979,7 +979,7 @@
       ]
     },
     {
-      "operation": "hard_goal_filter",
+      "operation": "hard_filter",
       "args": [
         [
           1.0,
@@ -999,7 +999,7 @@
       "expected": []
     },
     {
-      "operation": "hard_goal_filter",
+      "operation": "hard_filter",
       "args": [
         [
           1.0,
@@ -1031,7 +1031,7 @@
       ]
     },
     {
-      "operation": "noop_goal_filter",
+      "operation": "noop_filter",
       "args": [
         [
           0.5,

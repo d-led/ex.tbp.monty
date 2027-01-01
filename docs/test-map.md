@@ -7,7 +7,7 @@ A case is **named** when a port test carries its name on a `# test_...`
 comment or in its title. Naming is the record of a translation, not proof of
 one: the test itself says whether it asserts the same behaviour.
 
-Every one of Monty's 750 unit cases is accounted for: 669 are named
+Every one of Monty's 767 unit cases is accounted for: 686 are named
 here, and 81 more the port cannot have are excluded, each with its
 reason below.
 
@@ -15,9 +15,9 @@ reason below.
 
 | named/total | excluded | Monty file                                                                |
 | ----------: | -------: | ------------------------------------------------------------------------- |
-|       22/22 |        0 | `attention/attention_system_test.py`                                      |
+|       31/31 |        0 | `attention/attention_system_test.py`                                      |
 |         3/3 |        0 | `attention/decay_test.py`                                                 |
-|         6/6 |        0 | `attention/goal_filter_test.py`                                           |
+|       12/12 |        0 | `attention/filter_test.py`                                                |
 |         2/2 |        0 | `attention/merge_test.py`                                                 |
 |        7/12 |        5 | `attention/voxel_grid_test.py`                                            |
 |         2/2 |        0 | `attention/weight_pooler_test.py`                                         |
@@ -32,7 +32,7 @@ reason below.
 |         0/4 |        4 | `frameworks/experiments/profile_experiment_mixin_test.py`                 |
 |       23/28 |        5 | `frameworks/models/buffer_test.py`                                        |
 |       32/32 |        0 | `frameworks/models/evidence_matching/burst_sampling_test.py`              |
-|       22/23 |        1 | `frameworks/models/evidence_matching/evidence_lm_test.py`                 |
+|       24/25 |        1 | `frameworks/models/evidence_matching/evidence_lm_test.py`                 |
 |       11/11 |        0 | `frameworks/models/evidence_matching/evidence_slope_tracker_test.py`      |
 |         5/5 |        0 | `frameworks/models/evidence_matching/feature_evidence/calculator_test.py` |
 |         2/2 |        0 | `frameworks/models/evidence_matching/feature_evidence/scorer_test.py`     |

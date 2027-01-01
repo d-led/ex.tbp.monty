@@ -248,19 +248,13 @@ defmodule Monty.Runtime.Step.State do
   end
 
   @doc """
-  Monty's `_pass_goals` tail: the attention system judges the goals against the
-  grid it has learned, and what it answers is what the motors are given.
-
-  Answers the state with the system as this step left it — a system that keeps a
-  grid has to be put back, or every step would start from an empty one — and the
-  goals worth pursuing.
+  Monty's `MontyBase.step_attention`: the attention system steps its grid before
+  anything is filtered — the decay and the expiry of the previous steps' voxels
+  happen here, not where the goals are judged.
   """
-  @spec step_attention(t(), [Monty.Cmp.Goal.t()], [Monty.Cmp.AttentionRegion.t()]) ::
-          {t(), [Monty.Cmp.Goal.t()]}
-  def step_attention(%__MODULE__{attention: {module, system}} = state, goals, regions) do
-    {system, filtered} = module.filter_goals(system, %{}, %{"goals" => goals}, regions)
-    kept = filtered.lm_goals |> Map.values() |> Enum.flat_map(&Enum.to_list/1)
-    {%{state | attention: {module, system}}, kept}
+  @spec step_attention(t()) :: t()
+  def step_attention(%__MODULE__{attention: {module, system}} = state) do
+    %{state | attention: {module, module.step(system)}}
   end
 
   @doc "Monty's `attention_filter_sm_percepts`."

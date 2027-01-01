@@ -17,6 +17,9 @@ defmodule Monty.Attention.AttentionSystem.NoopAttentionSystem do
   @type t :: %__MODULE__{}
 
   @impl Monty.Attention.AttentionSystem
+  def step(%__MODULE__{} = system), do: system
+
+  @impl Monty.Attention.AttentionSystem
   def filter_sm_percepts(%__MODULE__{} = system, sm_percepts, _regions),
     do: {system, sm_percepts}
 

@@ -39,7 +39,7 @@ import numpy as np  # noqa: E402
 
 from monty_provenance import record  # noqa: E402
 from tbp.monty.attention.decay import LinearWeightDecay, NoopDecay  # noqa: E402
-from tbp.monty.attention.goal_filter import HardGoalFilter, NoopGoalFilter  # noqa: E402
+from tbp.monty.attention.filter import HardFilter, NoopFilter  # noqa: E402
 from tbp.monty.attention.merge import Union  # noqa: E402
 from tbp.monty.attention.voxel_grid import (  # noqa: E402
     VoxelGrid,
@@ -120,7 +120,7 @@ def _goal(identifier, location=None):
         sender_id=identifier,
         sender_type="GSG",
         process_features_in_lm=False,
-        goal_tolerances=None,
+        location_tolerance=None,
     )
 
 
@@ -252,8 +252,8 @@ def main():
         )
 
     goal_case(
-        "hard_goal_filter",
-        HardGoalFilter(),
+        "hard_filter",
+        HardFilter(),
         [0.5, [[0, 0, 0], [1, 0, 0]], [-0.5, -1.0]],
         [
             _goal_spec("goal-neg-0", [0.25, 0.25, 0.25]),
@@ -263,8 +263,8 @@ def main():
         ],
     )
     goal_case(
-        "hard_goal_filter",
-        HardGoalFilter(),
+        "hard_filter",
+        HardFilter(),
         [0.5, [[0, 0, 0], [1, 0, 0], [0, 1, 0]], [0.75, -0.25, 0.0]],
         [
             _goal_spec("goal-positive", [0.25, 0.25, 0.25]),
@@ -275,26 +275,26 @@ def main():
         ],
     )
     goal_case(
-        "hard_goal_filter",
-        HardGoalFilter(),
+        "hard_filter",
+        HardFilter(),
         [1.0, [], []],
         [_goal_spec("goal-empty-grid", [0.5, 0.5, 0.5]), _goal_spec("goal-anywhere")],
     )
     goal_case(
-        "hard_goal_filter",
-        HardGoalFilter(),
+        "hard_filter",
+        HardFilter(),
         [1.0, [[0, 0, 0]], [1.0]],
         [],
     )
     goal_case(
-        "hard_goal_filter",
-        HardGoalFilter(),
+        "hard_filter",
+        HardFilter(),
         [1.0, [[0, 0, 0]], [1.0]],
         [_goal_spec("goal-anywhere"), _goal_spec("goal-anywhere-2")],
     )
     goal_case(
-        "noop_goal_filter",
-        NoopGoalFilter(),
+        "noop_filter",
+        NoopFilter(),
         [0.5, [[0, 0, 0]], [-0.5]],
         [
             _goal_spec("goal-located", [0.25, 0.25, 0.25]),
